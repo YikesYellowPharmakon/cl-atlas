@@ -565,3 +565,244 @@ DE 学科标准叫法 | Micro-averaging & macro-averaging; Data sparseness
 ZH 学科标准译名 | 微平均; 宏平均; 微平均与宏平均; 分类评估; 先验估计; 条件概率估计
 ZH 描述性小标题, 不是术语 | 丢掉词序; 对数权重; 快且省存储; 格子数 B
 DE 学科标准叫法 | micro-averaging; macro-averaging
+
+# ===== EICL 09 · 德语的句子拓扑 (n08topo.pdf) + EICL 10 · 语义学 (n09sem.pdf) 2026-11-23 =====
+# 分支数: 新增 topo、sem 两支后共 13 支 (超过 4–11 的建议上限; 前 11 支 ID 不能改也不能合并, 两讲各是独立的新主题).
+B topo | 德语的句子拓扑 | Satztopologie des Deutschen | 按限定动词的位置把德语句子切成五个场, 描述线性语序.
+B sem | 语义学 | Semantik | 从词义、文本相似度、逻辑、时间和组合性, 一直到指称.
+
+N feldmod | topo | 拓扑场域模型 | Topologisches Feldermodell | 09:frei | 从动词复合体出发, 把德语句子切成五个场来描述语序. | 两个场放动词, 三个场放其他成分 ;; 句型不同, 各场内容不同
+N satztyp | topo | 三种句型 | Satztypen | 09:satztypen | 按限定动词的位置分 V1、V2、VEnd 三种句子. | V2: 陈述句、特殊疑问句 ;; V1: 是非问句、命令 ;; VEnd: 有引导词的从句 | Hat Peter … gegessen?
+N felder | topo | 五个场 | Die fünf Felder | 09:fuenf | 前场、左句括号、中场、右句括号、后场依次排列. | 前场恰好一个成分 ;; 中场任意多个 ;; 后场最多一个, 多为从句 | [Diesen Beispielsatz]VF [habe]LK …
+N topik | topo | 话题化 | Topikalisierung | 09:fuenf | 把一个成分移到前场. | 移位测试就是话题化测试 ;; 前场可放主语、宾语或状语
+N einbett | topo | 嵌入句 | Eingebettete Sätze | 09:vend | 从句占母句的一个场, 再单独递归地切成五个场. | 关系代词归前场, 连词归左括号 ;; 嵌入句多在后场 | S1 → S2 → S3
+N mfabfolge | topo | 中场里的排序倾向 | Abfolgetendenzen im Mittelfeld | 09:mf | 无标记时代词按主、宾、与排列, 名词按主、与、宾排列. | 两种顺序的宾格和与格正好相反 ;; 其他顺序带强调 | dass ich es ihm gegeben habe
+N v2typ | topo | 德语的类型归属 | Typologisierung des Deutschen | 09:typo | 德语主句限定动词必须在第二位, 句首成分不固定. | 对比英语 SVO、日语 SOV、威尔士语 VSO ;; 句首可以是主语、宾语或状语
+N expletiv | topo | 前场虚位词 | Expletivum | 09:expl | 陈述句前场没有别的成分时, 用 es 占位, 只有句法作用. | 真主语在中场 ;; 不能进中场 | Es ist ihm niemand begegnet.
+N feldstatus | topo | 场域模型的定位 | Status des Feldermodells | 09:status | 只描述线性顺序, 不是生成语法, 也不表示层级结构. | 区分不了结构歧义 ;; 不适合作句法分析器的基础
+
+N semrepr | sem | 语义表示 | Semantikrepräsentation | 10:repr | 句法树只有结构, 要把意义表示成机器能据以行动的形式. | WordNet 表示词义 ;; PropBank、FrameNet 表示语义角色 ;; AMR 表示整句意义
+N semanf | sem | 对语义表示的要求 | Anforderung an Semantikrepräsentationen | 10:anford | 可验证、无歧义、规范形式, 并能支持推理和问答. | 规范形式: 同义句同一表示 ;; 推理: 推出没说出的新知识
+N wrel | sem | 词义关系 | Wortbedeutungs-Relationen | 10:rel | 同义、上下义、部分整体是词义之间的关系. | 上义、整体: 前者更大 ;; 同音是词形层面的现象 | Dach – Haus: Meronymie
+N wordnet | sem | WordNet | WordNet | 10:wordnet | 以 synset 表示概念、以上下义为核心的词汇语义网络. | synset 里的同义词互相消歧 ;; 每个 synset 有释义和例句
+N wsd | sem | 词义消歧 | Word Sense Disambiguation | 10:wsd | 根据上下文决定多义词在句中是哪个义项. | 义项清单通常取 WordNet synset ;; 标注语料后训练, 也可聚类 | Schwester Maria vs. meine Schwester
+N distsem | sem | 分布式方法 | Distributionelle Methoden | 10:wsd | 词表示成上下文词计数的向量, 夹角越小越相似. | 维数等于词表大小 ;; 用夹角, 不受词频影响 | Katze–Hund 约 10.6°
+N lesk | sem | Lesk 算法 | Lesk-Algorithmus | 10:wsd | 选释义和上下文词重合最多的那个义项. | 只需要带释义的词典 ;; 相似度用词重合数 | honey is yellow → 蜂蜜
+N jaccard | sem | Jaccard 系数 | Jaccard-Koeffizient | 10:jac | 交集大小除以并集大小, 衡量两个词集的重合度. | 结果在 0 和 1 之间 ;; 按长度归一化 ;; 不看词频和信息量 | ides of March: 1/6
+N wbsem | sem | 真值条件语义学 | Wahrheitsbedingungensemantik | 10:logik | 句子的意义就是它的真值条件. | 真值条件相同即同义 ;; 理解句子就是能判断它在情境中的真假
+N al | sem | 命题逻辑 | Aussagenlogik | 10:al | 命题字母和五个联结词递归组成公式, 真值由真值表算出. | 递归定义合式公式 ;; 简单命题不可再分析
+N junkt | sem | 联结词 | Junktoren | 10:al | 否定、合取、析取、蕴涵、等值, 各由一张真值表定义. | 析取是相容的或 ;; 蕴涵只在前件真、后件假时为假 ;; 不可兼或 = ¬(p ↔ q)
+N pl | sem | 谓词逻辑 | Prädikatenlogik | 10:pl | 还表示命题内部结构: 个体常项、变项和谓词. | 一元谓词约是性质, 二元谓词约是关系 ;; 原子公式加联结词和量词递归组成 | mögen(Hans,Maria)
+N quantor | sem | 量词 | Quantoren | 10:pl | 存在量词和全称量词约束个体变项. | 「有个 A 是 B」: ∃ 配 ∧ ;; 「所有 A 都是 B」: ∀ 配 → | ∀x (kind(x) → mögen(x,Maria))
+N semkon | sem | 语义构造 | Semantikkonstruktion | 10:pl | 给每个词条和句法规则配语义, 沿成分结构组合出整句的逻辑式. | 逐步填进谓词的空位 ;; 量词句的词序和公式交叉 ;; 要生成所有辖域读法 | mögen'(hans',maria')
+N komp | sem | 组合性原则 | Kompositionalitätsprinzip | 10:komp | 复杂表达式的意义是各部分意义及其组合方式的函数. | 来自 Frege ;; 组合方式也算数 ;; 习语是例外 | Der Hund biss den Mann.
+N svk | sem | 功能动词结构 | Stützverbkonstruktion | 10:komp | 动词几乎没有意义, 由带谓词性的名词承担意义. | 和实义动词相对 ;; 名词常可换成对应动词 | ein Bad nehmen = baden
+N idiom | sem | 习语 | Idiom | 10:komp | 整体意义不能从各个词的意义推出的词组. | 不是组合的 ;; 复合词也可以是形态习语 | jdn. auf die Palme bringen
+N aspekt | sem | 体 | Aspekt | 10:zeit | 事件内部的时间结构; Vendler 分状态、活动、完成、达成四类. | 活动没有终点, 完成有终点 ;; 达成瞬间发生 | Er erreichte New York.
+N tempus | sem | 时态的解释 | Interpretation von Tempus | 10:tempus | 用说话时间 S、参照时间 R、事件时间 E 的先后解释时态. | 现在时 E = R = S ;; 过去时 E = R < S ;; 过去完成时 E < R < S
+N anaph | sem | 回指 | Anaphorische Referenz | 10:ref | 回指表达指向上下文里已经引入的对象, 分共指和桥接. | 先出现的叫先行语, 回指它的叫回指语 | Maria … sie … diese Frau
+N koref | sem | 共指 | Koreferenz | 10:ref | 两个表达指同一个对象, 多由代词或有定名词短语承担. | 指称对象相同 | Hans liebt Maria. Und sie liebt ihn.
+N bridging | sem | 桥接 | Bridging | 10:ref | 回指语的对象和先行语不同, 但能通过部分整体等关系推出. | 多由有定名词短语承担 | Hans hat ein Auto. Der Motor ist kaputt.
+N corefres | sem | 共指消解 | Coreference resolution | 10:koref | 自动找出指同一对象的提及, 并连成共指链. | mention-pair: 两两判断再连链 ;; 多遍筛子: 先严后宽 ;; 难点: 泛指表达
+
+E psgr ~ feldmod | 一个描述层级结构, 一个描述线性顺序.
+E feldmod > satztyp | 按限定动词的位置分句型.
+E feldmod > felder | 模型把句子切成五个场.
+E satztyp > felder | 句型决定各场放什么.
+E felder > topik | 话题化就是把成分移进前场.
+E tests ~ topik | 移位测试就是话题化测试.
+E felder > einbett | 嵌入句占母句的一个场, 再递归分析.
+E felder > mfabfolge | 中场内部的顺序.
+E satztyp > v2typ | V2 是德语主句的基本限制.
+E v2typ > expletiv | 前场必须有成分, 才需要虚位词.
+E subj ~ expletiv | 虚位词 es 充当句法主语.
+E feldmod > feldstatus | 看模型能描述什么、不能描述什么.
+E structamb ~ feldstatus | 场域分析区分不了结构歧义.
+
+E dep > semrepr | 依存树只有句法, 还需要语义表示.
+E semrepr > semanf | 先看有哪些表示, 再看对它们的要求.
+E ambig ~ semanf | 无歧义要求针对语言的歧义.
+E variab ~ semanf | 规范形式对付同一意思的多种说法.
+E semrepr > wordnet | WordNet 是一种词义表示.
+E wrel > wordnet | WordNet 用词义关系连接概念.
+E ambtypes ~ wrel | 同音词在两处都出现.
+E wordnet > wsd | 义项清单取 WordNet 的 synset.
+E ambig > wsd | 词义消歧消除词汇歧义.
+E tcdef ~ wsd | 有监督消歧就是给每次出现分类.
+E distr > distsem | 分布式方法把上下文写成向量.
+E distsem > wsd | 消歧用上下文词组成的特征向量.
+E wsd > lesk | Lesk 是不用训练语料的消歧方法.
+E lesk > jaccard | Jaccard 对词重合数按长度归一化.
+E distsem ~ jaccard | 两种相似度: 向量夹角与集合重合.
+E semanf ~ wbsem | 可验证就是能判断句子的真假.
+E wbsem > al | 命题逻辑把真值条件形式化.
+E al > junkt | 命题逻辑的五个联结词.
+E al > pl | 谓词逻辑在命题逻辑上加入内部结构.
+E pl > quantor | 量词约束谓词逻辑里的变项.
+E komp > semkon | 语义构造落实组合性原则.
+E pl > semkon | 构造的目标是谓词逻辑式.
+E konst > semkon | 沿成分结构逐步组合.
+E skopus ~ semkon | 量词句有两种辖域读法.
+E junkt ~ komp | 复合命题的真值由部分的真值算出.
+E komp > svk | 功能动词结构的意义不按动词本义组合.
+E komp > idiom | 习语是组合性的例外.
+E svk ~ idiom | 两者都不能按字面组合.
+E aspekt ~ tempus | 体看事件内部, 时态看事件和说话时间的关系.
+E flexion ~ tempus | 时态是屈折标记的语法范畴.
+E anaph > koref | 回指的一种: 指同一对象.
+E anaph > bridging | 回指的另一种: 联想关系.
+E wrel ~ bridging | 发动机和汽车是部分整体关系.
+E koref > corefres | 消解就是自动找出共指.
+E expletiv ~ corefres | 虚位词 es 不指任何对象, 不进共指链.
+
+T topologisches Feldermodell | das | topologische Feldermodelle | 拓扑场域模型 | topo | Beschreibung der linearen Abfolge deutscher Sätze in fünf Feldern, ausgehend vom Verbkomplex. | 从动词复合体出发, 用五个场描述德语句子的线性顺序. |  | 09:frei | Feldermodell; 5-Feldermodell
+T Vorfeld | das | Vorfelder | 前场 | topo | Feld vor der linken Satzklammer; hier steht genau eine Konstituente. | 左句括号前的场, 恰好放一个成分. | Nachfeld | 09:fuenf
+T linke Satzklammer | die | linke Satzklammern | 左句括号 | topo | Position des finiten Verbs bzw. der nebensatzeinleitenden Konjunktion. | 放限定动词或引导从句的连词. | rechte Satzklammer | 09:fuenf
+T Mittelfeld | das | Mittelfelder | 中场 | topo | Feld zwischen den Satzklammern mit beliebig vielen Satzgliedern. | 两个句括号之间的场, 放任意多个成分. |  | 09:fuenf
+T rechte Satzklammer | die | rechte Satzklammern | 右句括号 | topo | Position der nicht-finiten Teile des Verbkomplexes, im Nebensatz auch des finiten Verbs. | 放动词复合体的非限定部分, 从句里也放限定动词. | linke Satzklammer | 09:fuenf
+T Nachfeld | das | Nachfelder | 后场 | topo | Feld nach der rechten Satzklammer; maximal ein Satzglied, bevorzugt Nebensätze. | 右句括号后的场, 最多一个成分, 多为从句. | Vorfeld | 09:fuenf
+T Verb-Zweit-Satz | der | Verb-Zweit-Sätze | 动词第二位句 | topo | Konstituente – finites Verb – übriger Satz. | 一个成分 + 限定动词 + 句子其余部分. | Verb-Erst-Satz | 09:satztypen | V2
+T Verb-Erst-Satz | der | Verb-Erst-Sätze | 动词首位句 | topo | Finites Verb – übriger Satz, das Vorfeld ist unbesetzt. | 限定动词在句首, 前场为空. | Verb-Zweit-Satz | 09:satztypen | V1
+T Verb-Letzt-Satz | der | Verb-Letzt-Sätze | 动词末位句 | topo | Konjunktion – übriger Satz – finites Verb. | 连词 + 句子其余部分 + 限定动词. |  | 09:satztypen | VEnd
+T Topikalisierung | die | Topikalisierungen | 话题化 | topo | Bewegung einer Konstituente ins Vorfeld. | 把一个成分移到前场. |  | 09:fuenf
+T Matrixsatz | der | Matrixsätze | 母句 | topo | Satz, in den andere Sätze eingebettet sind. | 嵌着别的句子的句子. |  | 09:vend | Trägersatz
+T Entscheidungsfrage | die | Entscheidungsfragen | 是非问句 | topo | Frage, die mit ja oder nein beantwortet wird; Verb-Erst-Satz. | 用是或否回答的问句, 动词首位. | Ergänzungsfrage | 09:v1
+T Ergänzungsfrage | die | Ergänzungsfragen | 特殊疑问句 | topo | W-Frage, bei der das Fragewort im Vorfeld steht; Verb-Zweit-Satz. | 疑问词占前场的 W 问句, 动词第二位. | Entscheidungsfrage | 09:v2 | W-Frage; Konstituentenfrage
+
+T Synonymie | die | Synonymien | 同义关系 | sem | Zwei Begriffe mit derselben Bedeutung. | 两个意义相同的概念. |  | 10:rel
+T Hyperonymie | die | Hyperonymien | 上义关系 | sem | Ein Begriff ist ein Oberbegriff eines anderen. | 一个概念是另一个的上位概念. | Hyponymie | 10:rel
+T Hyponymie | die | Hyponymien | 下义关系 | sem | Ein Begriff ist ein Unterbegriff eines anderen. | 一个概念是另一个的下位概念. | Hyperonymie | 10:rel
+T Homophonie | die | Homophonien | 同音关系 | sem | Gleichlautende Ausdrücke mit unterschiedlichen Bedeutungen. | 读音相同、意义不同的表达. |  | 10:rel
+T Meronymie | die | Meronymien | 部分关系 | sem | Teil-Ganzes-Relation. | 部分到整体的关系. | Holonymie | 10:rel
+T Holonymie | die | Holonymien | 整体关系 | sem | Umkehrung der Meronymie, d.h. Ganzes-Teil-Relation. | 部分关系的逆, 即整体到部分. | Meronymie | 10:rel
+T Synset | das | Synsets | 同义词集 | sem | Menge von synonymen Wörtern, die ein Konzept repräsentiert. | 表示一个概念的一组同义词. |  | 10:wordnet
+T semantische Rolle | die | semantische Rollen | 语义角色 | sem | Rolle eines Arguments im Ereignis, z.B. Arg0 und Arg1 in PropBank. | 论元在事件中担任的角色, 如 PropBank 的 Arg0、Arg1. |  | 10:repr
+T Word Sense Disambiguation |  |  | 词义消歧 | sem | Bestimmung der Wortbedeutung im Kontext. | 根据上下文确定词义. |  | 10:wsd | WSD
+T Lesk-Algorithmus | der | Lesk-Algorithmen | Lesk 算法 | sem | Wählt die Bedeutung, deren Definition die meisten Wörter mit dem Kontext gemeinsam hat. | 选释义和上下文共有词最多的义项. |  | 10:wsd
+T Jaccard-Koeffizient | der | Jaccard-Koeffizienten | Jaccard 系数 | sem | |A ∩ B| / |A ∪ B|, ein Maß für die Überlappung zweier Mengen. | 交集大小除以并集大小, 衡量两个集合的重合. |  | 10:jac
+T Paraphrase | die | Paraphrasen | 释义 (同义改写) | sem | Sätze, die das Gleiche bedeuten, aber verschieden formuliert sind. | 意思相同、说法不同的句子. |  | 10:anford
+T Wahrheitsbedingung | die | Wahrheitsbedingungen | 真值条件 | sem | Bedingung, die die Welt erfüllen muss, damit ein Satz wahr ist. | 世界必须满足、句子才为真的条件. |  | 10:logik
+T Aussagenlogik | die | — | 命题逻辑 | sem | Logik, in der elementare Aussagen als nicht analysierbare Einheiten behandelt werden. | 把简单命题当作不可分析单位的逻辑. | Prädikatenlogik | 10:al | AL
+T Prädikatenlogik | die | — | 谓词逻辑 | sem | Logik, die auch die interne Struktur von Aussagen darstellt. | 也表示命题内部结构的逻辑. | Aussagenlogik | 10:pl | PL; First-Order Logic
+T Junktor | der | Junktoren | 联结词 | sem | Satzoperator der Aussagenlogik: Negation, Konjunktion, Disjunktion, Implikation, Äquivalenz. | 命题逻辑的句子运算符. |  | 10:al
+T Wahrheitstabelle | die | Wahrheitstabellen | 真值表 | sem | Tabelle, die den Wahrheitswert einer Verknüpfung für alle Belegungen angibt. | 列出所有赋值下复合命题真值的表. |  | 10:al
+T Negation | die | Negationen | 否定 | sem | ¬p ist wahr genau dann, wenn p falsch ist. | p 假时 ¬p 真. |  | 10:al
+T Disjunktion | die | Disjunktionen | 析取 | sem | Nicht ausschließendes Oder: p ∨ q ist nur falsch, wenn beide falsch sind. | 相容的或, 两者都假时才假. | Kontravalenz | 10:al
+T Implikation | die | Implikationen | 蕴涵 | sem | p → q ist nur falsch, wenn p wahr und q falsch ist. | 只在前件真、后件假时为假. | Äquivalenz | 10:al
+T Äquivalenz | die | Äquivalenzen | 等值 | sem | p ↔ q ist wahr, wenn beide denselben Wahrheitswert haben. | 两边真值相同时为真. | Implikation | 10:al
+T Kontravalenz | die | Kontravalenzen | 不可兼或 | sem | Exklusives Oder „entweder … oder“: ¬(p ↔ q). | 「要么……要么……」, 即 ¬(p ↔ q). | Disjunktion | 10:al | Exclusive Or
+T Individuenkonstante | die | Individuenkonstanten | 个体常项 | sem | Ausdruck für ein bestimmtes Individuum, z.B. Hans, Maria. | 指确定个体的表达. | Individuenvariable | 10:pl
+T Individuenvariable | die | Individuenvariablen | 个体变项 | sem | Variable, der ein Individuum als Wert zugewiesen werden kann. | 可以赋值为个体的变项. | Individuenkonstante | 10:pl
+T Existenzquantor | der | Existenzquantoren | 存在量词 | sem | ∃x A: Es gibt ein x, für das A gilt. | 存在一个 x 使 A 成立. | Allquantor | 10:pl
+T Allquantor | der | Allquantoren | 全称量词 | sem | ∀x A: Für jedes x gilt A. | 对每个 x, A 都成立. | Existenzquantor | 10:pl
+T Kompositionalitätsprinzip | das | — | 组合性原则 | sem | Die Bedeutung eines komplexen Ausdrucks ist eine Funktion der Bedeutungen seiner Teile und der Art ihrer Kombination. | 复杂表达式的意义是各部分意义及组合方式的函数. |  | 10:komp
+T Vollverb | das | Vollverben | 实义动词 | sem | Verb mit klarer Hauptbedeutung, kompositionell mit den übrigen Satzteilen. | 有明确主要意义、和其他部分组合的动词. | Stützverb | 10:komp
+T Stützverb | das | Stützverben | 功能动词 | sem | Verb mit keiner oder schwacher Bedeutung; das prädikative Nomen trägt die Bedeutung. | 几乎没有意义的动词, 意义由谓词性名词承担. | Vollverb | 10:komp | Funktionsverb; light verb
+T Idiom | das | Idiome | 习语 | sem | Wortverbindung, deren Gesamtbedeutung sich nicht aus den einzelnen Wörtern ableiten lässt. | 整体意义推不出来的词组. |  | 10:komp
+T Aspekt | der | Aspekte | 体 | sem | Innere temporale Struktur von Verben. | 动词内部的时间结构. | Tempus | 10:zeit
+T Tempus | das | Tempora | 时态 | sem | Zeitliche Einordnung des Ereignisses relativ zur Sprechzeit. | 事件相对说话时间的时间定位. | Aspekt | 10:tempus
+T Sprechzeit | die | Sprechzeiten | 说话时间 | sem | Zeitpunkt der Äußerung (S). | 说出这句话的时刻. | Ereigniszeit | 10:tempus
+T Referenzzeit | die | Referenzzeiten | 参照时间 | sem | Zeitpunkt, von dem aus das Ereignis betrachtet wird (R). | 观察事件所站的时刻. |  | 10:tempus
+T Ereigniszeit | die | Ereigniszeiten | 事件时间 | sem | Zeitpunkt des Ereignisses (E). | 事件发生的时刻. | Sprechzeit | 10:tempus
+T Anapher | die | Anaphern | 回指语 | sem | Ausdruck, der auf einen schon eingeführten Referenten zurückverweist. | 指回已引入对象的表达. | Antezedens | 10:ref
+T Antezedens | das | Antezedenzien | 先行语 | sem | Früher eingeführter Ausdruck, auf den sich die Anapher bezieht. | 回指语所指向的先出现的表达. | Anapher | 10:ref | Antezedent
+T Koreferenz | die | Koreferenzen | 共指 | sem | Zwei Ausdrücke beziehen sich auf denselben Referenten. | 两个表达指同一个对象. | Bridging | 10:ref
+T Bridging | das | — | 桥接 | sem | Assoziative Referenz: der Referent der Anapher wird aus dem Antezedens erschlossen. | 联想指称: 从先行语推出回指语的对象. | Koreferenz | 10:ref
+T Singleton | der | Singletons | 单现指称 | sem | Erwähnung eines Referenten, der im Text nicht noch einmal erwähnt wird. | 所指对象在文中只出现一次的提及. |  | 10:ref
+T Anaphernauflösung | die | Anaphernauflösungen | 回指消解 | sem | Automatische Bestimmung, worauf sich anaphorische Ausdrücke beziehen. | 自动确定回指表达指什么. |  | 10:koref | coreference resolution
+
+M topologisches Feldermodell | feldmod
+M Vorfeld | felder.vf
+M linke Satzklammer | felder.lk
+M Mittelfeld | felder.mf
+M rechte Satzklammer | felder.rk
+M Nachfeld | felder.nf
+M Verb-Zweit-Satz | satztyp.sv2
+M Verb-Erst-Satz | satztyp.sv1
+M Verb-Letzt-Satz | satztyp.svend
+M Topikalisierung | topik
+M Matrixsatz | einbett.matrix
+M Entscheidungsfrage | satztyp.sv1
+M Ergänzungsfrage | satztyp.sv2
+M Synonymie | wrel.synon
+M Hyperonymie | wrel.hyper
+M Hyponymie | wrel.hypo
+M Homophonie | wrel.homoph
+M Meronymie | wrel.mero
+M Holonymie | wrel.holo
+M Synset | wordnet.synset
+M semantische Rolle | semrepr.rprop
+M Word Sense Disambiguation | wsd
+M Lesk-Algorithmus | lesk
+M Jaccard-Koeffizient | jaccard
+M Paraphrase | semanf.kanon
+M Wahrheitsbedingung | wbsem
+M Aussagenlogik | al
+M Prädikatenlogik | pl
+M Junktor | junkt
+M Wahrheitstabelle | junkt
+M Negation | junkt.jneg
+M Disjunktion | junkt.jdisj
+M Implikation | junkt.jimpl
+M Äquivalenz | junkt.jaeq
+M Kontravalenz | junkt.jxor
+M Individuenkonstante | pl.ikonst
+M Individuenvariable | pl.var
+M Existenzquantor | quantor.exist
+M Allquantor | quantor.all
+M Kompositionalitätsprinzip | komp
+M Vollverb | svk.vollverb
+M Stützverb | svk
+M Idiom | idiom
+M Aspekt | aspekt
+M Tempus | tempus
+M Sprechzeit | tempus.sz
+M Referenzzeit | tempus.rz
+M Ereigniszeit | tempus.ez
+M Anapher | anaph.anapher
+M Antezedens | anaph.antez
+M Koreferenz | koref
+M Bridging | bridging
+M Singleton | corefres.single
+M Anaphernauflösung | corefres
+
+KP 09 | Die 5 Felder des Feldermodells: Vorfeld, . . . | felder
+KP 09 | Die 3 Satztypen des Deutschen: Verb-Erst-Satz, Verb-Zweit-Satz, Verb-Letzt-Satz | satztyp; satztyp.sv1; satztyp.sv2; satztyp.svend
+KP 09 | Abfolgetendenzen im Mittelfeld | mfabfolge
+KP 09 | Expletivum | expletiv
+KP 09 | Erstellung topologischer Analysen | felder; einbett
+KP 09 | Unterschied (Phrasenstruktur-)Grammatik vs. Feldermodell | feldstatus
+KP 09 | Darstellung syntaktischer Beziehungen zwischen Subkonstitutenten (ja vs. nein) | feldstatus.subk
+KP 09 | geeignete Basis für einen Parser (ja vs. nein) | feldstatus.parser
+KP 10 | Wortbedeutungs-Relationen, WordNet | wrel; wordnet
+KP 10 | Word sense disambiguation, Lesk-Algorithmus | wsd; lesk
+KP 10 | Jaccard-Koeffizient | jaccard
+KP 10 | Wahrheitsbedingungensemantik | wbsem
+KP 10 | Syntax der Aussagenlogik | al; al.alsyn
+KP 10 | Negation, Konjunktion, Disjunktion, Implikation, Äquivalenz | junkt.jneg; junkt.jkonj; junkt.jdisj; junkt.jimpl; junkt.jaeq
+KP 10 | Prädikatenlogik:Prädikate, Variablen, Existenzquantor, Allquantor | pl.praedik; pl.var; quantor.exist; quantor.all
+KP 10 | Übersetzung: | al.aluebers; pl.pluebers
+KP 10 | deutscher/englischer Satz in die Aussagenlogik | al.aluebers
+KP 10 | deutscher/englischer Satz in die Prädikatenlogik | pl.pluebers
+KP 10 | Kompositionalitätsprinzip | komp
+KP 10 | Vollverb, Stützverbkonstruktion, Idiom | svk.vollverb; svk; idiom
+KP 10 | Anaphorische Referenz: Koreferenz, Bridging | anaph; koref; bridging
+KP 10 | Coreference resolution | corefres
+
+SKIP EICL 09: 章节标题, 内容归入其下各概念 | Das topologische Feldermodell; Allgemeines
+SKIP EICL 09: 归入 三种句型 (V2 和 V1 的各种用途) | Zum Verb-Zweit-Satz; Zum Verb-Erst-Satz
+SKIP EICL 09: 例题, 归入 五个场和嵌入句 | Beispiele
+SKIP EICL 09: 归入 五个场 (各场的总结) | Das Feldermodell im Überblick
+SKIP EICL 10: 章节标题, 内容归入其下各概念 | Lexikalische Semantik; Textähnlichkeit; Logik; Zeit & Aspekt; Referenz
+SKIP EICL 10: 归入 语义表示 (引入的动机) | Kaffee machen · Motivation
+DROP EICL 09/10: 并入其他术语 (笔记里带缩写或中文的写法) | Aussagenlogik (AL); Prädikatenlogik (PL); Jaccard-Koeffizient Jaccard; Lesk-Algorithmus Lesk; Word Sense Disambiguation (WSD); Verb-Erst-Satz (V1); Verb-Letzt-Satz (VEnd); Verb-Zweit-Satz (V2); Wahrheitsbedingungensemantik; Stützverbkonstruktion; Semantikkonstruktion; anaphorische Referenz; eingebetteter Satz; distributionelle Methode; Semantik
+DROP EICL 09: 句型的用途, 归入 三种句型 | Ausrufesatz; Exklamativ; Imperativ; Optativ; Konditionalsatz; Wunsch; uneingeleiteter Nebensatz
+DROP EICL 09: 归入 拓扑场域模型 / 五个场 | Verbkomplex; finites Verb; V2-Sprache V2; Nichtkonstituenten; unmarkiert
+DROP EICL 10: 归入 对语义表示的要求 (子概念) | Verifizierbarkeit; Eindeutigkeit; kanonische Form; Inferenz; Question Answering
+DROP EICL 10: 归入 语义表示 (子概念) | AMR (Abstract Meaning Representation); Frame
+DROP EICL 10: 归入 体 (子概念) | State; Activity; Accomplishment; Achievement
+DROP EICL 10: 归入 命题逻辑 / 谓词逻辑 | Satzbuchstabe; Term; atomare Formel
+DROP EICL 10: 归入 Lesk 算法 / 共指消解 | word overlap; Mention-Pair Model
+ZH 描述性小标题, 不是术语 | 不表示子成分关系; 不适合作分析器基础; 代词顺序; 名词顺序; 关系代词归前场; 译成谓词逻辑; 辖域读法
+ZH 学科标准译名 | 基于路径的方法; 德语的句子拓扑
+DE 学科标准叫法 | Quantoren

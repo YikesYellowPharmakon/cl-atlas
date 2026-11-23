@@ -217,3 +217,13 @@ X IE:bilstmcrf ~ EICL:viterbi | BiLSTM-CRF 的解码就是 Viterbi 算法.
 X DPNLP2:linrnn ~ DPNLP1:rnn | 去掉非线性的 RNN.
 X DPNLP2:hwscan ~ DPNLP1:flash | 同一思路: 瓶颈在显存读写, 在 SRAM 里融合计算.
 X DPNLP2:attncost ~ DPNLP1:selfatt | 自注意力的平方代价.
+
+# EICL 09 · 德语的句子拓扑 + EICL 10 · 语义学 (2026-11-23)
+X EICL:junkt ~ MGTN:junktor | 同一组联结词; MGTN 从数学证明的角度讲.
+X EICL:al ~ MGTN:wtab | 命题逻辑的语义就是真值表.
+X EICL:quantor ~ MGTN:quant | 同一对量词.
+X EICL:quantor ~ DBS:quantor | 同一对量词; DBS 用在关系演算里.
+X EICL:junkt ~ DBS:impl | 蕴涵的真值表相同: 前件为假时整句为真.
+X EICL:wsd ~ SMIS:nbwsd | SMIS 讲用朴素贝叶斯做有监督词义消歧.
+X EICL:distsem ~ SP:distsim | 同一思想: 分布相似性.
+X EICL:distsem ~ DPNLP1:w2v | word2vec 把计数向量换成训练出来的稠密词向量.

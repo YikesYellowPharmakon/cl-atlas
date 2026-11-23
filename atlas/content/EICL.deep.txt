@@ -436,3 +436,139 @@ D microavg | micro-avg vs. macro-avg F1 over 90 classes of Reuters: NB 80 vs. 47
 X microavg | 宏平均每个类权重相同, 先算各类 F1 再平均; 微平均把所有类的 TP、FP、FN 加起来再算, 由大类主导. Reuters 大类少、小类多, 所以朴素贝叶斯的宏平均远低于微平均, 说明它在小类上弱.
 S microavg | micro | 微平均 | micro-averaging | 合并计数, 大类主导.
 S microavg | macro | 宏平均 | macro-averaging | 各类平均, 小类同样重要.
+
+# ===== EICL 09 · 德语的句子拓扑 + EICL 10 · 语义学 (2026-11-23) =====
+D feldmod | Regelmäßigkeiten der Wortstellung können im topologischen Feldermodell beschrieben werden: ausgehend vom Verbkomplex wird der Satz in fünf Felder eingeteilt.
+X feldmod | 德语语序相对自由, 但并不随意. 模型以动词复合体 (Verbkomplex) 为骨架: 动词的两部分像一副括号把句子夹住, 括号前、括号中间、括号后各是一个场. 它能 (部分地) 解释 Der Sportler steht gerne auf dem Podest 的 24 种成分排列里为什么只有 7 种是陈述句: 合格的都是限定动词在第二位.
+S feldmod | perm | 排列与合格性 |  | 24 种成分排列里 7 种是陈述句, 5 种能当是非问句.
+S feldmod | klammer | 句括号 | Satzklammer | 动词的两部分把中场夹在中间.
+D satztyp | Verb-Zweit-Satz: Konstituente – finites Verb – übriger Satz; Verb-Erst-Satz: finites Verb – übriger Satz; Verb-Letzt-Satz: Konjunktion – übriger Satz – finites Verb.
+X satztyp | 三种句型只看限定动词 (finites Verb) 的位置. V2 用于陈述句、特殊疑问句 (Wer hat an der Uhr gedreht?)、无引导词从句; V1 用于是非问句、命令、祈愿和前置的条件句; VEnd 用于有引导词的从句, 也有独立的愿望句和感叹句 (Wenn er doch käme!). 「第二位」指第二个成分, 不是第二个词.
+S satztyp | sv2 | 动词第二位句 | Verb-Zweit-Satz (V2) | 一个成分 + 限定动词 + 其余部分.
+S satztyp | sv1 | 动词首位句 | Verb-Erst-Satz (V1) | 限定动词在句首, 前场空.
+S satztyp | svend | 动词末位句 | Verb-Letzt-Satz (VEnd) | 连词在左括号, 限定动词在句末.
+D felder | [Diesen Beispielsatz]VF [habe]LK [ich gestern]MF [formuliert]RK, [um das Modell zu erklären]NF.
+X felder | 五个场从左到右: 前场 (Vorfeld) 恰好一个任意复杂的成分; 左句括号 (linke Satzklammer) 放限定动词, 从句里放连词; 中场 (Mittelfeld) 放任意多个成分, 也可以空; 右句括号 (rechte Satzklammer) 放不定式、分词、可分前缀, 从句里也放限定动词; 后场 (Nachfeld) 最多一个成分, 多为从句. 做场域分析就是把句子填进这五列的表.
+S felder | vf | 前场 | Vorfeld | 恰好一个成分; V1 句和连词从句里为空.
+S felder | lk | 左句括号 | linke Satzklammer | 限定动词或引导从句的连词.
+S felder | mf | 中场 | Mittelfeld | 任意多个成分, 可以为空.
+S felder | rk | 右句括号 | rechte Satzklammer | 动词复合体的非限定部分.
+S felder | nf | 后场 | Nachfeld | 最多一个成分, 多为从句.
+D topik | Eine Bewegung ins Vorfeld wird auch Topikalisierung genannt (Verschiebetest = Topikalisierungstest).
+X topik | 同一组成分, 谁去前场, 其余就留在中场: Die Katze liegt gern auf dem Sofa / Auf dem Sofa liegt die Katze gern. 能单独挪进前场的就是一个成分, 所以 EICL 06 的移位测试就是话题化测试. 前场不一定是主语, 宾语、状语、甚至不含限定动词的整个动词复合体 (Zu tauchen versucht haben muss man …) 都可以.
+D einbett | Eingebettete Sätze werden mit dem Feldermodell „rekursiv“ analysiert; einleitende Relativpronomen stehen im Vorfeld, einleitende Konjunktionen in der linken Satzklammer.
+X einbett | 嵌入句先作为母句 (Matrixsatz) 某个场的内容, 多在后场, 再单独切成五个场, 按 S1、S2、S3 编号. 关系代词和 wer、weshalb 这类词是从句的成分, 归前场; dass、weil、um 这类连词不是成分, 归左括号. 嵌入句放在中场往往很别扭; 修饰名词的关系从句可以外置到后场.
+S einbett | matrix | 母句 | Matrixsatz | 嵌着别的句子的句子.
+S einbett | relpron | 关系代词归前场 |  | 连词则归左括号.
+S einbett | extrapos | 关系从句外置 |  | 名词留在中场, 关系从句移到后场.
+D mfabfolge | Bevorzugte Reihenfolge pronominaler Satzglieder: Nominativ < Akkusativ < Dativ; nominaler Satzglieder: Nominativ < Dativ < Akkusativ.
+X mfabfolge | 中场顺序相对自由, 但在无标记 (unmarkiert) 语序里有倾向: 代词 dass ich es ihm gegeben habe, 名词 dass die Lehrerin dem Schüler ein Buch gegeben hat. 两种顺序里宾格和与格正好相反. 其他顺序也能说, 只是带对比或强调.
+S mfabfolge | pronord | 代词顺序 |  | 主格 < 宾格 < 与格.
+S mfabfolge | nomord | 名词顺序 |  | 主格 < 与格 < 宾格.
+D v2typ | Hauptrestriktion für die Wortstellung im deutschen Hauptsatz: das finite Verb muss sich an der zweiten Position befinden.
+X v2typ | 按主语、动词、宾语的顺序分, 英语是 SVO、日语 SOV、威尔士语 VSO. 德语不好归进这三类: 句首可以是主语 (也可以是虚位词)、宾语或时间地点状语, 固定的只是限定动词在第二位. 所以德语被称为 V2 语言.
+D expletiv | Das Expletivum hat im Deutschen eine rein syntaktische Funktion als stellvertretendes Satzsubjekt; es wird eingesetzt, wenn sich kein anderes Satzglied im Vorfeld befindet.
+X expletiv | 陈述句的前场不能空, 没有别的成分想放时就填 es: Es ist ihm niemand begegnet. 真主语是中场里的 niemand. 前场已有成分时再加 es 就错 (*Ihm ist es niemand begegnet), 因为这个 es 只能在前场. 天气动词的 es 不同, 挪位后仍在: Heute regnet es.
+D feldstatus | Das topologische Feldermodell ist keine generative Grammatik, sondern enthält nur Strukturbeschreibungen der linearen Abfolge.
+X feldstatus | 场域模型能恰当地描述线性顺序, 但抓不住层级: Gerne steht der Spieler auf dem Podest 的两种读法 (auf dem Podest 修饰 Spieler 或修饰整句) 场域分析完全一样. 和短语结构语法比, 它不表示子成分之间的关系, 也不适合作句法分析器 (Parser) 的基础.
+S feldstatus | subk | 不表示子成分关系 |  | 短语结构语法表示, 场域模型不表示.
+S feldstatus | parser | 不适合作分析器基础 | Parser | 短语结构语法适合, 场域模型不适合.
+S feldstatus | linear | 只描述线性顺序 |  | 不是生成语法, 没有造句规则.
+
+D semrepr | Konstituenz/Dependenz: nur Syntax; auch Semantik wird benötigt.
+X semrepr | 「请给我做一杯咖啡」要变成行动, 句法树 (谁是主语、哪些词成短语) 不够. 课件介绍四种语义表示: WordNet 表示词义, PropBank 用编号论元 (Arg0、Arg1) 表示语义角色, FrameNet 用框架和框架元素 (Cook、Produced_food), AMR 把整句写成有根图, 并直接把礼貌问句表示成命令.
+S semrepr | rwn | WordNet | WordNet | 表示词义.
+S semrepr | rprop | PropBank | PropBank | 动词义项 + 编号论元表示语义角色.
+S semrepr | rframe | FrameNet | FrameNet | 框架和框架元素.
+S semrepr | ramr | AMR | Abstract Meaning Representation | 整句意义写成有根图.
+D semanf | Verifizierbarkeit, Eindeutigkeit, kanonische Form, Inferenzen, Question Answering.
+X semanf | 可验证: 能把陈述和世界状态对起来查真假 (part-of(Propeller, Flugzeug) 在知识库里吗). 无歧义: Hans sah den Mann mit der Lupe 在表示里只能取一种. 规范形式: 三种问法对应同一个查询, 也就是要识别释义 (Paraphrase). 推理: 从「所有腊肠犬是狗、所有狗爱吃香肠、Fiffi 是腊肠犬」推出 Fiffi 爱吃香肠.
+S semanf | verif | 可验证性 | Verifizierbarkeit | 能和世界状态对照判断真假.
+S semanf | eindeut | 无歧义 | Eindeutigkeit | 表示本身只有一个意思.
+S semanf | kanon | 规范形式 | Kanonische Form | 同义句得到同一表示.
+S semanf | infer | 推理 | Inferenzen | 能推出没说出的知识.
+D wrel | Synonymie, Hyperonymie, Hyponymie, Homophonie, Meronymie (Teil-Ganzes), Holonymie (Ganzes-Teil).
+X wrel | 课件的例子: Geige – Violine 同义, Kuchen – Nusskuchen 上义, Mensch – Lebewesen 下义, Dach – Haus 部分, Hand – Finger 整体, Leere – Lehre 同音. 方向要看清: 上义和整体是前者更大, 下义和部分是前者更小. 同音 (和一形多义的 Homonym) 其实是词形层面的现象, 不是概念之间的关系.
+S wrel | synon | 同义关系 | Synonymie | Geige – Violine.
+S wrel | hyper | 上义关系 | Hyperonymie | Kuchen – Nusskuchen.
+S wrel | hypo | 下义关系 | Hyponymie | Mensch – Lebewesen.
+S wrel | homoph | 同音关系 | Homophonie | Leere – Lehre.
+S wrel | mero | 部分关系 | Meronymie | Dach – Haus.
+S wrel | holo | 整体关系 | Holonymie | Hand – Finger.
+D wordnet | Netzwerk aus semantischen Relationen zwischen Konzepten; Hyponymie-Relation als Kern; Konzepte werden als Synsets repräsentiert.
+X wordnet | WordNet 的单位是 synset: 一组同义词, 它们互相消歧. car 和 auto、automobile 放在一起只能是汽车, 和 railcar 放在一起只能是车厢. 每个 synset 有释义 (gloss) 和例句. 规模约 17 万词条、12 万 synset, 约 45 种语言有各自版本, 常作推理的基础.
+S wordnet | synset | 同义词集 | Synset | 互相消歧的一组同义词.
+S wordnet | gloss | 释义 | glosses | 每个 synset 的说明和例句.
+D wsd | Methoden für WSD: statistische Modellierung; Annotation aller Zielwort-Instanzen im Trainingskorpus mit einer Wortbedeutung; Annotationsschema: WordNet-Synsets.
+X wsd | Schwester Maria sprach ein Gebet 和 Meine Schwester ärgert meinen Bruder 里 Schwester 不同义. 做法分三步: 待标注语料 → 把每次出现表示成上下文词的特征向量 → 学习 (聚成 bank1、bank2 两簇, 或在标注语料上训练分类器). 另有不需训练的 Lesk 算法, 和利用 WordNet 图上路径长度的方法.
+S wsd | annot | 标注语料 | Annotation | 目标词每次出现都标上义项.
+S wsd | merkmal | 特征向量 | Merkmalsvektor | 上下文词出现与否.
+S wsd | pfad | 基于路径的方法 | Pfad-basierte Algorithmen | 概念在 WordNet 图里越近越相似.
+D distsem | Wörter werden als Vektoren dargestellt; Einträge mit Vorkommenshäufigkeit von Kontextwörtern; Ähnlichkeit: Winkel zwischen den Vektoren.
+X distsem | 一个词常和哪些词一起出现, 就体现它的意思. 例: Katze (schmusen 35, vergleichen 10) 和 Hund (30, 15) 夹角约 10.6°, 和 Apfel (4, 40) 约 68°. 用夹角而不用距离, 因为高频词各维都大, 方向却不变. 这是后来词向量的基础.
+D lesk | Count the overlap of each definition with the sentence; select the sense with the greatest overlap.
+X lesk | 输入是歧义词的上下文和词典里各义项的释义. honey is yellow: 义项「a sweet yellow liquid produced by bees」重合 1 个词 (yellow), 义项「a beloved person」重合 0 个, 选蜂蜜. 歧义词本身和功能词实际实现时不算重合.
+D jaccard | jaccard(A, B) = |A ∩ B| / |A ∪ B|.
+X jaccard | Lesk 用的词重合数是绝对数, 长文本天然占便宜; Jaccard 除以并集做长度归一化. 例: Query ides of March, Document Caesar died in March, 交集 {March}, 并集 6 个词, 得 1/6. 缺点: 不看词频, 不分罕见词和常见词, 同义词对不上.
+S jaccard | jnach | Jaccard 的缺点 |  | 不看词频和词的信息量.
+D wbsem | Bedeutung eines Satzes wird mit seinen Wahrheitsbedingungen identifiziert, d.h. mit Bedingungen, die die Welt erfüllen muss.
+X wbsem | 由此得出: 真值条件相同的句子同义; 理解一个句子, 就是能说出它在给定情境下是真是假, 不必知道它实际真不真. 思想来自 Frege、Wittgenstein, 以及 Tarski、Carnap 的数理逻辑. 逻辑的另一个用处是推理: Hamburg liegt in Deutschland + Deutschland liegt in Europa ⇒ Hamburg liegt in Europa.
+D al | A ist ein Satz von AL, wenn (i) A ein Satzbuchstabe ist oder (ii) B und C Sätze von AL sind und A ist: ¬B, (B ∧ C), (B ∨ C), (B → C) oder (B ↔ C).
+X al | 命题字母 (Satzbuchstabe) p、q、r 代表整个句子, 不再分析内部. 语法是递归定义: 命题字母是公式, 公式用联结词组合仍是公式. 语义: 命题的意义是真值, 复合命题的真值由联结词和子命题的真值算出. 翻译时先给每个简单句一个字母: Wenn Anna Kaffee trinkt, dann kocht Tim → p → q.
+S al | alsyn | 递归定义 |  | 命题字母 + 联结词组成合式公式.
+S al | aluebers | 译成命题逻辑 |  | 先给每个简单句一个字母, 再找联结词.
+D junkt | 5 Satzoperatoren (Junktoren): Negation ¬, Konjunktion ∧, Disjunktion ∨, Implikation →, Äquivalenz ↔.
+X junkt | 合取两边都真才真; 析取至少一个真就真, 两个都真也算 (相容的或); 蕴涵只在前件真、后件假时为假, 前件假时整句永远为真, 从 q 推不回 p; 等值两边真值相同时为真; 「entweder … oder」是不可兼或, 写成 ¬(p ↔ q). 每个都由一张真值表定义.
+S junkt | jneg | 否定 | Negation | 真值反转; nicht、kein.
+S junkt | jkonj | 合取 | Konjunktion | 两边都真才真; und.
+S junkt | jdisj | 析取 | Disjunktion | 至少一个真就真; oder.
+S junkt | jimpl | 蕴涵 | Implikation | 前件真后件假时才假; wenn … dann.
+S junkt | jaeq | 等值 | Äquivalenz | 真值相同时为真; genau dann, wenn.
+S junkt | jxor | 不可兼或 | Kontravalenz | 恰好一个真时为真; entweder … oder.
+D pl | Prädikatenlogik: Darstellung auch der internen Struktur von Aussagen; Term: Variable oder Individuenkonstante; atomare Formel: P(t1, …, tn).
+X pl | 命题逻辑看不出「Tim 喜欢咖啡」里有 Tim、有「喜欢」, 谓词逻辑把它拆开: 个体常项 (Hans、Maria)、谓词 (kind 是一元谓词, 约等于性质; mögen 是二元谓词, 约等于关系)、个体变项 (x、y, 赋值后才有真假). 原子公式再用联结词和量词递归组合.
+S pl | ikonst | 个体常项 | Individuenkonstante | 指确定的个体.
+S pl | var | 个体变项 | Individuenvariable | 赋值后才有真值.
+S pl | praedik | 谓词 | Prädikat | 一元约是性质, 二元约是关系.
+S pl | pluebers | 译成谓词逻辑 |  | 名词和动词成谓词, 冠词和 jede 决定量词.
+D quantor | ∃x (kind(x) ∧ mögen(x,Maria)): Ein Kind mag Maria. ∀x (kind(x) → mögen(x,Maria)): Alle Kinder mögen Maria.
+X quantor | 翻译规则: 「有个 A 是 B」用 ∃ 配 ∧, 「所有 A 都是 B」用 ∀ 配 →. 配反了就错: ∀x (kind(x) ∧ …) 说每个东西都是孩子, 太强; ∃x (kind(x) → …) 只要有一个不是孩子的东西就为真, 太弱.
+S quantor | exist | 存在量词 | Existenzquantor | 存在一个 x 使公式成立.
+S quantor | all | 全称量词 | Allquantor | 每个 x 都使公式成立.
+D semkon | Entlang der Konstituentenstruktur werden komplexe semantische Ausdrücke „kompositionell“ aus einfacheren Ausdrücken zusammengesetzt; zu jedem Lexikoneintrag und jeder syntaktischen Regel wird eine semantische Komponente hinzugefügt.
+X semkon | Hans mag Maria: mag 是 mögen'(_,_), 和宾语组成 VP 时填进 maria', 和主语组成 S 时填进 hans', 得到 mögen'(hans',maria'). 难点是量词句: Jede Teilnehmerin präsentiert ein Papier 要译成 ∀x (teilnehmerin'(x) → ∃y (papier'(y) ∧ präsentieren'(x,y))), 词序和公式交叉, 还有「同一篇报告」的另一种辖域读法.
+S semkon | luecke | 填空位 |  | 谓词的空位沿树往上逐个填满.
+S semkon | skopamb | 辖域读法 |  | ∀x∃y 和 ∃y∀x 两种.
+D komp | Die Bedeutung eines komplexen Ausdrucks ist eine Funktion der Bedeutungen seiner Teile und der Art ihrer Kombination.
+X komp | 组合性原则来自 Frege. 「狗咬了人」由狗、咬、人三部分组成; 部分相同的「人咬了狗」意思不同, 所以组合方式也算数. 确定组合方式要靠语义构造. 命题逻辑的真值计算就是一个组合的例子; 习语是例外.
+D svk | Stützverbkonstruktion: Bedeutung des Verbs keine (bzw. „schwach“), prädikatives Nomen trägt die Bedeutung. Susi nimmt ein Bad ≠ Susi + nehmen + Bad.
+X svk | 和实义动词 (Vollverb) 对比: Susi nimmt einen Keks = Susi + nehmen + Keks, 动词取词典里的主要意义, 组合地结合. 功能动词结构里动词 (Stützverb, Funktionsverb, light verb) 几乎不贡献意义: ein Bad nehmen = baden, in Kontakt treten = kontaktieren, zur Anwendung bringen = anwenden.
+S svk | vollverb | 实义动词 | Vollverb | 意义清楚, 组合地结合.
+S svk | stuetz | 功能动词 | Stützverb | 意义弱, 由名词承担.
+D idiom | Wortverbindung, deren Gesamtbedeutung sich nicht aus den Bedeutungen der einzelnen Wörter ableiten lässt. Idiome sind nicht kompositionell!
+X idiom | 例: rotes Tuch (让人恼火的东西)、die Rechnung ohne den Wirt machen (打如意算盘)、aus der Haut fahren (勃然大怒)、jdn. auf die Palme bringen (把人惹火). 复合词也可以是形态习语: Hochzeit 不是「高 + 时间」. 和功能动词结构的区别: 功能动词结构里的名词保留本义, 习语里的名词和整体意思无关.
+S idiom | morphid | 形态习语 | morphologisches Idiom | 复合词整体不可推, 如 Hochzeit.
+D aspekt | Verbklassen bei Vendler: innere temporale Struktur von Verben – State, Activity, Accomplishment, Achievement.
+X aspekt | 体看事件内部的时间结构, 时态看事件发生在什么时候. Vendler 四类: 状态 Ich wohnte in München, 活动 (无终点) Sie fuhr Fahrrad, 完成 (有终点) Er flog nach New York, 达成 (瞬间) Er erreichte New York. 能加 in einer Stunde 的有终点, 只能加 eine Stunde lang 的没有.
+S aspekt | state | 状态 | State | 持续, 没有变化.
+S aspekt | activity | 活动 | Activity | 持续, 没有确定终点.
+S aspekt | accompl | 完成 | Accomplishment | 持续, 有确定终点.
+S aspekt | achiev | 达成 | Achievement | 瞬间发生.
+D tempus | Sprechzeit S, Referenzzeit R, Ereigniszeit E. Präsens: E = R = S; Präteritum: E = R < S; Plusquamperfekt: E < R < S.
+X tempus | Reichenbach 用三个时间点解释时态. 现在时三点重合; 过去时事件和参照时间都在说话之前; 过去完成时参照时间在过去, 事件比它更早. 有了参照时间 R, 才分得开过去时和过去完成时. 按同样方法, 现在完成时是 E < R = S.
+S tempus | sz | 说话时间 | Sprechzeit | S.
+S tempus | rz | 参照时间 | Referenzzeit | R.
+S tempus | ez | 事件时间 | Ereigniszeit | E.
+D anaph | Anaphorische Ausdrücke zeigen auf Referenten, die im sprachlichen Kontext schon eingeführt wurden: Maria … sie … die[se] Frau.
+X anaph | 词源是古希腊语 ana「向回」+ phero「承载」. 先出现的表达叫先行语 (Antezedens), 指回它的叫回指语 (Anapher). 分两种: 指同一对象的共指 (Koreferenz), 和靠联想关系的桥接 (Bridging).
+S anaph | antez | 先行语 | Antezedens | 先出现、被指回的表达.
+S anaph | anapher | 回指语 | Anapher | 指回先行语的表达.
+D koref | Koreferenz = identischer Referent; typischerweise durch Pronomen oder definite Nominalphrasen.
+X koref | Hans liebt Maria. Und sie liebt ihn.: sie 和 Maria、ihn 和 Hans 各指同一个人. 课件的图把世界里的个体画成点, 共指就是两个箭头落在同一点上.
+D bridging | Bridging = assoziative Referenz: der Referent der Anapher kann auf Grund einer assoziativen Beziehung (z.B. Teil-Ganzes) aus dem Antezedens geschlossen werden.
+X bridging | Hans hat ein Auto. Der Motor ist kaputt.: der Motor 第一次出现就用定冠词, 因为读者自动理解成「那辆车的发动机」. 两者是不同对象, 关系是 part-of, 也就是词义关系里的部分关系 (Meronymie).
+D corefres | Mention-Pair Models: Algorithmus wird trainiert, um zu entscheiden, ob sich zwei Nominalphrasen auf dasselbe Objekt beziehen → Kettenbildung als 2. Schritt.
+X corefres | 共指消解 (Anaphernauflösung) 对检索、摘要、翻译、对话系统都重要. 统计方法: 在 OntoNotes 这类标注语料上训练, 先两两判断再连成链. 规则方法: Lee 等人 2013 的多遍筛子, 先做严格的字符串和中心词匹配, 最后才做代词. 只被提到一次的对象叫 Singleton; 难点之一是泛指表达 (Buch – Bücher).
+S corefres | mpair | 提及对模型 | Mention-Pair Model | 两两判断, 再连成链.
+S corefres | sieve | 多遍筛子 |  | 规则从严到宽依次应用.
+S corefres | single | 单现指称 | Singleton | 所指对象只被提到一次.
