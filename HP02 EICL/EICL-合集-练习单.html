@@ -1147,6 +1147,7 @@
       <a href="#a4">Aufgabe 04 · 成分与短语结构</a>
       <a href="#a5">Aufgabe 05 · 词性标注与 Viterbi</a>
       <a href="#a6">Aufgabe 06 · 评估与朴素贝叶斯</a>
+      <a href="#a7">Aufgabe 07 · 场域与词义关系</a>
     </nav>
   </div>
 </header>
@@ -2497,6 +2498,151 @@
 </table></div>
 <p>平滑把常见词的概率压低一点 (kabeljau 从 0.0545 降到 0.0444), <span class="nb">匀给没见过的词.</span></p>
 <p><b>易错</b>: 忘了 UNK 时分母是 89, 得到 0.0449、0.0674、0.0112, 正好差在最后一两位. 只有三个数要填, <span class="nb">一个分母错了三个全错.</span></p>
+</details>
+</article>
+</section>
+
+<!-- ======================= AUFGABE 07 ======================= -->
+
+<section class="part" id="a7">
+<h2>Aufgabe 07<br><span class="de-title">Topologisches Feldermodell, semantische Relationen</span><small><span class="rl">Frage 1–4 对应 <a href="EICL-09-德语的句子拓扑.html#fuenf">EICL 09 · 五个场</a>、<a href="EICL-09-德语的句子拓扑.html#vend">VEnd 句的用途</a>、<a href="EICL-09-德语的句子拓扑.html#beisp">例子</a>;</span><span class="rl">Frage 5 对应 <a href="EICL-10-语义学.html#rel">EICL 10 · 词义关系</a>、<a href="EICL-10-语义学.html#wordnet">WordNet</a>;</span><span class="rl">源文件 Aufgabe 06 (Seite 1 von 3) _ moodle.lmu.de.html 至 (Seite 3 von 3);</span><span class="rl">原标题为 Aufgabe 06.</span></small></h2>
+
+<div class="zh"><p>前四题都是同一种题型: 给一个带嵌入句的德语句子, 把母句 (S1) 和嵌入句 (S2) 分别填进五个场, 每格从备选的词块里拖一个; 空的场或括号填「-」. 四句的嵌入句位置各不相同: 两句在后场, 两句在前场. 第 5 题回到上一讲的词义关系, 判断六对英语词的<span class="nb">语义关系.</span></p></div>
+
+<article id="a7-1">
+<h3>Frage 1 · dass 从句在后场<br><span class="de-title">Seit gestern weiß Hans, dass sein Auto gestohlen wurde.</span></h3>
+<div class="card de">
+  <span class="folie">Aufgabe 07 · Frage 1 · 2,5 Punkte</span>
+  <p>Analysieren Sie den folgenden Satz mit dem eingebetteten Satz nach dem topologischen Feldermodell entsprechend der in den Vorlesungsfolien vereinbarten Konventionen. Für die Satzeinbettung wird ebenfalls die Notation aus der Vorlesung verwendet; leere Felder bzw. Klammern werden mit "-" (Minus-Zeichen) <span class="nb">markiert.</span></p>
+  <p><i>Seit gestern weiß Hans, dass sein Auto gestohlen wurde.</i></p>
+  <p>Matrixsatz (S1):<br>[ ___ ]VF [ ___ ]LK [ ___ ]MF [ ___ ]RK [ ___ ]NF</p>
+  <p>eingebetteter Satz (S2):<br>[ ___ ]VF [ ___ ]LK [ ___ ]MF [ ___ ]RK [ ___ ]NF</p>
+  <p>Auswahl: (S2) dass sein Auto gestohlen wurde · gestern weiß · gestern · Seit gestern · gestohlen · weiß · dass · - · sein Auto · (S2) Seit gestern weiß Hans · gestohlen wurde · Auto · weiß Hans · sein Auto gestohlen · sein · Hans · wurde · <span class="nb">Seit</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译</b>: 按课件约定的拓扑场域模型分析下面这个带嵌入句的句子; 嵌入句同样用课上的记法, 空的场和括号填「-」. 句子意思是「Hans 从昨天起就知道, <span class="nb">他的车被偷了.」</span></p>
+  <p><b>思路</b>: 先找限定动词定句型. 母句 weiß 在第二位, 是 V2 句; dass 从句是 VEnd 句. 然后按 <a href="EICL-09-德语的句子拓扑.html#vend">Folie 23</a> 的规则: 连词放左括号, 前场空着; 从句里所有动词形式 (包括限定动词) 都在右括号. 嵌入句在母句里整体占一个场, 写法照 Folie 27: 场里写「(S2) + <span class="nb">整个从句」.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <div class="tablewrap"><table class="nowrap">
+    <tr><th></th><th>VF</th><th>LK</th><th>MF</th><th>RK</th><th>NF</th></tr>
+    <tr><td>S1</td><td>Seit gestern</td><td>weiß</td><td>Hans</td><td>-</td><td class="wide">(S2) dass sein Auto gestohlen wurde</td></tr>
+    <tr><td>S2</td><td>-</td><td>dass</td><td>sein Auto</td><td class="wide">gestohlen wurde</td><td>-</td></tr>
+  </table></div>
+  <p>母句: seit gestern 是一个介词短语, 作时间状语, 整体占前场 (前场恰好一个成分). 限定动词 weiß 在左括号. 主语 Hans 留在中场: 前场已经被状语占了. wissen 是单个动词, 没有分词或不定式, 所以右括号空. dass 从句是 wissen 的宾语, 放在后场, 这是嵌入句最常<span class="nb">待的位置.</span></p>
+  <p>从句: dass 是连词, 不是从句的成分, 放左括号, 前场空. 主语 sein Auto 在中场. 被动态 gestohlen wurde 两个动词都在右括号, 限定的 wurde <span class="nb">排最后.</span></p>
+  <p><b>易错</b>: ① 备选里的「(S2) Seit gestern weiß Hans」是诱饵: S2 指的是嵌入句, 母句不带编号. ② 不要把 Hans 放进前场: 那样 Seit gestern 就没地方放了, Seit gestern Hans weiß 也不是德语语序. ③ 母句右括号不能写 dass: 母句的左右括号只放母句自<span class="nb">己的动词.</span></p>
+</details>
+</article>
+
+<article id="a7-2">
+<h3>Frage 2 · 间接疑问句在后场<br><span class="de-title">Es hat keine Rolle gespielt, wer er war.</span></h3>
+<div class="card de">
+  <span class="folie">Aufgabe 07 · Frage 2 · 2,5 Punkte</span>
+  <p>Analysieren Sie den folgenden Satz mit dem eingebetteten Satz nach dem topologischen Feldermodell entsprechend der in den Vorlesungsfolien vereinbarten Konventionen. Für die Satzeinbettung wird ebenfalls die Notation aus der Vorlesung verwendet; leere Felder bzw. Klammern werden mit "-" (Minus-Zeichen) <span class="nb">markiert.</span></p>
+  <p><i>Es hat keine Rolle gespielt, wer er war.</i></p>
+  <p>Matrixsatz (S1):<br>[ ___ ]VF [ ___ ]LK [ ___ ]MF [ ___ ]RK [ ___ ]NF</p>
+  <p>eingebetteter Satz (S2):<br>[ ___ ]VF [ ___ ]LK [ ___ ]MF [ ___ ]RK [ ___ ]NF</p>
+  <p>Auswahl: wer er · Rolle gespielt · er war · gespielt · hat keine · Es · er · Rolle · (S2) Es hat keine Rolle gespielt · (S2) wer er war · wer · - · war · keine Rolle · hat · <span class="nb">Es hat</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译</b>: 题目要求同第 1 题. 句子意思是「他是谁, 这无关紧要.」(keine Rolle spielen = 不起作用、<span class="nb">无所谓)</span></p>
+  <p><b>思路</b>: wer er war 是嵌入的特殊疑问句 (间接疑问句), 由疑问词 wer 引导. 按 <a href="EICL-09-德语的句子拓扑.html#vend">Folie 23</a>, 引导从句的疑问词 / 关系词本身是从句的一个成分, 归前场, 不归左括号; <a href="EICL-09-德语的句子拓扑.html#ueberblick">Folie 32</a> 也说嵌入的特殊疑问句左括号是空的. 母句的 es <span class="nb">想一想是谁的位置.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <div class="tablewrap"><table class="nowrap">
+    <tr><th></th><th>VF</th><th>LK</th><th>MF</th><th>RK</th><th>NF</th></tr>
+    <tr><td>S1</td><td>Es</td><td>hat</td><td>keine Rolle</td><td>gespielt</td><td class="wide">(S2) wer er war</td></tr>
+    <tr><td>S2</td><td>wer</td><td>-</td><td>er</td><td>war</td><td>-</td></tr>
+  </table></div>
+  <p>母句: 完成时 hat … gespielt 构成句括号, hat 在左括号, 分词 gespielt 在右括号. keine Rolle 是宾语, 在中场. 真正的主语是从句 wer er war, 它放在后场; 前场由 es 占位. 前场里的 es 是 <a href="EICL-09-德语的句子拓扑.html#expl">Folie 30</a> 讲的占位词: 前场换成别的成分, 它就消失 (Keine Rolle hat gespielt, <span class="nb">wer er war).</span></p>
+  <p>从句: wer er war 是「er war wer」的疑问形式, wer 是表语, 作为从句的一个成分进前场. 左括号空 (没有连词), 主语 er 在中场, 限定动词 war <span class="nb">在右括号.</span></p>
+  <p><b>易错</b>: 把 wer 当成连词放进左括号. 区分方法: dass、ob、weil 在从句里不担任任何成分, 放左括号; wer、was、warum、关系代词 der / die / das 本身是从句的主语、宾语、表语或状语, <span class="nb">放前场.</span></p>
+</details>
+</article>
+
+<article id="a7-3">
+<h3>Frage 3 · 间接疑问句在前场<br><span class="de-title">Warum ich erst heute schreibe, werde ich kurz erklären.</span></h3>
+<div class="card de">
+  <span class="folie">Aufgabe 07 · Frage 3 · 2,5 Punkte</span>
+  <p>Analysieren Sie den folgenden Satz mit dem eingebetteten Satz nach dem topologischen Feldermodell entsprechend der in den Vorlesungsfolien vereinbarten Konventionen. Für die Satzeinbettung wird ebenfalls die Notation aus der Vorlesung verwendet; leere Felder bzw. Klammern werden mit "-" (Minus-Zeichen) <span class="nb">markiert.</span></p>
+  <p><i>Warum ich erst heute schreibe, werde ich kurz erklären.</i></p>
+  <p>eingebetteter Satz (S2):<br>[ ___ ]VF [ ___ ]LK [ ___ ]MF [ ___ ]RK [ ___ ]NF</p>
+  <p>Matrixsatz (S1):<br>[ ___ ]VF [ ___ ]LK [ ___ ]MF [ ___ ]RK [ ___ ]NF</p>
+  <p>Auswahl: Warum ich erst heute · kurz erklären · (S2) Warum ich erst heute schreibe · Warum ich erst · Warum ich · - · schreibe · ich erst heute · werde ich · werde · ich erst · ich erst heute schreibe · heute schreibe · ich kurz · werde ich kurz · Warum · erklären · erst heute schreibe · (S2) werde ich kurz <span class="nb">erklären</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译</b>: 题目要求同上; 这次先填嵌入句, 再填母句. 句子意思是「为什么我今天才写信, <span class="nb">我会简短解释一下.」</span></p>
+  <p><b>思路</b>: 母句的限定动词 werde 前面只有一个东西: 整个从句. 所以从句占母句的前场 (<a href="EICL-09-德语的句子拓扑.html#vend">Folie 24</a>: 嵌入句也可以在前场). 从句本身和第 2 题一样是间接疑问句, 疑问词 warum <span class="nb">归前场.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <div class="tablewrap"><table class="nowrap">
+    <tr><th></th><th>VF</th><th>LK</th><th>MF</th><th>RK</th><th>NF</th></tr>
+    <tr><td>S2</td><td>Warum</td><td>-</td><td>ich erst heute</td><td>schreibe</td><td>-</td></tr>
+    <tr><td>S1</td><td class="wide">(S2) Warum ich erst heute schreibe</td><td>werde</td><td>ich kurz</td><td>erklären</td><td>-</td></tr>
+  </table></div>
+  <p>从句: warum 是从句的原因状语, 进前场; 左括号空; 中场 ich erst heute (主语 + 状语); 限定动词 schreibe 在右括号. 母句: 前场是整个 S2; 将来时 werde … erklären 构成句括号; 中场 ich kurz (主语 ich 只能在中场, 因为前场已被从句占了); <span class="nb">后场空.</span></p>
+  <p><b>易错</b>: ① 母句是 V2 句, 不是 V1: werde 前面有一个成分 (从句), 只是这个成分很长. ② 「(S2) werde ich kurz erklären」是诱饵, 嵌入句是 Warum 那一半. ③ 从句的中场不要漏掉 erst heute, 右括号只放动词 <span class="nb">schreibe.</span></p>
+</details>
+</article>
+
+<article id="a7-4">
+<h3>Frage 4 · 自由关系从句在前场<br><span class="de-title">Wer jetzt geht, hat das Spiel verloren.</span></h3>
+<div class="card de">
+  <span class="folie">Aufgabe 07 · Frage 4 · 2,5 Punkte</span>
+  <p>Analysieren Sie den folgenden Satz mit dem eingebetteten Satz nach dem topologischen Feldermodell entsprechend der in den Vorlesungsfolien vereinbarten Konventionen. Für Satzeinbettungen wird ebenfalls die Notation aus der Vorlesung verwendet; leere Felder bzw. Klammern werden mit "-" (Minus-Zeichen) <span class="nb">markiert.</span></p>
+  <p><i>Wer jetzt geht, hat das Spiel verloren.</i></p>
+  <p>eingebetteter Satz (S2):<br>[ ___ ]VF [ ___ ]LK [ ___ ]MF [ ___ ]RK [ ___ ]NF</p>
+  <p>Matrixsatz (S1):<br>[ ___ ]VF [ ___ ]LK [ ___ ]MF [ ___ ]RK [ ___ ]NF</p>
+  <p>Auswahl: Wer · jetzt geht · Wer jetzt · das Spiel · Spiel verloren · (S2) hat das Spiel verloren · - · geht · hat · Spiel · verloren · (S2) Wer jetzt geht · das Spiel verloren · jetzt · hat das <span class="nb">Spiel</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译</b>: 题目要求同上, 先填嵌入句. 句子意思是「谁现在走, <span class="nb">谁就输了这场比赛.」</span></p>
+  <p><b>思路</b>: wer jetzt geht 不是疑问句, 而是没有先行词的关系从句 (自由关系从句, 「走的人」), 在母句里作主语. Folie 23 把 wer 明确列为「einleitende Relativpronomen」, 归前场. 母句 hat <span class="nb">前面是整个从句.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <div class="tablewrap"><table class="nowrap">
+    <tr><th></th><th>VF</th><th>LK</th><th>MF</th><th>RK</th><th>NF</th></tr>
+    <tr><td>S2</td><td>Wer</td><td>-</td><td>jetzt</td><td>geht</td><td>-</td></tr>
+    <tr><td>S1</td><td class="wide">(S2) Wer jetzt geht</td><td>hat</td><td>das Spiel</td><td>verloren</td><td>-</td></tr>
+  </table></div>
+  <p>从句: wer 是从句的主语 (谁走), 进前场; 左括号空; 中场只有 jetzt; 限定动词 geht 在右括号. 母句: 主语从句占前场; 完成时 hat … verloren 构成句括号; 宾语 das Spiel 在中场; <span class="nb">后场空.</span></p>
+  <p><b>易错</b>: 和第 3 题结构几乎一样, 但从句的类型不同 (关系从句 vs. 疑问句); 场域分析不受影响, 两种 w 词都进前场. 「Wer jetzt」不能一起进前场: jetzt 是另一个成分, <span class="nb">前场只放一个.</span></p>
+</details>
+</article>
+
+<article id="a7-5">
+<h3>Frage 5 · 英语词对的语义关系<br><span class="de-title">Semantische Relationen (WordNet)</span></h3>
+<div class="card de">
+  <span class="folie">Aufgabe 07 · Frage 5 · 3 Punkte</span>
+  <p>Geben Sie für die folgenden englischen Wortpaare die jeweilige semantische <span class="nb">Relation an.</span></p>
+  <p>Wenn Sie Ihre Antworten in einer der Offline-Versionen von WordNet (https://wordnet.princeton.edu/) überprüfen möchten, beachten Sie bitte, dass dort statt des Begriffs 'Hyperonym' der engl. Begriff 'hypernym' verwendet <span class="nb">wird.</span></p>
+  <ul>
+    <li>"gas pedal" ist ein ___ <span class="nb">von "car"</span></li>
+    <li>"pedal" ist ein ___ von "gas <span class="nb">pedal"</span></li>
+    <li>"bicycle" ist ein ___ von <span class="nb">"pedal"</span></li>
+    <li>"chain" ist ein ___ von <span class="nb">"bicycle"</span></li>
+    <li>"anchor chain" ist ein ___ von <span class="nb">"chain"</span></li>
+    <li>"mountain peak" ist ein ___ von <span class="nb">"mountain"</span></li>
+  </ul>
+  <p>Auswahl (für jede Lücke): Synonym · Meronym · Holonym · Hyperonym · <span class="nb">Hyponym</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译</b>: 给下面每对英语词填上它们的语义关系. 想用离线版 WordNet 核对的话注意: 那里不叫 Hyperonym, 而叫英语的 <span class="nb">hypernym.</span></p>
+  <p><b>思路</b>: 每句都读成「前者是后者的 ___」. 先判断是「种类」关系 (is-a, 上下义) 还是「部分」关系 (part-of, 部分整体), 再定方向: 前者更小 → Hyponym / Meronym; 前者更大 → Hyperonym / Holonym (<span class="nb"><a href="EICL-10-语义学.html#rel">EICL 10 Folie 25</a>).</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <div class="tablewrap"><table>
+    <tr><th>词对</th><th>关系</th><th>为什么</th></tr>
+    <tr><td class="wide">gas pedal → car</td><td><b>Meronym</b></td><td class="wide">油门踏板是汽车的一个部件 (前者是部分).</td></tr>
+    <tr><td class="wide">pedal → gas pedal</td><td><b>Hyperonym</b></td><td class="wide">油门踏板是踏板的一种, 所以踏板是它的上位词 (前者是种类更大的).</td></tr>
+    <tr><td class="wide">bicycle → pedal</td><td><b>Holonym</b></td><td class="wide">踏板是自行车的部件, 自行车是整体 (前者是整体).</td></tr>
+    <tr><td class="wide">chain → bicycle</td><td><b>Meronym</b></td><td>链条是自行车的部件.</td></tr>
+    <tr><td class="wide">anchor chain → chain</td><td><b>Hyponym</b></td><td class="wide">锚链是链条的一种 (前者是种类更小的).</td></tr>
+    <tr><td class="wide">mountain peak → mountain</td><td><b>Meronym</b></td><td>山峰是山的一部分.</td></tr>
+  </table></div>
+  <p>六个答案都和 WordNet 3.0 一致 (用 NLTK 查过): accelerator (同义词集里有 gas pedal) 的上位词是 pedal, 部分整体是 car; pedal 的整体有 bicycle; bicycle 的部件里有 chain (指链条的那个义项); anchor chain 的上位词是这个 chain; mountain peak 的整体是 mountain. Synonym <span class="nb">一个都没用上.</span></p>
+  <p><b>易错</b>: ① 第 2、3 对把方向倒过来出题: pedal 比 gas pedal 大, bicycle 比 pedal 大, 填的是 Hyperonym 和 Holonym. ② chain 有很多义项 (连锁店、山脉、一串事件……), 这里取「金属链条」. ③ 别把种类和部分混起来: anchor chain 是一种链条 (上下义), 不是链条的一部分; mountain peak 是山的一部分, <span class="nb">不是一种山.</span></p>
 </details>
 </article>
 </section>
