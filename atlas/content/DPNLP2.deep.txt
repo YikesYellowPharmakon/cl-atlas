@@ -358,3 +358,51 @@ X statelim | Transformer 的 KV 缓存每词一项, 能精确回查; SSM 把所�
 
 D hybrid | Many recent long-context LLMs combine many linear-recurrent layers with a few attention layers: constant-size state vs. exact lookup into the past.
 X hybrid | 递归层多用 Mamba-2 或带 delta 规则的门控线性注意力 (Gated DeltaNet). 比例 (递归 : 注意力) 从 3:1 到 7:1: Jamba、MiniMax-01 为 7:1, Qwen3-Next、Kimi Linear、Qwen3.5 为 3:1, Nemotron 3 为 4:1 和 5:1. 注意力没有消失, 只是变成少数层.
+
+# ===== DPNLP II 07 · Advanced LLM Inference =====
+D nexttok | Choosing the next token from the distribution at the last position: greedy, sampling with temperature T, top-k or top-p (nucleus) sampling.
+X nexttok | 因果掩码让位置 i 只看前面的词, 所以一次前向就同时得到每个前缀的下一词分布; 这是 KV 缓存和推测解码的共同基础. 生成时只用最后一个位置的分布. 温度小于 1 分布变尖, 大于 1 变平, 趋于 0 时退化成贪心; top-k 只在概率最高的 k 个词里采样; top-p 只在累计概率达到 p 的最小集合里采样.
+S nexttok | greedyt | 贪心 | greedy | 取概率最大的词.
+S nexttok | temp | 温度 | temperature | softmax(logits / T).
+S nexttok | topp | top-p 采样 | nucleus sampling | 累计概率达到 p.
+
+D prefdec | Two phases: prefill processes the known prompt in parallel; decode generates one token at a time, strictly sequentially.
+X prefdec | 两个延迟指标: TTFT (首词延迟) 由预填充决定, 随提示长度增长; TPOT (每个输出词的时间) 由解码决定. 长回答的总时间主要是 TPOT × 输出长度, 所以优化多针对解码. 朴素解码每步把提示和已生成的词整个重新送进模型: 生成 m 个词共处理约 m·n_p + m²/2 个位置, 例 n_p = 6、m = 10 时 105 个, 真正新的只有 15 个.
+S prefdec | ttft | 首词延迟 | TTFT | 由预填充决定.
+S prefdec | tpot | 每词时间 | TPOT | 由解码决定.
+
+D kvcache | The KV cache stores keys and values for every position, layer and head; a decoding step only computes q, k, v for the new token and attends to the cache.
+X kvcache | 旧位置的键和值每步都不变, 旧位置的查询以后用不到, 所以只存键和值. 前馈网络、归一化、投影本来就逐位置独立. 有缓存后一个解码步只处理一个位置, 输出和朴素解码完全相同. 大小 M_KV = 2 · L · h · d_h · s · n · b: Llama 2 7B 每词约 0.52 MB, 一个 4K 序列 2.15 GB, 32 个 4K 序列约 68.7 GB, 是权重的 5 倍.
+S kvcache | kvsize | 缓存大小 |  | 2 · L · h · d_h · s · n · b.
+
+D mqagqa | Multi-Query Attention lets all query heads share one key and one value head; Grouped-Query Attention splits the h query heads into g groups that each share one key and value head.
+X mqagqa | MQA 让缓存缩小 h 倍, 但质量下降, 训练也可能不稳定. GQA 是折中: g = h 是普通多头注意力, g = 1 是 MQA; 质量接近 MHA, 速度接近 MQA, 成了大模型的标准做法. 查询头数不变, 表达能力损失不大. 已训练的模型可以把同组各头的键值投影取平均, 再用约 5% 的预训练计算量继续训练 (uptraining). 改头数必须重新训练, 不像量化和驱逐可以直接用.
+S mqagqa | mqa | 多查询注意力 | Multi-Query Attention | 共用一组键值.
+S mqagqa | gqa | 分组查询注意力 | Grouped-Query Attention | 每组共用.
+S mqagqa | uptrain | Uptraining | Uptraining | 平均投影再训练.
+
+D kvevict | Fewer tokens in the cache: a rolling buffer for sliding window attention, StreamingLLM (attention sinks plus recent window) and H₂O (heavy hitters plus recent tokens).
+X kvevict | 滑动窗口注意力只需缓存最近 w 个词, 用大小为 w 的环形数组, 位置 i 写进槽 i mod w. 完整注意力训练的模型不能直接扔掉开头的词: 很多头把注意力倾倒在最前面的词上 (注意力汇点), 首词被驱逐后困惑度猛增; StreamingLLM 永远保留前 4 个词. H₂O 保留累计注意力最高的词, 只用 20% 缓存. 局限: 被驱逐的词永远没了, 而词的重要性会变 (之后才问的密码 7341).
+S kvevict | rollbuf | 滚动缓冲区 | rolling buffer | 环形数组.
+S kvevict | streamllm | StreamingLLM | StreamingLLM | 汇点加最近窗口.
+S kvevict | h2o | H₂O | Heavy-Hitter Oracle | 保留重要词.
+
+D kvquant | Quantization reduces the bytes per number s in the KV cache formula: keys and values are stored with 8, 4 or even 2 bits instead of 16.
+X kvquant | 不用重新训练, 可以和其他方法叠加. 位数越少舍入误差越大, 很低时质量下降. Llama 3 8B 每词 131,072 字节, 128K 个词约 17.2 GB; 位数每减半, 缓存减半.
+
+D membound | Decoding is memory-bound: every step reads all weights from GPU memory but performs only about 2 floating point operations per weight.
+X membound | GPU 算力远超显存带宽, 计算单元大部分时间在等数据: 13.5 GB ÷ 3.4 TB/s ≈ 4 ms. 一次前向处理多个词时, 每个读进来的权重被多用几次, 时间几乎不变, 直到约 300 个词才变成计算受限. 所以生成要一个一个来, 检查却可以并行: 把 k 个猜测接在序列后面做一次前向, 就同时知道每个位置模型自己会选什么.
+
+D bpd | Blockwise Parallel Decoding adds k proposal heads; each round predicts a block, verifies it with one forward pass of the base model and accepts the longest prefix that matches the base model’s greedy choices.
+X bpd | 头 1 就是原来的语言模型头, 一定正确. 例: 提议 train to Berlin, 基模型在 to 之后选 Munich, 所以接受 train to, Munich 作为下一块的开头. 验证的那次前向同时跑了提议头, 每轮只需一次前向. 迭代次数最多减半而质量不变, 实际最多快 4 倍. 局限: 只能贪心; 各头独立猜, 可能拼出 San York 这样不连贯的组合.
+
+D specdec | Speculative decoding: a small draft model proposes γ tokens autoregressively, the large target model scores them in one parallel forward pass, and the longest valid prefix plus one token from the target is accepted.
+X specdec | 草稿自回归地猜, 前后连贯. 每次目标前向至少得到 1 个词, 最多 γ + 1 个. T5-XXL 配小 T5 快 2–3 倍且输出完全相同. 条件: 同一个分词器, 草稿模仿得好. 大批量服务时验证不再免费, 加速消失. 草稿树把每个位置的几个候选组成树, 用树注意力掩码一次验证. 草稿来源: 小模型、目标模型的额外头 (Medusa、EAGLE、MTP)、从提示复制 n 元组.
+S specdec | draft | 草稿模型 | draft model | 同系列的小模型.
+S specdec | dtree | 草稿树 | draft tree | 一次验证多条路径.
+
+D specsamp | Speculative sampling accepts a draft token x̃ with probability min(1, p(x̃)/q(x̃)); on rejection it samples from the residual distribution ∝ max(0, p − q); the output distribution is exactly p.
+X specsamp | 目标模型觉得这个词至少和草稿一样可能就一定接受, 草稿高估了就按比例接受. 证明: 输出 x 有两条路, 草稿提出并被接受的概率 min(p, q), 被拒绝后从残差抽到的概率 max(0, p − q), 两者相加正好是 p. 接受率 β = Σ min(p, q). 例: cat q 0.30、p 0.10, 接受概率 1/3; 残差只有 dog 0.25、fox 0.75. 采样时也能用, 这是它比 BPD 强的地方.
+S specsamp | acc | 接受规则 |  | min(1, p/q).
+S specsamp | resid | 残差分布 | residual distribution | max(0, p − q) 归一化.
+S specsamp | beta | 接受率 | acceptance rate | Σ min(p, q).

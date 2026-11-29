@@ -410,3 +410,105 @@ SKIP BS 06: 第 1 部分总结, 内容已在 BS 02–06 各概念里 | 总结: �
 DROP BS 06: 归入 术语 Belady’s Anomalie (加粗时连带了中文) | Belady’s Anomalie Belady
 ZH 描述性名称 | 时钟算法的扩展
 ZH 描述性名称 | 硬件精确 LRU; 软件精确 LRU; 脏位
+
+# ===== BS 07 · Threads und Wechselseitiger Ausschluss (Kinder) 2026-11-28 =====
+B nebenl | 并发: 线程与锁 | Nebenläufigkeit | 线程共享地址空间, 交错执行会引起竞态条件; 用锁实现互斥, 锁靠硬件原子指令构造.
+
+N nebenlaeuf | nebenl | 并发 | Nebenläufigkeit | 07:threads | 时钟频率停止增长后靠多核提速; 程序要拆成能同时运行的多个执行流. | 多进程: 隔离好, 但通信和切换昂贵 ;; 多线程: 共享地址空间, 直接通信
+N tshare | nebenl | 线程与进程 | Thread vs. Prozess | 07:threads | 同一进程的线程共享 PID、地址空间、打开的文件; 各有自己的 TID、寄存器和栈. | 两个 CPU 的 PTBR 指向同一个页目录 ;; IP 和 SP 各自独立
+N tmodel | nebenl | 常见编程模型 | Gängige Programmiermodelle | 07:threads | 多线程程序的三种组织方式: 生产者/消费者、流水线、后台线程. | 生产者产生数据, 某个消费者处理 ;; 流水线每阶段一个线程
+N tapi | nebenl | 线程 API | Thread APIs | 07:modelle | pthreads、Win32、std::thread、Java 线程; 基本操作是创建、退出和 join. | thread_create()、thread_exit()、thread_join()
+N uthread | nebenl | 用户线程 | User Threads | 07:modelle | 线程完全由用户态的运行库实现, 内核只看到一个执行流. | 开销小、可移植、调度策略可自定 ;; 用不上多核, 一个线程阻塞整个进程都停
+N kthread | nebenl | 内核线程 | Kernel Threads | 07:modelle | 每个用户线程对应一个内核线程, 由操作系统独立调度. | 能在多核上并行, 一个阻塞其他照常运行 ;; 每个操作都要系统调用, 开销更大
+N racecond | nebenl | 竞态条件 | Race Condition | 07:race | 结果取决于事件先后顺序; balance = balance + 1 的三条指令被打断时会丢失更新. | 两个线程各加 1 次, 结果可能只多 1 ;; 测试通过也说明不了什么 | 读 → 加 → 写回, 切换在写回前: 101 而不是 102
+N nondet | nebenl | 不确定性 | Nichtdeterminismus | 07:race | 同样的输入, 并发程序每次运行的结果可能不同; 是否出错取决于调度. | 思考模型: 调度器是恶意的 | +1 和 +2 交错: 结果可能是 +3、+2 或 +1
+N critsec | nebenl | 临界区 | Kritischer Bereich | 07:race | 访问共享资源、必须作为不可打断的整体 (原子地) 执行的一段代码. | 例: 读、加、写回这三条指令
+N mutex | nebenl | 互斥 | Wechselseitiger Ausschluss | 07:race | 一个线程在临界区里时, 其他线程不能同时进入这个临界区. | 英文 mutual exclusion, 简称 mutex ;; 用锁实现
+N lock | nebenl | 锁 | Locks (Sperrvariablen) | 07:locks | 实现互斥的同步机制: 初始化、acquire 获取、release 释放. | 拿不到时自旋或阻塞 ;; pthread_mutex_lock / pthread_mutex_unlock
+N lockziel | nebenl | 锁的目标 | Ziele von Locks | 07:locks | 正确 (互斥且有进展)、公平 (不饿死、等待时间相近)、高效 (不浪费 CPU). | 下面每种实现都按这三条评价
+N intdis | nebenl | 关中断 | Unterbinden von Interrupts | 07:locks | acquire 关中断、release 开中断, 没有时钟中断就不会切换线程. | 只在单处理器上有效 ;; 进程可能永远霸占 CPU ;; 期间无法处理 I/O
+N loadstore | nebenl | 用读写实现的锁 | Spinlocks mit Load + Store | 07:locks | 循环等共享变量为 0 再设成 1; 检查和设置不是原子的, 两个线程可能同时进入. | 实测: 2 × 100 万次只得到约 105 万
+N tas | nebenl | Test-and-Set | Test-and-Set | 07:hw | 原子地写入新值并返回旧值 (x86 的 xchg); 返回 0 的线程拿到锁. | while (xchg(lockp, 1) == 1); | int old = *addr; *addr = newval; return old;
+N cas | nebenl | Compare-and-Swap | Compare-and-Swap | 07:hw | 原子地比较内存值和期望值, 相等才写入新值, 返回原值. | 比 Test-and-Set 强, 后面用于更复杂的机制 ;; while (cas(lockp, 0, 1) == 1);
+N spinlock | nebenl | 自旋锁 | Spinlock | 07:hw | 等锁时不断循环检查的锁; 用原子指令构造. | 简单自旋锁不公平: 谁运气好谁拿到
+N faa | nebenl | Fetch-and-Add | Fetch-and-Add | 07:ticket | 原子地读出旧值并加 1, 返回旧值 (x86 的 lock xadd). | 用于 ticket lock 取号 | int old = *ptr; *ptr = old + 1; return old;
+N ticketlock | nebenl | Ticket Lock | Ticket Lock | 07:ticket | 每个线程先取号, 等 turn 叫到自己; 释放时 turn 加 1, 先来先服务. | 两个计数器 ticket 和 turn ;; 不会饿死 | myturn = fetch_and_add(&lock->ticket); while (lock->turn != myturn);
+N spinperf | nebenl | 自旋锁的性能 | Spinlock Performance | 07:perf | CPU 多、锁持有时间短时快; 单处理器或锁持有很久时自旋浪费资源. | 调度器不懂锁, 可能一直调度等待者
+N yieldlock | nebenl | 用 yield 代替自旋 | Yield statt Spinning | 07:perf | 拿不到锁就调用 yield() 让出 CPU; 浪费从线程数 × 时间片降到线程数 × 上下文切换. | 线程多时仍慢 ;; 下一步: 阻塞并排进等待队列
+
+E nebenlaeuf > tshare | 线程是并发的新抽象.
+E thread > tshare | 第 2 讲的线程概念在这里展开.
+E prozess ~ tshare | 线程和进程比较: 共享什么, 私有什么.
+E tshare > tmodel | 有了共享地址空间才有这些组织方式.
+E tshare > tapi | 线程通过 API 创建和等待.
+E fork ~ tapi | thread_join 类似进程的 wait.
+E tapi > uthread | 线程可以在用户态实现.
+E tapi > kthread | 也可以由内核实现.
+E uthread ~ kthread | 两种实现方式的优缺点对照.
+E modes ~ uthread | 用户线程的操作不需要进入内核.
+E scheduler > kthread | 内核线程由调度器独立调度.
+E tshare > racecond | 共享变量是竞态条件的来源.
+E ctxsw > racecond | 切换可以发生在任意两条指令之间.
+E racecond > nondet | 竞态条件让结果不确定.
+E racecond > critsec | 要把出问题的指令段保护起来.
+E critsec > mutex | 临界区需要互斥.
+E mutex > lock | 锁实现互斥.
+E lock > lockziel | 评价锁的三条标准.
+E lock > intdis | 第一种实现: 关中断.
+E praem ~ intdis | 关中断就是不让时钟中断抢占.
+E lock > loadstore | 第二种尝试: 普通读写.
+E racecond ~ loadstore | 锁变量本身出现竞态.
+E loadstore > tas | 要把检查和设置合成一个原子操作.
+E tas > spinlock | 用 Test-and-Set 造自旋锁.
+E cas > spinlock | 用 Compare-and-Swap 造自旋锁.
+E tas ~ cas | 两种原子原语对照.
+E spinlock > ticketlock | 简单自旋锁不公平.
+E lockziel > ticketlock | ticket lock 满足公平性.
+E mlfq ~ ticketlock | 都防止饿死: MLFQ 定期提升优先级, ticket lock 按号排队.
+E faa > ticketlock | 取号要原子.
+E spinlock > spinperf | 自旋的代价.
+E ticketlock > yieldlock | 在 ticket lock 里用 yield 代替自旋.
+E spinperf > yieldlock | 减少自旋浪费的时间.
+E rr ~ spinperf | 轮转时等待者各自空转一个时间片.
+
+T Nebenläufigkeit | die | Nebenläufigkeiten | 并发 | nebenl | Mehrere Abläufe, die gleichzeitig fortschreiten, z. B. Threads auf mehreren Cores. | 多个执行流同时推进. |  | 07:threads
+T Benutzer-Thread | der | Benutzer-Threads | 用户线程 | nebenl | Thread, der vollständig im User Mode durch eine Laufzeitbibliothek implementiert ist. | 完全在用户态实现的线程. | Kernel-Thread | 07:modelle | Benutzer-Threads; User Thread
+T Kernel-Thread | der | Kernel-Threads | 内核线程 | nebenl | Thread, den das Betriebssystem erstellt und unabhängig einplant. | 由操作系统创建和调度的线程. | Benutzer-Thread | 07:modelle | Kernel-Threads
+T Race Condition | die | Race Conditions | 竞态条件 | nebenl | Ergebnis hängt von der Reihenfolge der Ereignisse ab. | 结果取决于事件的先后顺序. |  | 07:race
+T atomar |  |  | 原子的 | nebenl | Als ununterbrechbare Einheit ablaufend. | 作为不可打断的整体执行. |  | 07:race
+T kritischer Bereich | der | kritische Bereiche | 临界区 | nebenl | Codeabschnitt, der atomar ablaufen muss. | 必须原子执行的代码段. |  | 07:race | Critical Section
+T wechselseitiger Ausschluss | der |  | 互斥 | nebenl | Ist ein Thread im kritischen Bereich, kann es kein anderer ebenfalls sein. | 一个线程在临界区时别的线程不能进入. |  | 07:race | mutual exclusion; Mutex
+T Lock | das | Locks | 锁 | nebenl | Sperrvariable für wechselseitigen Ausschluss mit acquire und release. | 实现互斥的变量, 有获取和释放两个操作. |  | 07:locks | Sperrvariable
+T acquire |  |  | 获取 | nebenl | Exklusiven Zugriff auf das Lock erhalten; warten, wenn es nicht verfügbar ist. | 取得锁的独占权, 拿不到就等. | release | 07:locks
+T release |  |  | 释放 | nebenl | Exklusiven Zugriff abgeben; ein anderer Thread darf in den kritischen Bereich. | 交出独占权. | acquire | 07:locks
+T Spinning |  |  | 自旋 | nebenl | Aktives Warten auf das Lock, ohne die CPU abzugeben. | 占着 CPU 循环等锁. | Blockieren | 07:locks | aktives Warten
+T Test-and-Set |  |  | Test-and-Set | nebenl | Atomar einen Wert schreiben und den vorherigen Wert zurückgeben. | 原子地写入并返回旧值. | Compare-and-Swap | 07:hw | xchg
+T Compare-and-Swap |  |  | Compare-and-Swap | nebenl | Atomar vergleichen und nur bei Gleichheit den neuen Wert schreiben. | 原子地比较, 相等才写. | Test-and-Set | 07:hw | CAS
+T Spinlock | der | Spinlocks | 自旋锁 | nebenl | Lock, bei dem wartende Threads aktiv in einer Schleife warten. | 等待者在循环里空转的锁. |  | 07:hw
+T Fetch-and-Add |  |  | Fetch-and-Add | nebenl | Atomar einen Wert lesen, erhöhen und den alten Wert zurückgeben. | 原子地读出、加一并返回旧值. |  | 07:ticket | xadd
+T Ticket Lock |  |  | 排号锁 | nebenl | Lock, bei dem jeder Thread ein Ticket zieht und wartet, bis es aufgerufen wird. | 取号排队、按号进入的锁. | Spinlock | 07:ticket
+T yield |  |  | 让出 | nebenl | Thread gibt die CPU freiwillig ab, statt zu spinnen. | 主动让出 CPU. | Spinning | 07:perf
+
+M Nebenläufigkeit | nebenlaeuf
+M Benutzer-Thread | uthread
+M Kernel-Thread | kthread
+M Race Condition | racecond
+M atomar | critsec
+M kritischer Bereich | critsec
+M wechselseitiger Ausschluss | mutex
+M Lock | lock
+M acquire | lock
+M release | lock
+M Spinning | lock
+M Test-and-Set | tas
+M Compare-and-Swap | cas
+M Spinlock | spinlock
+M Fetch-and-Add | faa
+M Ticket Lock | ticketlock
+M yield | yieldlock
+
+DROP BS 07: 复习题, 归入 BS 06 的 Belady 异常 | Belady-Anomalie Belady
+DROP BS 07: 复习题, 归入 BS 06 的脏位 | Dirty Bit
+ZH 描述性名称 | 用读写实现的锁; 用 yield 代替自旋; 并发: 线程与锁; 锁的目标; 线程与进程; 常见编程模型; 取号计数器; 叫号计数器
+ZH 学科标准译名 | 不确定性
+DE 课件写法 (Folie 20–36 的标题) | Thread Schedule #2

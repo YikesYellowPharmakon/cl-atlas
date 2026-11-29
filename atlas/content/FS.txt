@@ -165,7 +165,7 @@ T state register |  |  | 状态寄存器 | fsa | The part of the control unit th
 T start state |  |  | 初始状态 | fdef | The state the control unit is set to before reading the input, written q₀. | 读输入之前控制单元所处的状态 q₀. | accept state | 03:ablauf | initial state
 T accept state |  |  | 接受状态 | fdef | A state in F; the input is accepted if the automaton is in such a state after reading it. | 终态集合 F 里的状态, 读完输入时在这里就接受. | start state | 03:ablauf | final state
 T deterministic FSA |  |  | 确定性有限自动机 | fsa | An FSA with exactly one transition for every state and input symbol. | 每个状态和输入符号恰好一个转移的 FSA. | nondeterministic FSA | 03:det | DFA
-T nondeterministic FSA |  |  | 非确定性有限自动机 | fsa | An FSA that may have multiple possible transitions for a given state and input symbol. | 同一状态和输入符号可以有多个转移的 FSA. | deterministic FSA | 03:det | NFA
+T nondeterministic FSA |  |  | 非确定性有限自动机 | fsa | An FSA that may have multiple possible transitions for a given state and input symbol. | 同一状态和输入符号可以有多个转移的 FSA. | deterministic FSA | 03:det | NFA; Nichtdeterministischer endlicher Automat
 T quintuple |  |  | 五元组 | fdef | The formal definition of an FSA as (Σ, Q, q₀, δ, F). | 把 FSA 写成 (Σ, Q, q₀, δ, F). |  | 03:quintupel
 T transition function |  |  | 转移函数 | fdef | δ : Q × Σ → Q, defines how the state changes in response to an input symbol. | δ : Q × Σ → Q, 规定状态怎样随输入符号变化. | transition table | 03:delta
 T transition table |  |  | 转移表 | fdef | A table with states as rows and input symbols as columns giving the next state. | 行是状态、列是输入符号、格子是下一个状态的表. | transition function | 03:delta
@@ -216,3 +216,76 @@ M formal language | natfor
 M context-free grammar | hybrid.apps
 M finite language | lang.fininf
 M infinite language | lang.fininf
+
+# ===== FS 04 · Finite State Transducers & Nondeterminism (2026-11-28) =====
+B fst | 有限状态转换器 | Finite State Transducers | 一边读一边输出的自动机 (Moore、Mealy), 非确定自动机和 ε-NFA, 以及自动机的拼接.
+B fsmorph | 有限状态形态学 | Finite State Machines and Morphology | 用 FSA 识别词形, 用 FST 生成和分析, 再用多层转换器处理拼写变化.
+
+N moore | fst | Moore 机 | Moore machine | 04:output | 到达一个状态时输出, 输出属于状态. | 自动售货机: 投币后亮灯 ;; 输出函数只看状态
+N mealy | fst | Mealy 机 | Mealy machine | 04:output | 走一条转移时输出, 输出属于转移. | 按下按钮就吐出饮料 ;; 和 Moore 机表达能力相同
+N transducer | fst | 有限状态转换器 | Finite State Transducer | 04:output | 在两组符号之间做映射的有限自动机: 读输入符号, 写输出符号; 七元组. | 多了输出字母表和输出函数 ;; 终态可以为空 ;; 边标成 输入:输出 | 羊叫 baaa! → 牛叫 mooo!
+N nfadef | fsa | NFA 的形式定义与接受 | Nondeterministic Finite Automata | 04:nfa | 转移函数的值是状态的集合 (幂集的元素); 至少一条路径停在终态就接受. | 拒绝要求所有路径都失败 ;; 当前状态其实是一个状态集合 | δ: Q × Σ → 𝒫(Q)
+N enfa | fsa | ε-NFA | ε-NFA | 04:enfa | 允许不读输入符号的 ε 转移; 运行时每步都取 ε 闭包. | 开始前和每读一个符号后都取闭包 ;; DFA 按定义不能有 ε 转移 | δ: Q × (Σ ∪ {ε}) → 𝒫(Q)
+N faops | fsa | 自动机的并与连接 | Operations with FA | 04:enfa | 用 ε 边把两台自动机拼成识别 L1 ∪ L2 或 L1 L2 的自动机. | 并: 新初始状态用 ε 连到两台 ;; 连接: 第一台终态用 ε 连到第二台初始状态
+N faeq | fsa | 自动机的等价 |  | 04:enfa | DFA、NFA 和 ε-NFA 识别同一类语言: 正则语言. | NFA 更容易设计, 状态数可以少得多 ;; 子集构造法把 NFA 变成 DFA
+N fsmmorph | fsmorph | 有限状态机与形态学 | Finite State Machines and Morphology | 04:morph | FSA 用来识别词形, FST 用来生成和分析; 只需词表和规则, 适合资源少的语言. | walk + 过去时 ↔ walked
+N flexfsa | fsmorph | 屈折形态的自动机 | One Word and One Inflection | 04:flex | 词干边和词尾边串起来; 多个词干和多个词尾用平行的边, 共享同一组词尾. | 3 个词干 × 3 个词尾 = 9 个词形, 只要 6 条边
+N derivfsa | fsmorph | 派生形态 | Derivational Morphology | 04:deriv | 加词缀造新词的自动机; 系统分成词库、派生、屈折三个部件再连接. | 环会导致过度生成 ;; L + D + I | word → wordify → wordification → wordificationism
+N rga | fsmorph | 识别、生成与分析 | Recognition, Generation, Analysis | 04:rga | 识别判断表层形式是否合法; 生成从词汇层得出表层; 分析从表层还原词汇层. | FSA 只能识别, 生成和分析要用 FST ;; 同一台 FST 正读生成, 反读分析 | leaves → leaf+N+Pl / leave+N+Pl / leave+V+Sg3
+N spelling | fsmorph | 拼写变化与多层磁带 | Multi-Level Tape Machine | 04:spelling | 两台转换器串起来: 第一台把词汇层变成带语素边界的中间层, 第二台按拼写规则改写. | ˆ 标语素边界, # 标词尾 ;; 不规则形式写进词库 | fox+N+Pl → foxˆs# → foxes
+N einfueg | fsmorph | e 插入规则 | E-insertion | 04:spelling | 词干以 z、s、x 结尾并接语素边界和 s 时, 在中间插入 e; 其他情况只删掉边界符号. | 看的是紧挨边界的字母 | axleˆs# → axles, foxˆs# → foxes
+
+E dfa > moore | 带输出的 DFA.
+E dfa > mealy | 带输出的 DFA.
+E moore ~ mealy | 输出贴在状态上还是转移上.
+E mealy > transducer | 计算语言学的转换器都是 Mealy 式的.
+E quint > transducer | 五元组再加两项成为七元组.
+E nfa > nfadef | 上一讲提到的非确定性在这里正式定义.
+E dfa ~ nfadef | 一个下一状态对一个状态集合.
+E nfadef > enfa | 再允许 ε 转移.
+E enfa > faops | 用 ε 边拼接自动机.
+E setops ~ faops | 语言的并对应自动机的并.
+E konkat ~ faops | 串的连接推广到语言和自动机.
+E nfadef > faeq | NFA 可以转成 DFA.
+E faops > faeq | 拼接的结果仍是正则语言.
+E transducer > fsmmorph | 形态分析靠转换器.
+E fsmmorph > flexfsa | 先搭屈折形态的识别器.
+E flexfsa > derivfsa | 再加派生词缀.
+E faops > derivfsa | 部件用连接拼起来.
+E fsmmorph > rga | 三种任务.
+E transducer > rga | 生成和分析要用 FST.
+E rga > spelling | 直接替换会出错 (bakeed).
+E spelling > einfueg | 一条具体的拼写规则.
+
+T transducer |  |  | 转换器 | fst | A finite state machine that maps between two sets of symbols. | 在两组符号之间做映射的有限状态机. | finite state automaton | 04:output | FST; Transducer; finite state transducer
+T Mealy machine |  |  | Mealy 机 | fst | Output is produced on transitions. | 在转移上输出. | Moore machine | 04:output | Mealy-Automat Mealy; Mealy-Automat
+T Moore machine |  |  | Moore 机 | fst | Output is produced on states. | 在状态上输出. | Mealy machine | 04:output | Moore-Automat Moore; Moore-Automat
+T power set |  |  | 幂集 | fsa | The set of all subsets of Q. | Q 的所有子集组成的集合. |  | 04:nfa | Potenzmenge
+T ε-NFA |  |  | ε-NFA | fsa | NFA that may also make transitions labelled with the empty string ε. | 允许 ε 转移的 NFA. |  | 04:enfa
+T ε-closure |  |  | ε 闭包 | fsa | All states reachable from a set of states using only ε-transitions. | 只走 ε 转移能到达的所有状态. |  | 04:enfa | ε-Hülle
+T regular language |  |  | 正则语言 | fsa | Language recognized by a DFA, NFA or ε-NFA. | 能被有限自动机识别的语言. |  | 04:enfa | reguläre Sprachen; regular languages
+T derivation |  |  | 派生 | fsmorph | Forming new words by adding affixes, often changing the word class. | 加词缀造新词, 常改变词类. | inflection | 04:deriv | Derivation
+T lexical level |  |  | 词汇层 | fsmorph | Stem plus grammatical features, e.g. walk+V+past. | 词干加语法特征. | surface level | 04:rga | lexikalische Ebene
+T surface level |  |  | 表层 | fsmorph | The written word form, e.g. walked. | 实际写出的词形. | lexical level | 04:rga | Oberflächenebene
+T E-insertion |  |  | e 插入 | fsmorph | Insert e after z, s, x before a morpheme boundary followed by s. | 在 z、s、x 和 ˆs 之间插入 e. |  | 04:spelling | e-Einfügung e; e-Einfügung
+
+M transducer | transducer
+M Mealy machine | mealy
+M Moore machine | moore
+M power set | nfadef
+M ε-NFA | enfa
+M ε-closure | enfa
+M regular language | faeq
+M derivation | derivfsa
+M lexical level | rga
+M surface level | rga
+M E-insertion | einfueg
+
+SKIP FS 04: 阅读清单, 不是知识点 | 阅读
+SKIP FS 04: 分节标题, 下面各小节各有概念 | 有限状态转换器
+DROP FS 04: 归入 概念 faops (语言的并见 术语 union) | Vereinigung
+DROP FS 04: 归入 概念 faops (串的连接见 术语 concatenation) | Konkatenation
+DROP FS 04: 归入 概念 faeq | äquivalent
+ZH 描述性名称 | NFA 的形式定义与接受; 自动机的并与连接; 自动机的等价; 屈折形态的自动机; 拼写变化与多层磁带
+ZH 描述性名称 | 屈折部件; 派生部件; 至少一条路径; 有限状态形态学
+DE 学科标准叫法 | E-insertion; subset construction; ε-closure

@@ -296,3 +296,71 @@ X qagg | 想让没有订单的供应商以 0 出现: 从供应商表 LEFT JOIN �
 X qorder | 所以 WHERE 里不能用聚合函数, 也不能用 SELECT 里起的别名; ORDER BY 可以用别名. 实际执行计划由优化器重排, 只要结果相同.
 X qmengsub | < ANY 等价于 < MAX, < ALL 等价于 < MIN, 但空集时不同: < ALL (空集) 是空真, 返回全部行; < MIN (空集) 是 null, 不返回. 课件的 'Beverages'、'Dairy' 在示例库里不存在, 正好演示了空集情形.
 X qdml | 删除余额低于平均值的客户: 先算出 AVG, 一次确定要删的行再统一删除, 不在删除过程中重算 (快照语义).
+
+# ===== DBS 06 · Fortgeschrittenes SQL =====
+D qlike | Der LIKE-Operator sucht nach Mustern in Zeichenketten; Platzhalter sind % (null, ein oder mehrere beliebige Zeichen) und _ (genau ein Zeichen).
+X qlike | LIKE 的模式必须匹配整个字符串: 'T%' 是以 T 开头, 要找含有 Trader 就两头加 %. 默认区分大小写, 不区分用 ILIKE 或 LOWER(…). 正则表达式更强: REGEXP_MATCHES 只要串里某处匹配就为真, REGEXP_REPLACE(s, p, r, 'g') 替换所有匹配. string_agg(列, 分隔符) 是聚合函数, 把一组字符串连成一个, 例如每个城市一个邮件列表.
+S qlike | likeop | LIKE | LIKE | % 和 _, 整串匹配.
+S qlike | regex | 正则表达式 |  | REGEXP_MATCHES、REGEXP_REPLACE.
+S qlike | stragg | 字符串聚合 | string_agg | 把一组字符串连起来.
+
+D qpivot | Pivotierung wandelt Zeilen in Spalten um, z. B. eine Zeile pro Land und eine Spalte pro Jahr.
+X qpivot | 原表每个城市每年一行 (长格式), 结果每个国家一行、每年一列 (宽格式), 同时按国家求和: US 2000 = 564 + 8015 = 8579. 写法一: SUM(…) FILTER (WHERE Jahr = 2000); 写法二: SUM(CASE WHEN Jahr = 2000 THEN … END), CASE 不匹配时返回 NULL, SUM 忽略它; 写法三: DuckDB 的 PIVOT … ON Jahr USING SUM(…), 自动找出所有年份. 数据通常以长格式存储, 只在报表里透视.
+S qpivot | filter | FILTER 写法 | FILTER | 聚合函数的局部 WHERE.
+S qpivot | casewhen | CASE WHEN 写法 | CASE WHEN | 所有数据库都支持.
+S qpivot | pivotst | PIVOT 语句 | PIVOT | 只有 DuckDB.
+
+D qcte | Common Table Expressions (Gemeinsame Tabellenausdrücke) sind temporäre, benannte Ergebnisse, die nur für eine einzelne Anfrage gelten; Definition mit WITH.
+X qcte | 复杂查询写成嵌套子查询难读难改; CTE 把它拆成一步一个名字. 例: 先在 WITH AVERAGE(AvgPrice) 里算一次平均价, 主查询和这一行做笛卡尔积, 条件写成价格在平均价 ±10% 之内, 不用把平均价算两遍. 也用来写递归查询.
+
+D qview | Sichten (Views) sind persistent in der Datenbank gespeichert, vordefiniert und wiederverwendbar; der Zugriff auf Daten kann eingeschränkt werden.
+X qview | CREATE VIEW OrderDetailsView AS … 把三张表的连接封装起来, 使用者只写简单的 SELECT. 视图一般不存数据, 查询时把定义展开再执行, 所以总是最新的. 只给用户视图的权限, 他就只能看到视图选出的行和列, 这是安全机制; 底层表结构改了只改视图定义, 这是逻辑数据独立性.
+S qview | vsicher | 访问控制 |  | 只授权视图.
+S qview | vunab | 逻辑数据独立性 | logische Datenunabhängigkeit | 表改了只改视图.
+
+D qrec | Rekursive Anfragen bestehen aus einer Initialisierung und einem rekursiven Schritt, verbunden mit UNION ALL; Verwendung für Stücklistenanfragen und den transitiven Abschluss.
+X qrec | 执行方式: 先算初始化部分放进工作表; 反复把工作表 (只含上一轮新产生的行) 代入递归步, 新行追加到结果并成为下一轮的工作表, 直到没有新行. 例: 初始化取出 FRA 直飞的三条, 递归步把终点和航班的起点连接, 第二轮得到 SFO, 第三轮 HNL, 第四轮停止. 递归时还能累加列, 例如总飞行时间. SQL:1999 引入.
+S qrec | init | 初始化 | Initialisierung | 不引用自身, 给出起点.
+S qrec | rekschritt | 递归步 |  | 引用自身, 前进一步.
+S qrec | seminaiv | 半朴素求值 |  | 每轮只代入新行.
+
+D qtc | Der transitive Abschluss einer Relation enthält alle Paare, die über beliebig viele Schritte verbunden sind, z. B. alle von FRA erreichbaren Ziele.
+X qtc | 关系代数没有循环, 一个固定查询只能连接固定次数: 不用递归时只能为直飞、一次中转、两次中转各写一段再 UNION, 跳数上限写死. 递归 CTE 不限跳数. 物料清单 (一台机器由哪些部件组成, 部件又由哪些零件组成) 是同类问题.
+
+D qsafe | Sicherheit: eine rekursive Anfrage muss nach endlich vielen Schritten terminieren; Lösungen sind die Begrenzung der Rekursionstiefe und die Zykluserkennung.
+X qsafe | 加一条 HNL→LHR 就有环; 带累加时间的 TRIP 每绕一圈都产生「新」行, 永远停不下来. 限深: 多一个中转次数列, 递归步要求它小于 2. 只有 (ABFLUG, ANKUNFT) 两列并用 UNION 去重时, 机场对有限, 有环也会结束.
+S qsafe | tiefe | 限制递归深度 |  | 计数列加条件.
+S qsafe | zykl | 检测环 | Zykluserkennung | CYCLE 子句.
+
+D qcycle | Die CYCLE-Klausel überwacht ein Attribut; erscheint ein Wert erneut im Pfad, wird die Zeile als Zyklus markiert und nicht weiter verfolgt.
+X qcycle | CYCLE ANKUNFT SET FoundCycle TO TRUE DEFAULT FALSE USING cycle_path: 数据库在 cycle_path 里记录每条路径走过的 ANKUNFT. FRA-LHR-SFO-HNL-LHR 里 LHR 第二次出现, 标记为 TRUE, 不再扩展. 外层加 WHERE NOT FoundCycle 只留不重复的路线. PostgreSQL 18 结果和课件一致, DuckDB 不支持.
+
+D qgraph | Baum- und Graph-Traversierungen in SQL mit rekursiven CTEs: Pfade werden schrittweise erweitert; ein neuer Knoten darf noch nicht im Pfad vorkommen.
+X qgraph | 树存成邻接表 tag(id, name, subclassof), 从根向下走, 每步把自己的名字加到路径前面, 得到 Oasis 的路径 [Oasis, Rock, Music, Art]. 图: 从节点 1 出发, 每步在路径末端接一条边, node2id != ALL(path) 挡住回到路径里的节点, 得到所有简单路径. 改成「新节点不在任何已有路径里」就得到边数最少的路径.
+S qgraph | adjlist | 邻接表 | subclassof | 每行存父节点 id.
+S qgraph | einfpfad | 简单路径 |  | 不重复经过节点.
+S qgraph | kuerzest | 无权最短路径 | kürzeste Pfade | 按轮次即广度优先.
+
+D qwin | Fensterfunktionen (SQL:2003) berechnen für jede Eingabezeile eine Ausgabezeile aus einer Menge benachbarter Zeilen (Frame) um die aktuelle Zeile.
+X qwin | 普通函数一行进一行出, 表函数一行进多行出, 聚合函数一组压成一行; 窗口函数既算一组行, 又保留每一行. 依次把每一行当作 CURRENT ROW, 为它确定窗口框, 在框里算函数值, 框随当前行滑动. 前后关系依赖排序, 所以要有 ORDER BY.
+S qwin | currow | 当前行 | CURRENT ROW | 正在计算的行.
+S qwin | fktvgl | 四类函数对照 |  | 普通、表、聚合、窗口.
+
+D qframe | Die Fensterspezifikation bestimmt den Frame: ROWS zählt Zeilen, RANGE begrenzt nach Werten des Sortierausdrucks, GROUPS zählt Peer-Gruppen.
+X qframe | ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING 是前一行到后一行; UNBOUNDED PRECEDING 到 CURRENT ROW 是累计和. RANGE 按值: 日期前后 1 天以内的行, 偏移量要能和排序列加减, 只能有一个排序列. GROUPS (SQL:2011) 按同值组个数数, 不看值差. 两个边界之间必须写 BETWEEN.
+S qframe | rowsf | ROWS | ROWS | 按行数.
+S qframe | rangef | RANGE | RANGE | 按值.
+S qframe | groupsf | GROUPS | GROUPS | 按同值组个数.
+S qframe | grenzen | 边界 |  | UNBOUNDED、n PRECEDING、CURRENT ROW、n FOLLOWING.
+
+D qpeer | Zeilen mit gleichem Wert im Sortierausdruck bilden eine Peer-Gruppe; bei RANGE und GROUPS bezeichnet CURRENT ROW die ganze Peer-Gruppe.
+X qpeer | 12-01 有两行时, ROWS 的累计和第 1 行是 100、第 2 行 250; RANGE 的累计两行都是 250, 这才是截至这一天的累计. 不带数字偏移时 GROUPS 和 RANGE 结果相同.
+
+D qpart | PARTITION BY teilt die Zeilen in Partitionen; jede Partition wird getrennt sortiert, mit Frames versehen und berechnet.
+X qpart | 和 GROUP BY 一样分组, 但每行仍然输出, 框永远不越过分区边界. 例: 每个地区内部按日期累计; 每个地区按销售额取前两名.
+
+D qwtyp | Typen von Fensterfunktionen: Aggregatfunktionen mit OVER, Rangfunktionen (ROW_NUMBER, RANK, DENSE_RANK) und Wertfunktionen (LAG, LEAD, FIRST_VALUE, LAST_VALUE).
+X qwtyp | ROW_NUMBER 连续编号, RANK 同值同号后面跳号 (1, 1, 3), DENSE_RANK 不跳号 (1, 1, 2). LAG 取前一行的值, 每个分区第一行得到 NULL. 窗口函数在 WHERE 之后计算, 所以过滤 row_num 要先在子查询里算出来再在外层过滤 (DuckDB 另有 QUALIFY).
+S qwtyp | aggw | 聚合类 | Aggregatfunktionen | SUM … OVER.
+S qwtyp | rangw | 排名类 |  | ROW_NUMBER、RANK、DENSE_RANK.
+S qwtyp | wertw | 取值类 |  | LAG、LEAD、FIRST_VALUE.

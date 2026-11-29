@@ -1144,6 +1144,7 @@
     <nav>
       <a href="#n1">练习 1 · 分词</a>
       <a href="#n2">练习 2 · RAG</a>
+      <a href="#n3">练习 3 · 推测解码</a>
     </nav>
   </div>
 </header>
@@ -2266,6 +2267,367 @@ What is the name of the Nome King?          → 'The Nome King'                 
     <li><b>切块</b>: 小说里对话多, 100 词的块常把一段对话切开; 可以试 200 词 + 50 词重叠, <span class="nb">再比较.</span></li>
   </ul>
   <p>每次只改一处, 记下对应的分数, 才能知道哪一处起作用. 提交到排行榜前, 要在 notebook <span class="nb">给的同一批问题上评估.</span></p>
+</details>
+</article>
+</section>
+
+<section class="part" id="n3">
+<h2>练习 3: 推测解码<br><span class="de-title">Notebook 3: Speculative Decoding</span><small><span class="rl">对应 <a href="DPNLP2-07-高级LLM推理.html#s7-prefill">DPNLP II 07 · 预填充与解码</a>、<a href="DPNLP2-07-高级LLM推理.html#s7-membound">解码受限于内存带宽</a>、<a href="DPNLP2-07-高级LLM推理.html#s7-spec">推测解码</a>;</span><span class="rl">源文件 notebook03_specDecode.ipynb;</span><span class="rl">notebook 是题目版, 要在 Colab 的 T4 GPU 上下载 Qwen 模型运行;</span><span class="rl">下面的实现代码用 PyTorch 2 在 CPU 上配两个小型模拟语言模型 (词表 12、按前两个词查表给 logits) 实际运行验证过, 第 2、4、5 部分的计时表需要在 GPU 上自己跑, 答案给出代码和应当看到的规律.</span></small></h2>
+
+<article id="n3-0">
+<h3>概览与学习目标<br><span class="de-title"><span class="seg">Speculative Decoding ·</span> <span class="seg">Overview ·</span> <span class="seg">Learning Goals</span></span></h3>
+<div class="card de">
+  <span class="folie">Notebook 3 · Einleitung</span>
+  <p>Large language models generate text one token at a time — and that sequential process is slow. <b>Speculative decoding</b> is an inference-time strategy that addresses this without changing the model or its <span class="nb">outputs.</span></p>
+  <p>In this notebook you will implement this technique, measure its effect on speed and output quality, and explore how HuggingFace's Transformers library exposes it natively through <span class="nb"><i>assisted generation</i>.</span></p>
+  <div class="tablewrap"><table>
+    <tr><th>Part</th><th>Task</th></tr>
+    <tr><td>Part 1</td><td class="wide">Load the Models and Data</td></tr>
+    <tr><td>Part 2</td><td class="wide">How good and fast is each model?</td></tr>
+    <tr><td>Part 3</td><td class="wide">Implement Speculative Decoding</td></tr>
+    <tr><td>Part 4</td><td class="wide">What effect does this strategy have?</td></tr>
+    <tr><td>Part 5</td><td class="wide">Check out assistant models in Transformers</td></tr>
+  </table></div>
+  <p><b>Learning Goals</b> — This notebook asks you to: Implement speculative decoding. Work with HuggingFace Transformers. Experiment with this strategy to investigate speed <span class="nb">improvements.</span></p>
+  <p><b>A note on using AI for these exercises</b> — This notebook can obviously be solved by an AI assistant. […] the exam will ask you to use the skills you acquire by working through these exercises yourself. […] Turn to AI only after you have genuinely worked through a problem yourself as a way to check your understanding or explore a follow-up <span class="nb">question.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 大语言模型一次只生成一个词, 这个串行过程很慢. 推测解码是一种推理时的策略, 不改模型、不改输出就能加速. 这个 notebook 要自己实现它, 测量它对速度和输出质量的影响, 再看 HuggingFace Transformers 怎样以「assisted generation 辅助生成」的形式内置提供它. 五部分: 加载模型和数据; 测两个模型各自的准确率和速度; 实现推测解码; 研究它的效果 (γ、草稿模型、温度); 对比 Transformers 的辅助生成. 最后一段提醒: 用 AI 做这个 notebook 很容易, 但考试要考你自己练出来的能力; 卡住时先看课件、问同学、查论坛或文档, 自己真正想过之后再用 AI <span class="nb">检查理解.</span></p>
+  <p><b>思路:</b> 核心只有两个函数: 3a 的接受 / 拒绝判断 (课件 Slide 35) 和 3b 的完整循环 (Slide 33). 其余部分是测量和解释, 解释要用 <a href="DPNLP2-07-高级LLM推理.html">07</a> 讲的「解码受限于<span class="nb">内存带宽」.</span></p>
+</div>
+</article>
+
+<article id="n3-1">
+<h3>第 1 部分: 选草稿模型、加载模型和数据<br><span class="de-title"><span class="seg">Part 1 ·</span> <span class="seg">Load the Models and Data</span></span></h3>
+<div class="card de">
+  <span class="folie">Notebook 3 · Part 1</span>
+  <p>Speculative decoding needs <b>two</b> language models: a large, slow but good <b>target model</b> — the model whose outputs we actually want, and a small, fast <b>draft model</b> — which guesses several tokens ahead so that the target model only has to <i>check</i> <span class="nb">them.</span></p>
+  <p>Our target model is fixed: <b><code>Qwen/Qwen3-1.7B</code></b>. Your first job is to find a suitable draft model <span class="nb">for it.</span></p>
+  <p><b>1a) Choose a Draft Model</b> — Below are three candidate draft models. Choose the one you want to use as the draft model for the rest of the notebook and justify your choice <span class="nb">below.</span></p>
+<pre data-lang="python">TARGET_NAME = <span class="tk-s">"Qwen/Qwen3-1.7B"
+
+</span>DRAFT_CANDIDATES = [
+    <span class="tk-s">"Qwen/Qwen2.5-0.5B-Instruct"</span>,
+    <span class="tk-s">"Qwen/Qwen3.5-0.8B"</span>,
+    <span class="tk-s">"Qwen/Qwen3-0.6B"</span>,
+]
+
+<span class="tk-c">#TODO: choose a draft model</span></pre>
+  <p><b>Which draft model do you pick, and why?</b> <span class="nb">_______</span></p>
+  <p><b>1b) Load the Models</b> — Now load the target model and the draft model you picked. This may take a few <span class="nb">minutes.</span></p>
+  <p><b>1c) Load the Data: GSM8K</b> — We evaluate our models on GSM8K, a dataset of grade-school maths word problems. We only use a small random subset of the test split to keep run times manageable. Look at a few examples of the dataset. What does a reference solution look like? Use <code>build_prompt</code> to turn a question into a model input and inspect the result. What does the chat template add around the question? How many tokens does a typical prompt <span class="nb">have?</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 推测解码要两个模型: 又大又慢但好的<b>目标模型</b> (我们真正想要它的输出), 和又小又快的<b>草稿模型</b> (往前猜几个词, 让目标模型只需检查). 目标模型固定为 Qwen3-1.7B. 1a) 从三个候选里选一个草稿模型并说明理由. 1b) 加载两个模型. 1c) 加载小学数学应用题数据集 GSM8K 的 50 题随机子集: 看几个例子, 参考答案长什么样? 用 <code>build_prompt</code> 把题目变成模型输入, 聊天模板在题目周围加了什么? 一个典型的提示有多<span class="nb">少个词元?</span></p>
+  <p><b>思路:</b> 课件 Slide 38: 草稿模型必须和目标模型<b>用同一个分词器</b> (否则草稿的词元编号在目标模型里没有意义), 而且要尽量模仿目标模型. 所以先检查三个候选的分词器是否和 Qwen3-1.7B 相同, 再在兼容的里面<span class="nb">挑最像的.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>1a)</b> 选 <b>Qwen/Qwen3-0.6B</b>. 它和目标模型是同一代、同一系列: 分词器相同, 训练数据和训练方法也最接近, 预测分布最像 Qwen3-1.7B, 接受率最高. Qwen2.5-0.5B-Instruct 和 Qwen3 用同一套 BPE 词表, 也兼容 (第 4b 部分要用它对比), 但它是上一代模型, 分布差得更多. Qwen3.5-0.8B 换了新的、更大的词表, 和 Qwen3 不兼容, 不能直接拿来当草稿. <span class="nb">是否兼容可以直接检查:</span></p>
+<pre data-lang="python">ref = AutoTokenizer.from_pretrained(TARGET_NAME).get_vocab()
+<span class="tk-k">for </span>name <span class="tk-k">in </span>DRAFT_CANDIDATES:
+    vocab = AutoTokenizer.from_pretrained(name).get_vocab()
+    <span class="tk-b">print</span>(name, <span class="tk-b">len</span>(vocab), vocab == ref)</pre>
+  <p>另外三个都比目标模型小 2–3 倍, 只要兼容, 选「最像」的那个比选「最小」的更重要: 草稿每个词的成本省不了太多, 接受率却直接决定一次目标前向能产<span class="nb">出几个词.</span></p>
+  <p><b>1b)</b> <code class="lc">DRAFT_NAME = "Qwen/Qwen3-0.6B"</code>, 其余代码不用改. 两个模型共用目标模型的分词器 <code>tokenizer</code>, 这也只有在词表相同<span class="nb">时才成立.</span></p>
+  <p><b>1c)</b> 例如 <code class="lc">print(gsm8k_subset[0]["question"]); print(gsm8k_subset[0]["answer"])</code>. 参考答案是分步的算式推理, 算式里用 <code>&lt;&lt;48/2=24&gt;&gt;</code> 这样的标注标出每一步的计算, 最后一行是 <code>#### 72</code> 形式的最终数字; <code>extract_gold</code> 就是取 <code>####</code> 后面的部分. <code class="lc">print(build_prompt(question))</code> 可以看到聊天模板加的内容: <code>&lt;|im_start|&gt;user</code> … <code>&lt;|im_end|&gt;</code> 包住用户消息 (题目加上「一步步解题, 简短, 最后写 The answer is X.」的指示), 然后 <code class="lc">&lt;|im_start|&gt;assistant</code> 开始模型的回答; 因为 <code>enable_thinking=False</code>, 还会插入一对空的 <code class="lc">&lt;think&gt;&lt;/think&gt;</code>, 关掉 Qwen3 的思考模式. 词元数用 <code class="lc">len(tokenizer(p).input_ids)</code> 统计, 每题大约一百多个词元 (题目本身几十到一百多词元, <span class="nb">加上指示和模板).</span></p>
+</details>
+</article>
+
+<article id="n3-2">
+<h3>第 2 部分: 两个模型各自有多好、多快<br><span class="de-title"><span class="seg">Part 2 ·</span> <span class="seg">How Good and Fast is Each Model?</span></span></h3>
+<div class="card de">
+  <span class="folie">Notebook 3 · Part 2</span>
+  <p><b>2a) Measuring Speed</b> — Below you get our baseline generation function <code>generate_greedy</code>, a function <code>measure_speed</code>, and some helpers to score GSM8K answers. Read <code>generate_greedy</code> and <code>measure_speed</code> carefully before you use them, and answer the questions <span class="nb">below.</span></p>
+<pre data-lang="python">MAX_NEW_TOKENS = <span class="tk-n">384
+
+</span><span class="tk-f">@torch</span>.no_grad()
+<span class="tk-k">def </span><span class="tk-f">generate_greedy</span>(model, input_ids: torch.Tensor, max_new_tokens: <span class="tk-b">int </span>= MAX_NEW_TOKENS) -&gt; torch.Tensor:
+    <span class="tk-s">"""Baseline: greedy decoding without a KV cache. Returns prompt + generated tokens, shape (1, seq_len)."""
+    </span><span class="tk-k">return </span>model.generate(
+        input_ids,
+        attention_mask=torch.ones_like(input_ids),
+        max_new_tokens=max_new_tokens,
+        do_sample=<span class="tk-n">False</span>,
+        use_cache=<span class="tk-n">False</span>,
+        temperature=<span class="tk-n">None</span>, top_p=<span class="tk-n">None</span>, top_k=<span class="tk-n">None</span>,
+        pad_token_id=tokenizer.pad_token_id,
+    )
+
+
+<span class="tk-f">@torch</span>.no_grad()
+<span class="tk-k">def </span><span class="tk-f">measure_speed</span>(generate_fn, prompts: <span class="tk-b">list</span>[<span class="tk-b">str</span>], n_warmup: <span class="tk-b">int </span>= <span class="tk-n">2</span>) -&gt; <span class="tk-b">dict</span>:
+    <span class="tk-k">for </span>prompt <span class="tk-k">in </span>prompts[:n_warmup]:
+        input_ids = tokenizer(prompt, return_tensors=<span class="tk-s">"pt"</span>).input_ids.to(DEVICE)
+        generate_fn(input_ids)
+
+    texts, total_new_tokens, total_time = [], <span class="tk-n">0</span>, <span class="tk-n">0.0
+    </span><span class="tk-k">for </span>prompt <span class="tk-k">in </span>prompts:
+        input_ids = tokenizer(prompt, return_tensors=<span class="tk-s">"pt"</span>).input_ids.to(DEVICE)
+
+        <span class="tk-k">if </span>DEVICE == <span class="tk-s">"cuda"</span>:
+            torch.cuda.synchronize()
+        start = time.perf_counter()
+
+        output_ids = generate_fn(input_ids)
+
+        <span class="tk-k">if </span>DEVICE == <span class="tk-s">"cuda"</span>:
+            torch.cuda.synchronize()
+        total_time += time.perf_counter() - start
+
+        new_ids = output_ids[<span class="tk-n">0</span>, input_ids.shape[<span class="tk-n">1</span>]:]
+        total_new_tokens += <span class="tk-b">len</span>(new_ids)
+        texts.append(tokenizer.decode(new_ids, skip_special_tokens=<span class="tk-n">True</span>))
+
+    <span class="tk-k">return </span>{
+        <span class="tk-s">"tokens_per_sec"</span>: total_new_tokens / total_time,
+        <span class="tk-s">"sec_per_sample"</span>: total_time / <span class="tk-b">len</span>(prompts),
+        <span class="tk-s">"avg_new_tokens"</span>: total_new_tokens / <span class="tk-b">len</span>(prompts),
+        <span class="tk-s">"outputs"</span>:        texts,
+    }</pre>
+  <p class="src">(Dazu die Hilfsfunktionen <code>extract_gold</code>, <code>extract_prediction</code> und <code>accuracy</code> zum Bewerten der <span class="nb">Antworten.)</span></p>
+  <p><b>Questions on <code>generate_greedy</code> and <code>measure_speed</code></b></p>
+  <ol>
+    <li><code>generate_greedy</code> sets <code>do_sample=False</code> and <code>use_cache=False</code>. What does each of <span class="nb">these do?</span></li>
+    <li>What exactly does <code>tokens_per_sec</code> <span class="nb">measure?</span></li>
+    <li>Why are the first <code>n_warmup</code> prompts run once before the measurement <span class="nb">starts?</span></li>
+    <li><code>tokens_per_sec</code> is computed as <i>total tokens / total time</i> and not as the average of the per-prompt rates. Does that make a <span class="nb">difference?</span></li>
+  </ol>
+  <p><b>2b) Evaluate the Models</b> — Use <code>measure_speed</code> with <code>generate_greedy</code> to evaluate the <b>target model</b> and your <b>draft model</b> on the GSM8K subset, and fill in the table (Accuracy, Tokens / sec, Sec / sample, Avg. new tokens). Note down two observations and what you think has caused <span class="nb">them.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 2a) 给出基准生成函数 <code>generate_greedy</code>、测速函数 <code>measure_speed</code> 和给 GSM8K 打分的辅助函数; 先读懂再用, 回答四个问题: 两个参数各起什么作用? <code>tokens_per_sec</code> 到底测的是什么? 为什么先把前 <code>n_warmup</code> 个提示跑一遍再开始计时? 用「总词元 / 总时间」而不是「每题速率的平均」有没有区别? 2b) 用它们测目标模型和草稿模型在 50 题上的准确率、速度, 填表, <span class="nb">写两条观察和原因.</span></p>
+  <p><b>思路:</b> 逐行读 <code>measure_speed</code>: 计时包住的是整个 <code>generate_fn</code> 调用; 新词元数是输出长度减提示长度. GPU 是异步执行的, <code>torch.cuda.synchronize()</code> 保证计时前后 GPU <span class="nb">上的工作都真正做完.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>1.</b> <code>do_sample=False</code>: 不采样, 每一步取概率最大的词 (贪心), 输出是确定的, 所以第 3 部分可以逐字比较; <code>temperature</code> 等采样参数设成 None 也是因为贪心时用不到. <code>use_cache=False</code>: 不用 KV 缓存, 每一步把整个序列 (提示 + 已生成部分) 重新送进模型, 也就是课件 Slide 5 的朴素解码. 这样做是为了让基准和第 3 部分我们自己写的推测解码 (同样不用缓存) <span class="nb">公平比较.</span></p>
+  <p><b>2.</b> 新生成的词元总数 (不含提示) 除以全部提示的总墙钟时间. 时间里包括了预填充 (处理提示) 和每一步解码, 所以它是「端到端吞吐量」, 不是纯解码速度; 分词和解码成文本不在计<span class="nb">时范围内.</span></p>
+  <p><b>3.</b> 预热. 第一次调用会付一次性的代价: 初始化 CUDA 上下文和 cuBLAS、为各种形状选择 / 编译 GPU 内核、分配显存池等. 这些不属于模型本身的速度, 算进去会让第一题特别慢、结果偏低. <span class="nb">预热的输出被丢弃.</span></p>
+  <p><b>4.</b> 有区别. 「总量 / 总时间」按词元加权, 长输出的题分量大; 「每题速率的平均」每题权重相同. 两题若一题 10 个词元用 1 秒 (10 词元/秒), 另一题 300 个词元用 10 秒 (30 词元/秒): 总量法 310 / 11 ≈ 28.2, 平均法 (10 + 30) / 2 = 20. 短输出的题里预填充占的比例大, 速率低, 平均法会被它们拉低. 只有每题速率都相同时两者才一致. 总量法回答的是「生成一个词元平均要多久」, <span class="nb">适合比较方法.</span></p>
+  <p><b>2b)</b> 代码:</p>
+<pre data-lang="python">target_results = measure_speed(<span class="tk-k">lambda </span>ids: generate_greedy(target_model, ids), prompts)
+draft_results  = measure_speed(<span class="tk-k">lambda </span>ids: generate_greedy(draft_model, ids), prompts)
+<span class="tk-k">for </span>name, r <span class="tk-k">in </span>[(<span class="tk-s">"target"</span>, target_results), (<span class="tk-s">"draft"</span>, draft_results)]:
+    <span class="tk-b">print</span>(name, accuracy(r[<span class="tk-s">"outputs"</span>], golds), r[<span class="tk-s">"tokens_per_sec"</span>], r[<span class="tk-s">"sec_per_sample"</span>], r[<span class="tk-s">"avg_new_tokens"</span>])</pre>
+  <p>应当看到的两条规律: ① 目标模型准确率明显高于草稿模型 (1.7B 对 0.6B, 小模型多步算术更容易错); 这正是我们想要目标模型输出的原因. ② 草稿模型更快, 但快的倍数远小于参数量之比 (约 3 倍): 不用 KV 缓存时每步都处理整个序列, 而且小模型在 T4 上很难占满 GPU, 很多时间花在启动内核等固定开销上. 平均新词元数也会不同: 小模型更容易写得啰嗦或停不下来, 碰到 384 的上限, 这会影响「每题秒数」. 记下 <code class="lc">target_results["outputs"]</code>, <span class="nb">第 3 部分要用.</span></p>
+</details>
+</article>
+
+<article id="n3-3a">
+<h3>第 3a 部分: 接受还是拒绝<br><span class="de-title"><span class="seg">Part 3 ·</span> <span class="seg">Implement Speculative Decoding ·</span> <span class="seg">3a) Accept or Reject</span></span></h3>
+<div class="card de">
+  <span class="folie">Notebook 3 · Part 3a</span>
+  <p>The idea: the cheap draft model <b>guesses</b> the next <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0556em;">γ</span></span></span></span> tokens, and the expensive target model <b>checks</b> all of them in a <b>single</b> forward pass. Since a forward pass returns logits for <i>every</i> position, the target model gets its probability distribution <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">p</span><span class="mopen">(</span><span class="mord">⋅</span><span class="mclose">)</span></span></span></span> for every draft position, plus one more, at once. Look at slides 34 and 35 for <span class="nb">details.</span></p>
+  <p><b>Example for one position:</b> draft <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span></span></span></span> = (cat 0.30, dog 0.40, fox 0.10, owl 0.15, cow 0.05), target <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span></span></span></span> = (0.10, 0.45, 0.25, 0.15, 0.05), <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mopen">(</span><span class="mord text"><span class="mord">accept</span></span><span class="mclose">)</span></span></span></span> = (1/3, 1, 1, 1, 1). If the draft model proposes <i>cat</i> and it is rejected, the replacement is sampled from the residual <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">max</span><span class="mopen">(</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mclose">)</span></span></span></span>:</span><!--/mt--> <i>dog</i> <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.05</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.25</span></span></span></span>,</span><!--/mt--> <i>fox</i> <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.15</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.75</span></span></span></span>,</span><!--/mt--> all other <span class="nb">tokens 0.</span></p>
+  <p><b>Example for one round</b> with <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0556em;">γ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span>,</span><!--/mt--> prompt <i>"The cat"</i>: draft proposes sat, on, a, mat → sat ✅, on ✅, a ❌ → <i>the</i> sampled from the residual, mat ✂️ discarded. → One target forward pass produced <b>3</b> new tokens: <span class="nb"><i>"The cat sat on the"</i>.</span></p>
+  <p><b>Temperature.</b> Both models turn logits into probabilities with <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">softmax</span></span><span class="mopen">(</span><span class="mord text"><span class="mord">logits</span></span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mclose">)</span></span></span></span>.</span><!--/mt--> For <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> we use greedy decoding, i.e. all probability on the argmax token. As in Part 2, we use no KV cache and generate for one prompt at a <span class="nb">time.</span></p>
+  <p class="src">(Gegebene Hilfsfunktionen: <code>new_stats()</code>, <code class="lc">to_probs(logits, temperature)</code> (für T = 0 One-hot auf dem Argmax), <code>sample(probs)</code> (<code>torch.multinomial</code>) und <code class="lc">draft_tokens(draft_model, input_ids, gamma, temperature)</code>, die bis zu γ Tokens mit dem Draft-Modell sampelt und deren Wahrscheinlichkeiten q <span class="nb">zurückgibt.)</span></p>
+  <p><b>3a) Accept or Reject</b> — Complete the accept decision in <code>verify_token</code> and investigate the rest of the function. Then run the check below, which uses the example from <span class="nb">above.</span></p>
+<pre data-lang="python"><span class="tk-k">def </span><span class="tk-f">verify_token</span>(p: torch.Tensor, q: torch.Tensor, draft_token: <span class="tk-b">int</span>) -&gt; <span class="tk-b">tuple</span>[<span class="tk-b">bool</span>, <span class="tk-b">int</span>]:
+    <span class="tk-s">"""Accept/reject step for ONE draft position.
+    p, q:        target and draft probabilities at this position, shape (vocab_size,)
+    draft_token: the token the draft model sampled from q
+    Returns (accepted, token): the draft token if it is accepted, otherwise a replacement sampled from the residual."""
+
+    </span><span class="tk-c">#TODO: add the decision criterion and return if accepted
+
+    </span>residual = torch.clamp(p - q, <span class="tk-b">min</span>=<span class="tk-n">0</span>)
+    <span class="tk-k">if </span>residual.sum() &lt;= <span class="tk-n">0</span>:
+        residual = p
+    <span class="tk-k">return </span><span class="tk-n">False</span>, sample(residual / residual.sum())</pre>
+  <p class="src">(Die Prüfzelle zieht 20 000-mal einen Draft-Token aus q, ruft <code>verify_token</code> auf und gibt die Akzeptanzrate sowie die Häufigkeit jedes ausgegebenen <span class="nb">Tokens aus.)</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 思想: 便宜的草稿模型<b>猜</b>后面 γ 个词, 昂贵的目标模型在<b>一次</b>前向里<b>检查</b>全部. 一次前向给出每个位置的 logits, 所以目标模型一次就得到每个草稿位置以及再往后一个位置的分布 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span></span></span></span>.</span><!--/mt--> 单个位置的例子和课件相同 (cat 被高估, 接受概率 1/3; 拒绝后从残差采样, dog 0.25、fox 0.75). 一轮的例子: γ = 4, 草稿 sat on a mat, 前两个接受, a 被拒绝并从残差采到 the, mat 丢弃, 一次目标前向得到 3 个新词. 温度: 两个模型都用 softmax(logits / T) 得到概率, T = 0 时就是贪心 (全部概率放在 argmax 上). 和第 2 部分一样, 不用 KV 缓存, 一次处理一个提示. 3a) 在 <code>verify_token</code> 里补上接受的判断, 读懂其余部分, <span class="nb">再运行检查单元.</span></p>
+  <p><b>思路:</b> 课件 Slide 35: 以概率 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">min</span><span class="mopen">(</span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">p</span><span class="mopen">(</span><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6679em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">x</span></span><span style="top:-3.35em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">~</span></span></span></span></span></span></span><span class="mclose">)</span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mopen">(</span><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6679em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">x</span></span><span style="top:-3.35em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">~</span></span></span></span></span></span></span><span class="mclose">))</span></span></span></span> 接受. 实现方法: 抽一个 [0, 1) 均匀随机数, 小于这个概率就接受. 后面三行已经给了拒绝时的处理. 检查单元的预期: 接受率应接近 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop op-symbol small-op" style="position:relative;top:0em;">∑</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">min</span><span class="mopen">(</span><span class="mord mathnormal">p</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.8</span></span></span></span>,</span><!--/mt--> 输出频率应接近 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span></span></span></span> 而不是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span></span></span></span> (Slide <span class="nb">36–37).</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<pre data-lang="python"><span class="tk-k">def </span><span class="tk-f">verify_token</span>(p: torch.Tensor, q: torch.Tensor, draft_token: <span class="tk-b">int</span>) -&gt; <span class="tk-b">tuple</span>[<span class="tk-b">bool</span>, <span class="tk-b">int</span>]:
+    <span class="tk-k">if </span>torch.rand(<span class="tk-n">1</span>).item() &lt; <span class="tk-b">min</span>(<span class="tk-n">1.0</span>, (p[draft_token] / q[draft_token]).item()):
+        <span class="tk-k">return </span><span class="tk-n">True</span>, draft_token
+    residual = torch.clamp(p - q, <span class="tk-b">min</span>=<span class="tk-n">0</span>)
+    <span class="tk-k">if </span>residual.sum() &lt;= <span class="tk-n">0</span>:
+        residual = p
+    <span class="tk-k">return </span><span class="tk-n">False</span>, sample(residual / residual.sum())</pre>
+  <p>检查单元的实际输出 (PyTorch 2, <span class="nb">CPU):</span></p>
+<pre data-lang="output">acceptance rate: 0.799
+
+token      q     p  output frequency
+cat     0.30  0.10             0.100
+dog     0.40  0.45             0.446
+fox     0.10  0.25             0.253
+owl     0.15  0.15             0.150
+cow     0.05  0.05             0.051</pre>
+  <p>接受率 0.799 ≈ β = 0.8; 输出频率和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span></span></span></span> 一致 (随机误差在千分之几), 尽管提议是按 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span></span></span></span> 抽的. 这正是 Slide 36 证明的「输出分布精确等于<span class="nb">目标分布」.</span></p>
+  <p>其余部分: <code>q[draft_token]</code> 不会是 0, 因为 draft_token 本来就是从 q 里抽出来的, 所以除法安全. <code class="lc">residual.sum() &lt;= 0</code> 只在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8304em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span></span></span></span> 处处成立时发生, 即 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span></span></span></span> (两个分布相同); 那时接受概率处处为 1, 根本不会走到拒绝分支, 这一行只是防止数值误差导致除以 0. 贪心 (T = 0) 时 p、q 都是 one-hot: 草稿的 argmax 等于目标的 argmax 时 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">p</span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>,</span><!--/mt--> 一定接受; 不等时 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">p</span><span class="mopen">(</span><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6679em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">x</span></span><span style="top:-3.35em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">~</span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>,</span><!--/mt--> 一定拒绝, 残差就是目标的 one-hot, 替换词正是目标的 argmax. 所以同一个函数在 T = 0 时自动退化成「和目标的贪心选择<span class="nb">逐个比较」.</span></p>
+</details>
+</article>
+
+<article id="n3-3b">
+<h3>第 3b 部分: 完整算法<br><span class="de-title"><span class="seg">Part 3 ·</span> <span class="seg">3b) The Full Algorithm ·</span> <span class="seg">Check your implementation</span></span></h3>
+<div class="card de">
+  <span class="folie">Notebook 3 · Part 3b</span>
+  <p>Implement <code>speculative_generate</code> following the recipe in the code cell. Use <code>draft_tokens</code>, <code>to_probs</code>, <code>sample</code> and your <code>verify_token</code>. The function also records statistics in the optional <code>stats</code> dictionary. You will need these in <span class="nb">Part 4.</span></p>
+<pre data-lang="python"><span class="tk-f">@torch</span>.no_grad()
+<span class="tk-k">def </span><span class="tk-f">speculative_generate</span>(target_model, draft_model, input_ids: torch.Tensor, gamma: <span class="tk-b">int </span>= <span class="tk-n">4</span>, temperature: <span class="tk-b">float </span>= <span class="tk-n">0.0</span>,
+                         max_new_tokens: <span class="tk-b">int </span>= MAX_NEW_TOKENS, stats: <span class="tk-b">dict </span>| <span class="tk-n">None </span>= <span class="tk-n">None</span>) -&gt; torch.Tensor:
+    n_prompt = input_ids.shape[<span class="tk-n">1</span>]
+
+    <span class="tk-k">while </span>input_ids.shape[<span class="tk-n">1</span>] - n_prompt &lt; max_new_tokens:
+
+        <span class="tk-c">#TODO Step 1: let the draft model propose (up to) gamma tokens and get their probabilities q.
+
+        #TODO Step 2: run the target model ONCE on the sequence + all draft tokens and compute p
+        #             for every draft position, plus one more.
+        #             Careful with the indices: the logits at position i predict the token at position i + 1.
+
+        #TODO Step 3: go through the draft position by position and call verify_token.
+        #             Keep every accepted token. At the first rejection, keep the replacement token and stop.
+
+        #TODO Step 4: if all draft tokens were accepted, sample one extra token from p at the last position.
+
+        #TODO Step 5: append the new tokens to input_ids.
+
+        #TODO Step 6: if stats is given, add to "drafted", "accepted" and "target_calls".
+
+        #TODO Step 7: if an EOS token was generated, cut everything after it and return.
+
+        </span><span class="tk-k">pass
+
+    return </span>input_ids[:, :n_prompt + max_new_tokens]</pre>
+  <p><b>Check your implementation</b> — With greedy decoding <span class="mt">(<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>),</span><!--/mt--> speculative decoding must produce <b>exactly</b> the same output as the target model on its own. Compare against the target model's outputs from <span class="nb">Part 2.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 按代码单元里的七步实现 <code>speculative_generate</code>: ① 草稿模型提议最多 γ 个词及其概率 q; ② 目标模型对「序列 + 全部草稿」只跑<b>一次</b>, 算出每个草稿位置以及再往后一个位置的 p, 注意下标: 位置 i 的 logits 预测的是位置 i + 1 的词; ③ 逐个位置调用 <code>verify_token</code>, 接受的都保留, 第一次拒绝时保留替换词并停止; ④ 如果草稿全被接受, 从最后一个位置的 p 再采一个额外的词; ⑤ 把新词接到 input_ids 后面; ⑥ 若给了 stats, 累加 drafted、accepted、target_calls; ⑦ 生成了 EOS 就截掉它之后的部分并返回. 检查: T = 0 时输出必须和目标模型单独贪心解码<span class="nb"><b>完全相同</b>.</span></p>
+  <p><b>思路:</b> 下标是唯一的难点. 设当前序列长 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>,</span><!--/mt--> 草稿 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span> 个词. 把它们拼成长 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span> 的序列送进目标模型, 得到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span> 行 logits. 第一个草稿词 (位置 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>,</span><!--/mt--> 从 0 数) 的分布来自位置 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 的 logits; 第 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span> 个草稿词对应行 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span>;</span><!--/mt--> 最后一行 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 给出「全部接受后的下一个词」. 所以要取 <code class="lc">logits[n-1 : n+k]</code>, <span class="nb">正好 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 行.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<pre data-lang="python"><span class="tk-f">@torch</span>.no_grad()
+<span class="tk-k">def </span><span class="tk-f">speculative_generate</span>(target_model, draft_model, input_ids, gamma=<span class="tk-n">4</span>, temperature=<span class="tk-n">0.0</span>,
+                         max_new_tokens=MAX_NEW_TOKENS, stats=<span class="tk-n">None</span>):
+    n_prompt = input_ids.shape[<span class="tk-n">1</span>]
+    <span class="tk-k">while </span>input_ids.shape[<span class="tk-n">1</span>] - n_prompt &lt; max_new_tokens:
+        <span class="tk-c"># Step 1: draft
+        </span>draft_ids, q = draft_tokens(draft_model, input_ids, gamma, temperature)
+        k = <span class="tk-b">len</span>(draft_ids)
+        <span class="tk-c"># Step 2: one target pass over sequence + drafts; logits at i predict token i+1
+        </span>n = input_ids.shape[<span class="tk-n">1</span>]
+        extended = torch.cat([input_ids, torch.tensor([draft_ids], device=input_ids.device)], dim=-<span class="tk-n">1</span>)
+        logits = target_model(extended, use_cache=<span class="tk-n">False</span>).logits[<span class="tk-n">0</span>]
+        p = to_probs(logits[n - <span class="tk-n">1 </span>: n + k], temperature)        <span class="tk-c"># shape (k + 1, vocab)
+        # Step 3: verify position by position
+        </span>new_tokens, n_acc = [], <span class="tk-n">0
+        </span><span class="tk-k">for </span>i, tok <span class="tk-k">in </span><span class="tk-b">enumerate</span>(draft_ids):
+            accepted, token = verify_token(p[i], q[i], tok)
+            new_tokens.append(token)
+            <span class="tk-k">if not </span>accepted:
+                <span class="tk-k">break
+            </span>n_acc += <span class="tk-n">1
+        </span><span class="tk-c"># Step 4: all accepted (and no EOS among them) -&gt; one bonus token from p at the last position
+        </span><span class="tk-k">if </span>n_acc == k <span class="tk-k">and not </span>(<span class="tk-b">set</span>(draft_ids) &amp; EOS_IDS):
+            new_tokens.append(sample(p[k]))
+        <span class="tk-c"># Step 5: append
+        </span>input_ids = torch.cat([input_ids, torch.tensor([new_tokens], device=input_ids.device)], dim=-<span class="tk-n">1</span>)
+        <span class="tk-c"># Step 6: statistics
+        </span><span class="tk-k">if </span>stats <span class="tk-k">is not </span><span class="tk-n">None</span>:
+            stats[<span class="tk-s">"drafted"</span>] += k
+            stats[<span class="tk-s">"accepted"</span>] += n_acc
+            stats[<span class="tk-s">"target_calls"</span>] += <span class="tk-n">1
+        </span><span class="tk-c"># Step 7: EOS -&gt; cut and return
+        </span><span class="tk-k">for </span>j, tok <span class="tk-k">in </span><span class="tk-b">enumerate</span>(new_tokens):
+            <span class="tk-k">if </span>tok <span class="tk-k">in </span>EOS_IDS:
+                end = input_ids.shape[<span class="tk-n">1</span>] - <span class="tk-b">len</span>(new_tokens) + j + <span class="tk-n">1
+                </span><span class="tk-k">return </span>input_ids[:, :end]
+    <span class="tk-k">return </span>input_ids[:, :n_prompt + max_new_tokens]</pre>
+  <p>几个细节: 草稿可能因为生成了 EOS 而少于 γ 个 (k ≤ γ), 所以用 <code>len(draft_ids)</code> 而不是 γ. 草稿以 EOS 结尾且全被接受时, 句子已经结束, 不再补额外的词. 每轮至少产出 1 个词 (被拒绝时的替换词或额外的词), 所以循环一定会结束. 最后一轮可能超出 <code>max_new_tokens</code>, 返回时截断. stats 里 drafted 和 accepted 只数草稿词, 额外的词和替换词不算接受; 每轮 target_cal<span class="nb">ls 加 1.</span></p>
+  <p><b>实际验证</b> (Qwen 模型需要 GPU, 这里用两个小型模拟语言模型: 词表 12 个, logits 由前两个词查一张固定的随机表得到; 一个「好草稿」是目标的表加噪声, 一个「坏草稿」是另一张无关的随机表; 每个各 20 个提示, γ = 4, <span class="nb">T = 0):</span></p>
+<pre data-lang="output">good draft: identical 20/20, acceptance 0.56, tokens/target call 2.73
+bad draft: identical 20/20, acceptance 0.05, tokens/target call 1.17</pre>
+  <p>两个草稿都 20/20 和目标模型自己贪心解码的输出逐词相同: 草稿再差也不改变输出, 只影响速度 (好草稿每次目标前向产出 2.73 个词, 坏草稿 1.17 个, 接近普通解码的 1). 采样时 (T = 1, 坏草稿, γ = 3) 统计 20 000 次推测解码产出的第一个词, 它的频率和目标模型的分布在每个词上最多差 0.0015, <span class="nb">符合「输出精确等于 p」.</span></p>
+  <p>用 Qwen 时检查单元填 <code class="lc">TARGET_OUTPUTS = target_results["outputs"]</code>, 应该输出 5/5 相同. 若偶尔有一题不同, 通常不是算法错误, 而是 float16 下目标模型对「整段 + 草稿」的一次前向和逐词前向的数值有微小差别, 两个候选词 logits 几乎相等时 argmax 翻转; 用 float32 <span class="nb">再比可以确认.</span></p>
+</details>
+</article>
+
+<article id="n3-4">
+<h3>第 4 部分: γ、草稿模型和温度的影响<br><span class="de-title"><span class="seg">Part 4 ·</span> <span class="seg">What Effect Does This Strategy Have?</span></span></h3>
+<div class="card de">
+  <span class="folie">Notebook 3 · Part 4</span>
+  <p>Your implementation works. Now let's find out <b>whether and when</b> it is faster. <code>run_experiment</code> runs your <code>speculative_generate</code> on a list of prompts and collects speed and acceptance statistics. To keep run times manageable, we use the first 20 GSM8K prompts. […] Unless stated otherwise, we use greedy decoding <span class="mt">(<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>),</span><!--/mt--> so that the results are comparable to the greedy baseline from <span class="nb">Part 2.</span></p>
+  <p class="src">(<code class="lc">run_experiment(draft_model, gamma, prompts, temperature=0.0)</code> misst mit <code>measure_speed</code> und berechnet <code class="lc">acceptance_rate = accepted / drafted</code> und <code class="lc">tokens_per_call = new_tokens / target_calls</code>; außerdem wird die Baseline <code>baseline_results</code> mit <code>generate_greedy</code> auf denselben 20 Prompts <span class="nb">gemessen.)</span></p>
+  <p><b>4a) The Effect of γ</b> — Run <code>run_experiment</code> with your draft model for <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7335em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0556em;">γ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">{</span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">3</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">4</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">6</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">8</span><span class="mclose">}</span></span></span></span>.</span><!--/mt--> Compute the <b>speedup</b> of each run over the baseline (ratio of tokens per second). Plot speedup, acceptance rate and tokens per target call against <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0556em;">γ</span></span></span></span>,</span><!--/mt--> and fill in the table. <b>Questions</b> 1. Which γ gives the highest speedup? Explain why the speedup does not simply keep growing with γ. 2. How does the acceptance rate change with γ? <span class="nb">Why?</span></p>
+  <p><b>4b) The Effect of the Draft Model</b> — Load the second draft model and measure its speed on its own. You need it to compute <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span>,</span><!--/mt--> the <b>relative cost</b> of a draft model: <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.4133em;vertical-align:-0.4811em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9322em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">time per token of the target model</span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.4461em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">time per token of the draft model</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4811em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span> (both on their own, without speculative decoding). Run <code>run_experiment</code> with both draft models, using the best γ from 4a. Fill in the table. Note down two observations on this <span class="nb">data.</span></p>
+  <p><b>4c) Sampling</b> — So far, Part 4 only used greedy decoding. […] Does speculative decoding still pay off when we <b>sample</b>? The baseline for <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7224em;vertical-align:-0.0391em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> is plain sampling with the target model alone, again without a KV cache (<code>generate_sampling</code>). For temperatures <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7224em;vertical-align:-0.0391em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">{</span><span class="mord">0.3</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0.7</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1.0</span><span class="mclose">}</span></span></span></span>,</span><!--/mt--> run the target model alone with <code>generate_sampling</code> and your speculative decoding with <code class="lc">run_experiment(..., temperature=T)</code>, using the best γ from 4a. Compute the speedup over plain sampling <b>at the same temperature</b>, and the accuracy of both runs. Fill in the table. Note down two observations on these <span class="nb">results.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 实现已经正确, 现在研究它<b>是否、何时</b>更快. 用前 20 题, 默认贪心. 4a) γ 取 1, 2, 3, 4, 6, 8, 算相对基准的加速比 (每秒词元数之比), 把加速比、接受率、每次目标调用产出的词数对 γ 作图并填表; 问: 哪个 γ 最快? 为什么加速比不随 γ 一直增长? 接受率怎样随 γ 变化, 为什么? 4b) 加载另一个兼容的草稿模型, 单独测速, 算相对成本 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span> = 草稿每词时间 / 目标每词时间; 用 4a 的最佳 γ 对比两个草稿, 写两条观察. 4c) 温度 0.3、0.7、1.0 时, 分别跑目标模型单独采样和推测解码, 算同温度下的加速比和两者的准确率, <span class="nb">写两条观察.</span></p>
+  <p><b>思路:</b> 课件 (Leviathan et al.) 的简化模型: 设每个草稿词被接受的概率大致为 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span>,</span><!--/mt--> 则每次目标调用期望产出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.4213em;vertical-align:-0.4033em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0179em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mbin mtight">−</span><span class="mord mathnormal mtight" style="margin-right:0.0037em;">α</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mbin mtight">−</span><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0037em;">α</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8913em;"><span style="top:-2.931em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="katex-sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0556em;">γ</span><span class="mbin mtight">+</span><span class="mord mtight">1</span></span></span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4033em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span> 个词; 每轮成本是 γ 次草稿前向加 1 次目标前向, 即 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7778em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0556em;">γ</span><span class="mord mathnormal">c</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 个「目标前向单位」. 加速比约为两者之比. 用这个公式解释表<span class="nb">里的现象.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>4a)</b></p>
+<pre data-lang="python">gammas = [<span class="tk-n">1</span>, <span class="tk-n">2</span>, <span class="tk-n">3</span>, <span class="tk-n">4</span>, <span class="tk-n">6</span>, <span class="tk-n">8</span>]
+sweep = {g: run_experiment(draft_model, g, exp_prompts) <span class="tk-k">for </span>g <span class="tk-k">in </span>gammas}
+base = baseline_results[<span class="tk-s">"tokens_per_sec"</span>]
+<span class="tk-k">for </span>g, r <span class="tk-k">in </span>sweep.items():
+    <span class="tk-b">print</span>(g, r[<span class="tk-s">"acceptance_rate"</span>], r[<span class="tk-s">"tokens_per_call"</span>], r[<span class="tk-s">"tokens_per_sec"</span>], r[<span class="tk-s">"tokens_per_sec"</span>] / base)
+
+fig, axes = plt.subplots(<span class="tk-n">1</span>, <span class="tk-n">3</span>, figsize=(<span class="tk-n">12</span>, <span class="tk-n">3.5</span>))
+<span class="tk-k">for </span>ax, key, label <span class="tk-k">in </span><span class="tk-b">zip</span>(axes, [<span class="tk-s">"speedup"</span>, <span class="tk-s">"acceptance_rate"</span>, <span class="tk-s">"tokens_per_call"</span>],
+                          [<span class="tk-s">"speedup"</span>, <span class="tk-s">"acceptance rate"</span>, <span class="tk-s">"tokens / target call"</span>]):
+    ys = [sweep[g][<span class="tk-s">"tokens_per_sec"</span>] / base <span class="tk-k">if </span>key == <span class="tk-s">"speedup" </span><span class="tk-k">else </span>sweep[g][key] <span class="tk-k">for </span>g <span class="tk-k">in </span>gammas]
+    ax.plot(gammas, ys, marker=<span class="tk-s">"o"</span>); ax.set_xlabel(<span class="tk-s">"γ"</span>); ax.set_title(label)
+plt.tight_layout(); plt.show()</pre>
+  <p>应当看到: 每次调用的词数随 γ 上升但越来越平 (受接受率限制, 有上限 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/</span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mclose">)</span></span></span></span>);</span><!--/mt--> 加速比先升后降, 最佳 γ 通常在 3–5 左右. <b>问 1</b>: 每轮要跑 γ 次草稿前向, 成本随 γ 线性增长 (这里草稿也不用 KV 缓存, 每次都处理整个序列, 更贵); 而多出来的草稿词只有在前面所有词都被接受时才有用, 第 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.854em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0572em;">j</span></span></span></span> 个草稿词被用上的概率约为 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8247em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8247em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span></span></span></span></span></span></span></span>,</span><!--/mt--> 迅速变小. γ 大到一定程度, 多猜的词大多被丢掉, 成本却照付, 加速比就下降. <b>问 2</b>: 接受率 (accepted / drafted) 随 γ <b>下降</b>. 原因是统计方式: 第一次拒绝之后的草稿词都被丢弃, 但仍算在 drafted 里; γ 越大, 每轮被丢弃的词越多. 另外草稿越往后越是基于自己的猜测继续猜, 偏离目标的可能<span class="nb">性也越大.</span></p>
+  <p><b>4b)</b></p>
+<pre data-lang="python">draft2 = load_model(<span class="tk-s">"Qwen/Qwen2.5-0.5B-Instruct"</span>)
+t_target = <span class="tk-n">1 </span>/ baseline_results[<span class="tk-s">"tokens_per_sec"</span>]
+<span class="tk-k">for </span>name, dm <span class="tk-k">in </span>[(<span class="tk-s">"Qwen3-0.6B"</span>, draft_model), (<span class="tk-s">"Qwen2.5-0.5B-Instruct"</span>, draft2)]:
+    alone = measure_speed(<span class="tk-k">lambda </span>ids: generate_greedy(dm, ids), exp_prompts, n_warmup=<span class="tk-n">1</span>)
+    c = (<span class="tk-n">1 </span>/ alone[<span class="tk-s">"tokens_per_sec"</span>]) / t_target
+    r = run_experiment(dm, best_gamma, exp_prompts)
+    <span class="tk-b">print</span>(name, alone[<span class="tk-s">"tokens_per_sec"</span>], c, r[<span class="tk-s">"acceptance_rate"</span>], r[<span class="tk-s">"tokens_per_call"</span>], r[<span class="tk-s">"tokens_per_sec"</span>] / base)</pre>
+  <p>应当看到: ① Qwen3-0.6B 的接受率和每次调用产出的词数明显更高: 同一系列、同一套训练数据和对话风格, 它的贪心选择更常和 Qwen3-1.7B 一致. ② 两个草稿的相对成本 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span> 都远大于参数量之比 (约 0.3), 往往在 0.4–0.7 之间: 小模型在 GPU 上同样受固定开销和读权重时间限制, 并没有按参数比例变快. 所以即使 Qwen2.5-0.5B 更小一点, 它的较低接受率通常抵消不了, 加速比更低; 用 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.4133em;vertical-align:-0.4811em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9322em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0556em;">γ</span><span class="mord mathnormal mtight">c</span><span class="mbin mtight">+</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.4461em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">tokens per call</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4811em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span> 可以粗略复算加速比并和<span class="nb">实测对照.</span></p>
+  <p><b>4c)</b></p>
+<pre data-lang="python">rows = []
+<span class="tk-k">for </span>T <span class="tk-k">in </span>[<span class="tk-n">0.3</span>, <span class="tk-n">0.7</span>, <span class="tk-n">1.0</span>]:
+    plain = measure_speed(<span class="tk-k">lambda </span>ids: generate_sampling(target_model, ids, T), exp_prompts, n_warmup=<span class="tk-n">1</span>)
+    spec  = run_experiment(draft_model, best_gamma, exp_prompts, temperature=T)
+    rows.append((T, spec[<span class="tk-s">"acceptance_rate"</span>], spec[<span class="tk-s">"tokens_per_call"</span>],
+                 spec[<span class="tk-s">"tokens_per_sec"</span>] / plain[<span class="tk-s">"tokens_per_sec"</span>],
+                 accuracy(plain[<span class="tk-s">"outputs"</span>], golds[:N_EXP]), accuracy(spec[<span class="tk-s">"outputs"</span>], golds[:N_EXP])))</pre>
+  <p>应当看到: ① 温度越高, 接受率和每次调用的词数越低, 加速比越小 (T = 1 时可能接近 1): 贪心时只要两个模型的 argmax 一致就接受, 采样时接受率是两个分布的重叠 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span>.</span><!--/mt--> 两个模型在高概率的词上往往一致, 在概率较低的候选词上分歧更大; 温度升高把这些候选词的概率抬起来, 它们更常被草稿抽到, 也更常被拒绝, 所以实践中采样时的接受率低于贪心时的一致率. ② 两种方式的准确率在同一温度下应当相近 (都随温度升高而下降): 推测采样的输出分布和目标模型完全相同, 准确率只差随机波动 (20 题时差一两题很正常), 不能把这点差异当成方<span class="nb">法的好坏.</span></p>
+</details>
+</article>
+
+<article id="n3-5">
+<h3>第 5 部分: Transformers 里的辅助生成<br><span class="de-title"><span class="seg">Part 5 ·</span> <span class="seg">Assistant Models in Transformers</span></span></h3>
+<div class="card de">
+  <span class="folie">Notebook 3 · Part 5</span>
+  <p>HuggingFace Transformers has <b>assisted generation</b>. Look up the documentation to understand what this method is. (Documentation: Assisted decoding, https://huggingface.co/docs/transformers/assisted_decoding)</p>
+<pre data-lang="python">GREEDY = <span class="tk-b">dict</span>(do_sample=<span class="tk-n">False</span>, temperature=<span class="tk-n">None</span>, top_p=<span class="tk-n">None</span>, top_k=<span class="tk-n">None</span>)
+
+<span class="tk-k">def </span><span class="tk-f">hf_generate_fn</span>(**generate_kwargs):
+    <span class="tk-s">"""Returns a generate_fn for measure_speed that calls target_model.generate with the given arguments."""
+    </span><span class="tk-k">def </span><span class="tk-f">generate_fn</span>(input_ids):
+        <span class="tk-k">return </span>target_model.generate(
+            input_ids,
+            attention_mask=torch.ones_like(input_ids),
+            max_new_tokens=MAX_NEW_TOKENS,
+            pad_token_id=tokenizer.pad_token_id,
+            **generate_kwargs,
+        )
+    <span class="tk-k">return </span>generate_fn</pre>
+  <p><b>5a) Your Implementation vs. Transformers</b> — Measure plain greedy decoding <b>with</b> KV cache (<code>hf_generate_fn(**GREEDY)</code>) and assisted generation with default settings on <code>exp_prompts</code>. Compare them with your own results from <span class="nb">Part 4.</span></p>
+  <p>Compare all previous runs, what is the fastest option <span class="nb">and why?</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> Transformers 有 assisted generation (辅助生成), 查文档弄清它是什么. 5a) 在 20 题上测两种: 带 KV 缓存的普通贪心解码, 和默认设置的辅助生成; 和第 4 部分自己实现的结果比较. 综合所有运行, 哪种最快, <span class="nb">为什么?</span></p>
+  <p><b>思路:</b> 辅助生成就是 Transformers 内置的推测解码: 给 <code>generate</code> 传 <code>assistant_model=草稿模型</code>. 比较时要分清两个因素: 有没有 KV 缓存 (07 讲第二部分), <span class="nb">有没有推测 (第三部分).</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<pre data-lang="python">hf_greedy   = measure_speed(hf_generate_fn(**GREEDY), exp_prompts, n_warmup=<span class="tk-n">1</span>)
+hf_assisted = measure_speed(hf_generate_fn(**GREEDY, assistant_model=draft_model), exp_prompts, n_warmup=<span class="tk-n">1</span>)
+<span class="tk-b">print</span>(hf_greedy[<span class="tk-s">"tokens_per_sec"</span>], hf_assisted[<span class="tk-s">"tokens_per_sec"</span>])</pre>
+  <p>辅助生成的做法和我们实现的算法相同 (草稿模型提议, 目标模型一次前向验证, 贪心时输出与目标完全一致), 区别在工程上: 目标模型和草稿模型<b>都用 KV 缓存</b>, 拒绝时把缓存回退到接受的位置; 每轮草稿的数量不固定, 默认按启发式动态调整 (接受得多就多猜, 被拒绝就少猜), 草稿置信度太低时<span class="nb">提前停止.</span></p>
+  <p>应当看到的排序: 带缓存的辅助生成最快, 其次是带缓存的普通贪心; 两者都比第 2、4 部分所有不带缓存的运行快得多 (通常是数倍). 我们自己的推测解码虽然比不带缓存的基准快, 却往往还比不上不推测、只带缓存的普通解码. 原因: 不带缓存时每一步都重算整个序列, 浪费的是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span> 倍的计算, 这比推测解码省下的串行步数影响大得多; 也就是说 KV 缓存是第一位的优化, 推测解码在它之上再省一次「读权重」. 两者叠加, 即辅助生成, 才是最快的. 另外贪心时三者 (普通、辅助、我们的实现) 的输出相同, <span class="nb">所以准确率也一样.</span></p>
 </details>
 </article>
 </section>

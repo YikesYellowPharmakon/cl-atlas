@@ -349,3 +349,54 @@ X erank | s(m, e) = y_m · y_e (点积), 或除以两个向量长度得到余弦
 
 D vecvskg | Similarity search only looks for information most similar to the query; with a KG, similar information from multiple sources is stored as one node, which is more interpretable and explainable.
 X vecvskg | 向量检索 (如 RAG 的向量库) 只找和查询最像的文本块; 知识图谱把多个来源说的同一件事合成一个节点, 能顺着边解释答案来自哪里. 两者结合就是混合系统, 即神经知识图谱.
+
+# ===== IE 09 · Relation Extraction =====
+D rxtask | Relation extraction identifies entities and the relation between them and outputs triples; relation classification assigns a relation from a fixed set to a given pair of entities.
+X rxtask | 关系抽取是完整任务: 先认出 Tim Cook 是 PERSON、Apple 是 ORG, 再判断关系, 输出 (Tim Cook, CEO_of, Apple). 关系分类是子任务, 实体对已经给定. 关系抽取本身不是最终应用, 而是给问答、对话、推荐、摘要提供结构化知识. 只知道实体类型不够: 药物和疾病之间可能是治愈, 也可能是导致.
+S rxtask | rxextr | 关系抽取 | Relation Extraction | 实体加关系.
+S rxtask | rxclass | 关系分类 | Relation Classification | 实体对给定.
+
+D rxkb | Relations in knowledge bases: WordNet (hyponymy, meronymy), Wikipedia infoboxes, and knowledge graphs built from them such as Freebase, DBpedia and YAGO.
+X rxkb | WordNet 里每个椭圆是一个同义词集 (synset), 上下位 (is-a) 和部分关系 (part-of: 部件、成员、材料) 连接它们. 维基百科信息框里的 Location: Munich 可以直接写成 location-of(LMU, Munich). 关系的集合画成有向图就是知识图谱, 边的方向不能弄反. 关系可以组合: 知识库里没有 Priscilla 在哪里结婚, 但从 Has_married 和 Married_in 两条推得出; 抽取时要靠指代消解才知道 They 指谁.
+S rxkb | hypo | 下位关系 | hyponymy | is-a.
+S rxkb | mero | 部分关系 | meronymy | part-of.
+S rxkb | ibox | 信息框 | infobox | 半结构化事实.
+
+D rxdomain | Relation extraction in different domains: food, biology (SeeDev), news (ACE) and images (scene graphs for VQA).
+X rxdomain | 食品领域定义了适合场合、可搭配、可替代等关系, 这类知识在通用知识库里很少. SeeDev 的关系定义带论元角色和类型限制, 大大减少候选实体对. ACE 区分 GPE 和 LOC, 用分离式标注: 实体只记从哪个词到哪个词, 关系引用实体 id, 原文不改. 场景图把图像里的物体当节点, 空间关系和属性当边.
+S rxdomain | ace | ACE | ACE | 新闻实体与关系标注.
+S rxdomain | sgraph | 场景图 | scene graph | 图像中的关系.
+
+D rxrules | Hand-crafted rules: lexico-syntactic patterns that express a relation, combined with restrictions on the entity types of the arguments.
+X rxrules | 先用集合论建模: 论域是所有命名实体, 按类型划分, 每个关系是只允许特定类型的实体元组的集合. Hearst (1992) 的上下位模式 Y such as X1, X2 …: 即使不认识 Bambara ndang, 也知道它是一种 bow lute. 加上实体类型 (组织-地点、人-组织) 能减少误抽. 优点: 精确率高, 可解释; 缺点: 召回率低, 每种关系都要手写, 换领域要重写.
+S rxrules | hearst | Hearst 模式 | Hearst patterns | 上下位模式.
+S rxrules | typerestr | 实体类型限制 | entity types | 论元的类型.
+
+D rxboot | Bootstrapping: starting from a few high-precision patterns or seed tuples, alternately find sentences, induce new patterns and extract new tuples.
+X rxboot | Snowball 的循环: 种子元组 → 找含这对实体的句子 → 归纳新模式 → 抽出新元组 → 作为下一轮种子. 例: X’s hub Y 得到 (Ryanair, Charleroi), 再归纳出 X, which uses Y as hub. 风险是语义漂移: 错误模式带来错误元组, 再生出更多错误模式. 办法是给模式和元组打置信度, 多个模式的证据用 noisy-or 组合: 全都错的概率是各自出错概率的乘积.
+S rxboot | seeds | 种子 | seed tuples | 起点.
+S rxboot | noisyor | noisy-or | noisy-or | 组合多个模式的证据.
+S rxboot | sdrift | 语义漂移 | semantic drift | 错误一轮轮放大.
+
+D rxsup | Supervised machine learning treats relation extraction as classification: a sentence with an entity pair is turned into a feature vector, and a classifier outputs the probability of each relation.
+X rxsup | 步骤: 人工标注语料, 分训练、开发、测试集, 训练后用精确率、召回率、F1 评估. 常拆成两个分类器: 先判断有没有关系 (多数实体对没有, 快速过滤), 再判断是哪种关系 (类别更平衡). 典型特征: 实体类型、两个实体之间的词、依存路径、词嵌入. 关系名不必出现在句子里: cures 和 relieves 都学成 treats.
+S rxsup | twostep | 两步分类 |  | 先有无, 再类型.
+S rxsup | deppath | 依存路径 | dependency path | 两个实体之间的句法路径.
+
+D rxdist | Distant supervision combines bootstrapping and supervised learning: known relation tuples from a large knowledge base label sentences automatically, and a supervised classifier is trained on them.
+X rxdist | 五步: 选关系 (Born-in); 从知识库取出所有元组; 找同时含两个实体的句子; 抽特征 (PER was born in LOC); 训练分类器 (Mintz 等 2009 用逻辑回归, 特征多达七万个). 假设: 含这对实体的句子很可能表达了这个关系. 噪声大: 含 Elvis 和 Memphis 的句子多半在说演出和居住; 但数据够多时高置信度预测多半是对的. 缺点: 只能抽知识库里已有的关系类型, 召回率低.
+
+D rxopen | Open information extraction does not predefine the relation set; ReVerb takes verb-initial word sequences between two entities as relations.
+X rxopen | ReVerb: 词性标注和实体组块; 两个实体之间以动词开头、满足句法限制的词串作候选关系; 规范化 (去掉屈折、助动词、形容词、副词); 只保留和至少 N 个不同论元对一起出现的关系; 用约 1000 个标注句子训练置信度分类器. 关系是词串, 不是概念: found 既可能是创立, 也可能是 find 的过去式. 没有金标准, 召回率算不了, 精确率只能抽样人工检查来估计.
+S rxopen | reverb | ReVerb | ReVerb | 动词开头的关系.
+S rxopen | estprec | 估计精确率 |  | 随机抽样检查.
+
+D rxbert | Transformer-based relation extraction: entity markers are inserted, the sentence is encoded by a pre-trained BERT, and the relation is classified from the [CLS] vector or the entity vectors.
+X rxbert | 好处: 上下文嵌入, 自注意力处理长距离依存, 迁移学习 (预训练加少量标注微调, 不要手工特征). 三步: 用 [E1] … [/E1]、[E2] … [/E2] 标出实体; 送进 BERT; 用 [CLS]、两个实体向量拼接或两者一起表示关系, 接 softmax 分类, 包括 No_relation 类. 有无关系和关系类型合成一个分类.
+S rxbert | emark | 实体标记 | entity markers | [E1]、[E2].
+S rxbert | relrep | 关系表示 | relation representation | [CLS] 或实体向量.
+
+D rxllm | Information extraction with LLMs uses prompting instead of training: in-context learning gives a few examples, chain-of-thought lets the model reason step by step.
+X rxllm | 上下文学习: 提示里给几个「句子 → 三元组」的例子, 模型照格式处理新句子; 例子都是 founder_of, 模型仍能按句意输出 CEO_of. 思维链: 先找实体, 再定类型, 再找表达关系的词, 最后映射到预定义的关系模式. 优点: 不要训练数据, 可零样本. 挑战: 幻觉 (编出句子里没有的关系), 输出是自由文本难以和金标准对齐, 一致性差.
+S rxllm | icl | 上下文学习 | in-context learning | 提示里给例子.
+S rxllm | cot | 思维链 | chain-of-thought | 一步步推理.

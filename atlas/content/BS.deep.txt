@@ -353,3 +353,86 @@ D clockext | Erweiterungen: mehrere Seiten auf einmal ersetzen, Zähler für Dur
 X clockext | 每次只换一页、只写一块磁盘不划算, 所以一次找多页, 记空闲页框列表. n-th Chance: 访问位为 0 时计数器加 1, 超过阈值才换出, 更细地区分使用频率. 脏页换出要先写盘, 所以优先换出访问位和脏位都为 0 的页, 让脏页多留一会儿.
 S clockext | nth | 第 n 次机会 | n-th Chance | 计数器超过阈值才换出.
 S clockext | dirtyfirst | 优待脏页 | Bevorzugung von Dirty Pages | 先换出不脏的页.
+
+# ===== BS 07 · Threads und Wechselseitiger Ausschluss =====
+D nebenlaeuf | Ziel: Anwendungen schreiben, die viele Kerne vollständig ausnutzen; Option 1: viele kommunizierende Prozesse, Option 2: Thread als neue Abstraktion.
+X nebenlaeuf | 单核时钟频率在 2005 年前后停在约 3–4 GHz, 之后芯片靠增加核数变强, 程序要同时用上很多核才会更快. 办法一是多个进程用 pipe() 通信: 不需要新抽象、隔离好, 但编程麻烦、通信要经过内核、切换要换地址空间. 办法二是线程 (Thread): 共享一个地址空间, 直接通过内存交换数据.
+S nebenlaeuf | multiproc | 多进程 | Prozesse | 隔离好, 通信和切换贵.
+S nebenlaeuf | multithr | 多线程 | Threads | 共享地址空间.
+
+D tshare | Mehrere Threads innerhalb eines Prozesses teilen sich PID, Adressraum, offene Dateien, Arbeitsverzeichnis, UID und GID; jeder Thread hat eigene TID, Register und Stack.
+X tshare | 地址空间共享, 所以两个 CPU 的页表基址寄存器 (PTBR) 指向同一个页目录. 代码共享, 但两个线程可以同时执行不同位置的代码, 所以指令指针各自独立; 每个线程调用自己的函数, 需要自己的栈和栈指针. 全局变量和堆是共享的, 局部变量在各自的栈上. 线程切换只换寄存器, 不换地址空间, 比进程切换便宜.
+S tshare | geteilt | 共享 | geteilt | PID、地址空间 (代码、堆、静态数据)、文件描述符、工作目录、UID/GID.
+S tshare | eigen | 私有 | eigen | TID、寄存器 (含 IP、SP)、栈.
+
+D tmodel | Producer/Consumer, Pipeline und Background Thread sind gängige Modelle zur Strukturierung von Multithreaded-Programmen.
+X tmodel | 生产者 / 消费者: 几个线程产生数据或任务, 由某个消费者线程处理. 流水线: 任务分成几个阶段, 每个阶段由一个线程依次处理. 后台线程: CPU 空闲时做不紧急的工作.
+S tmodel | prodcons | 生产者 / 消费者 | Producer/Consumer | 生产者产生, 消费者处理.
+S tmodel | pipeline | 流水线 | Pipeline | 每个阶段一个线程.
+S tmodel | bgthread | 后台线程 | Background Thread | 空闲时做非关键工作.
+
+D tapi | Verschiedene Interfaces für Threads existieren (pthreads, Win32 Threads, std::thread, Java Threads); gängige Operationen sind thread_create(), thread_exit() und thread_join().
+X tapi | 接口不同, 操作相同: 创建时给线程一个要运行的函数和参数 (pthread_create(&p1, NULL, mythread, "A")), 线程结束时退出, join 等待某个线程结束, 作用类似进程的 wait().
+
+D uthread | User Threads sind im User Mode durch Laufzeitbibliotheken implementiert; das Betriebssystem weiß nichts über die Threads und behandelt jeden Prozess als einzelnen Ablauf.
+X uthread | 创建、调度、同步都在用户态完成, 不需要系统调用, 所以开销小, 也不依赖操作系统支持; 应用还可以自己定调度策略. 但内核只看到一个执行流: 用不上多处理器, 一个线程做阻塞 I/O 时整个进程被挂起.
+S uthread | uvor | 优点 | Vorteile | 可移植、策略可调、开销低.
+S uthread | unach | 缺点 | Nachteile | 不能用多核, 阻塞时整个进程停.
+
+D kthread | Das Betriebssystem stellt jedem User-Thread einen Kernel Thread bereit; das Scheduling der Kernel-Threads ist unabhängig voneinander.
+X kthread | 创建、调度和同步都由操作系统完成. 内核线程可以在多处理器上并行运行, 一个线程阻塞时同一进程的其他线程照样执行. 代价是线程操作开销更大, 操作系统也要能管理越来越多的线程.
+
+D racecond | Race Condition: das Ergebnis hängt von der Reihenfolge der Ereignisse ab; unterschiedliche Ergebnisse auch bei gleichen Eingaben.
+X racecond | balance = balance + 1 编译成三条指令: movl 读到 %eax, addl 加 1, movl 写回. 线程 1 加完还没写回就被切走, 线程 2 读到的仍是旧值 100, 写回 101; 切回线程 1 后它也写回自己保存的 101. 两次加 1 只多了 1, 一次更新丢失. 两个线程各加 1000 万次, 实测结果只有约 1000 多万.
+S racecond | sched1 | 调度 1 | Thread Schedule #1 | 不交错: 102.
+S racecond | sched2 | 调度 2 | Thread Schedule #2 | 写回前切换: 101.
+
+D nondet | Nebenläufigkeit kann zu nichtdeterministischen Ergebnissen führen; ob sich ein Bug zeigt, hängt vom Scheduling ab.
+X nondet | 测试通过说明不了什么, 调度器迟早会选到坏的顺序; 思考时把调度器当成恶意的. 例: 线程 1 加 1、线程 2 加 2, 交错不同, 共享变量增加 3、2 或 1. 谁最后写回, 结果就是谁读到的值加上它自己的增量.
+
+D critsec | Instruktionen sollen als ununterbrechbare Einheit (atomar) ablaufen; ein solcher Abschnitt ist ein kritischer Bereich (Critical Section).
+X critsec | 临界区是访问共享资源、不能让别的线程插进来的那段代码, 例如读、加、写回三条指令. 原子 (atomar) 指整体执行, 中间状态别人看不到. 注意 volatile 只阻止编译器优化, 不保证原子性.
+
+D mutex | Wechselseitiger Ausschluss: Wenn Thread A im kritischen Bereich C ist, kann es Thread B nicht ebenfalls sein.
+X mutex | 英文 mutual exclusion, 简称 mutex. 要求的是同一个临界区里最多一个线程; 不同的临界区可以同时有不同的线程. 实现手段是锁.
+
+D lock | Locks (Sperrvariablen) dienen dem wechselseitigen Ausschluss; Operationen: allokieren und initialisieren, Acquire und Release.
+X lock | acquire 取得锁的独占权; 锁被别的线程拿着时就等, 方式可以是自旋 (Spinning, 循环检查) 或阻塞 (让出 CPU). release 交出独占权, 让别的线程进入. 用法: 临界区前 pthread_mutex_lock(&m), 临界区后 pthread_mutex_unlock(&m), 这样 balance 的结果总是 2 × max.
+S lock | acq | 获取 | Acquire | 拿到独占权, 否则等待.
+S lock | rel | 释放 | Release | 交出独占权.
+S lock | spinw | 自旋 | Spinning | 占着 CPU 循环等待.
+
+D lockziel | Ziele von Locks: Korrektheit (wechselseitiger Ausschluss, Fortschritt), Fairness (frei von Verhungern) und Performance.
+X lockziel | 正确性: 临界区里最多一个线程; 几个线程同时请求时至少有一个能拿到 (无死锁). 公平性: 每个线程最终都能拿到锁, 理想情况下等得一样久. 性能: CPU 不浪费在无用的工作上, 比如自旋. 后面每种锁都按这三条评价.
+S lockziel | korrekt | 正确性 | Korrektheit | 互斥, 有进展.
+S lockziel | fairness | 公平性 | Fairness | 不饿死.
+S lockziel | perfz | 性能 | Performance | 不浪费 CPU.
+
+D intdis | Interrupts in kritischen Bereichen unterbinden verhindert Kontextwechsel; Code zwischen disableInterrupts() und enableInterrupts() läuft atomar ab.
+X intdis | 没有时钟中断, 调度器就不会被叫起来, 也就不会切换线程. 缺点: 只在单处理器上有效, 多核时别的核照样运行; 允许用户程序关中断, 它就能永远控制 CPU; 关中断期间 I/O 等其他事情也处理不了.
+
+D loadstore | Eine einzelne gemeinsame Variable als Lock: while (*lock == 1); *lock = 1; Prüfen und Setzen des Locks sind nicht atomar.
+X loadstore | 两个线程都在 lock 为 0 时通过 while 检查, 然后各自写 1, 都以为拿到了锁, 一起进了临界区. 锁变量本身出现了和 balance 一样的竞态. 实测 2 × 100 万次只得到约 105 万. 结论: 需要硬件提供原子的读并修改指令.
+
+D tas | Test-and-Set bzw. atomic xchg liest und schreibt einen Wert atomar: speichert newval in *addr und gibt zurück, was dort vorher stand.
+X tas | 获取锁时反复执行 xchg(lockp, 1): 返回 1 说明原来就锁着, 继续转; 返回 0 说明原来空闲, 而且同一步已经把它设成 1, 锁到手. 两个线程同时执行时硬件让它们有先后, 只有一个会拿到 0. x86 上用 lock; xchgl 指令.
+
+D cas | Compare-and-Swap vergleicht den Wert in *addr mit expected; sind sie gleich, wird *addr auf new gesetzt; der vorherige Wert wird zurückgegeben.
+X cas | 用它造锁: while (cas(lockp, 0, 1) == 1); 意思是「锁为 0 就设成 1」, 返回 1 表示被占用、什么也没改. CAS 能只在值没被别人改过时才写, 比 Test-and-Set 强, 后面用于更复杂的机制. C 里有内建函数 __sync_val_compare_and_swap.
+
+D spinlock | Spinlocks: wartende Threads prüfen das Lock aktiv in einer Schleife; einfache Spinlocks sind nicht fair.
+X spinlock | 用 Test-and-Set 或 CAS 造的锁都是自旋锁. 它们正确, 但不公平: 调度器和 lock/unlock 无关, A 在自己的时间片里 unlock 后马上又 lock, B 每次轮到时锁都在 A 手里, 可能一直拿不到.
+
+D faa | Fetch-and-Add: atomar einen Wert lesen und erhöhen, alten Wert zurückgeben; auf x86 mit der lock xadd Instruktion.
+X faa | 取号必须原子, 否则两个线程可能取到同一个号. 编译器内建函数是 __sync_fetch_and_add(ptr, value).
+
+D ticketlock | Ticket Lock: jeder Thread reserviert einen Platz und wartet, bis sein Platz aufgerufen wird; Release ruft das nächste Ticket auf.
+X ticketlock | 两个计数器: ticket 是下一个要发的号, turn 是当前叫到的号. acquire: myturn = fetch_and_add(&lock->ticket), 然后自旋到 turn == myturn; release: turn 加 1. 先来先服务, 每个线程最终都会轮到. 例: A、B、C 取 0、1、2; A 释放后再要锁取到 3, 只能排在 C 后面.
+S ticketlock | ticketz | 取号计数器 | ticket | 下一个空号.
+S ticketlock | turnz | 叫号计数器 | turn | 当前叫到的号.
+
+D spinperf | Spinlocks sind schnell, wenn viele CPUs vorhanden sind und Locks nur kurz gehalten werden; langsam auf Uniprozessorsystemen und bei lange gehaltenen Locks.
+X spinperf | 快的情况: 等锁的线程在另一个核上转几圈就拿到, 省掉上下文切换. 慢的情况: CPU 调度器不懂锁. 单核上 A 拿着锁被切走, B、C、D 依次运行, 都在等 A, 各自空转整个时间片.
+
+D yieldlock | Yield statt Spinning: while (lock->turn != myturn) yield(); vergeudete Zeit sinkt von O(threads * time_slice) auf O(threads * context_switch).
+X yieldlock | 拿不到锁就主动让出 CPU, 线程回到就绪态. 上下文切换比时间片短得多, 浪费大大减少. 但线程很多时仍然慢: 每个等待者都要被切进来、检查、再让出. 下一步是阻塞, 把线程放进等待队列 (下一讲).

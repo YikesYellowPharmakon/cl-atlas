@@ -383,3 +383,71 @@ S tagdev | confusion | 混淆矩阵 | Confusion matrix | 行是金标准, 列是
 S tagdev | pickle | 保存标注器 | Storing a tagger | 用 pickle 存取.
 D tageval | accuracy: #(pred=gold) / #(tokens); per tag: precision = TP/(TP+FP), recall = TP/(TP+FN), F1 = 2TP/(2TP+FP+FN).
 X tageval | 准确率看整体. 单个标签 (如 VERB) 的假正例是预测成 VERB 但其实不是, 假负例是应该是 VERB 却预测成别的; 真负例和这个问题无关. 精确率和召回率分子相同、分母不同, F1 是两者的调和平均.
+
+# ===== SP 08 · Information Retrieval =====
+D irwhy | Information retrieval: finding documents that satisfy an information need from within large collections; search engines are its best-known application.
+X irwhy | 语言模型会给出听起来合理却编造的答案 (hallucinate), 而搜索引擎返回真实存在、可以核对的文档. 这一讲的问题: 文档怎样打分 (tf-idf、余弦), 搜索引擎怎样实现, 结果好不好怎样评估, 文档怎样从网页和 PDF 取得.
+
+D boolret | Boolean retrieval returns all documents that contain the query terms; the result is not ranked.
+X boolret | 只回答包含或不包含. 查询条件太严时结果为空, 太松时成千上万条都一样好, 用户无从看起.
+
+D rankret | Ranked retrieval assigns each document a score that shows how well the document matches the search query.
+X rankret | 按分数从高到低排, 用户只看前几条, 结果多少不再是问题. 好的打分要满足: 查询词在文档里出现越多越好; 稀有的查询词比常见的词更重要; 文档长度不应占便宜.
+S rankret | rgoal1 | 词频越高越相关 | Term Frequency | 出现越多越好.
+S rankret | rgoal2 | 稀有词更重要 | Document Frequency | 稀有词区分力强.
+
+D jaccard | Jaccard coefficient measures overlap between two sets; the score is in the range [0, 1].
+X jaccard | 查询和文档都看成词的集合, 交集除以并集. 例: 查询 ides of march 和两篇文档都只共有 march, 分数一样. 缺点: 不考虑词出现几次, 也不考虑词有多稀有.
+
+D tdm | A term-document matrix has one row per term and one column per document; each cell holds the number of occurrences.
+X tdm | 每一列就是一篇文档的词袋向量 (bag of words): 只记次数, 词序丢掉了, John is quicker than Mary 和 Mary is quicker than John 是同一个向量.
+
+D tf | The term frequency tf(t, d) of term t in document d is the (normalized) number of occurrences of t in d.
+X tf | 直觉: 词在文档里出现越多, 文档和这个词越相关. 但相关性不随次数线性增长, 出现 10 次不是 1 次的 10 倍相关, 所以常取对数或按文档里最多的词归一化.
+
+D idf | The document frequency df(t) is the (normalized) number of documents in which t occurs; idf(t) = log(N / df(t)).
+X idf | 稀有的词信息量更大. 停用词 (the、a、is) 几乎出现在每篇文档里, df 接近 N, idf 接近 0. 取对数是为了压缩: 文档数差 1000 倍, 权重只差 3.
+
+D tfidf | The tf-idf weight of a term is the product of its tf weight and its idf weight.
+X tfidf | 一个词在这篇文档里常见、在整个文档集里稀有时, 权重最大. 最简单的文档打分: 把每个查询词在文档里的 tf-idf 加起来, 再按分数排序.
+
+D vsm | In the vector space model, documents and queries are vectors in a |V|-dimensional space with one axis per term.
+X vsm | 每个分量是 tf-idf 权重. 维度等于词表大小, 可达几百万, 向量非常稀疏. 用欧氏距离不好: 把一篇文档复制一遍, 方向不变, 距离却变大了; 所以按角度比较.
+
+D cosine | Cosine similarity: dot product of the vectors divided by the product of their Euclidean lengths; for length-normalized vectors it is simply the dot product.
+X cosine | 夹角越小, 余弦越大, 越相似. 先把向量除以自己的长度变成单位向量, 余弦就是对应分量乘积之和. 计算时可以只遍历两个字典共有的词.
+S cosine | dotp | 点积 | dot product | 对应分量乘积之和.
+S cosine | unitv | 单位向量 | unit vector | 除以长度.
+
+D searcheng | A search engine stores the documents, an inverted index and the document frequencies, retrieves documents that contain the query terms and ranks them by tf-idf weighted cosine similarity.
+X searcheng | 倒排索引把每个词映射到含它的所有文档, 查询时只看这些文档, 不用扫全部. 打分前先按 tf-idf 重新加权词频, 再算余弦. 课上先给出单元测试, 再一个个实现方法.
+S searcheng | invidx | 倒排索引 | inverted index | 词 → 文档.
+
+D ireval | Measures for a search engine include speed and coverage, but the key measure is retrieval effectiveness: the relevance of the results.
+X ireval | 用户效用难以直接测, 线上常用 A/B 测试: 用户随机分成两组, 一组用新功能, 比较点击率等交互数据. 离线评估则用带相关性判断的测试集.
+S ireval | abtest | A/B 测试 | A/B testing | 随机分组比较.
+S ireval | ctr | 点击率 | click-through rate | 被点击的比例.
+
+D testcoll | Each IR test collection is comprised of a document collection, a set of information needs (description + query) and relevance judgments.
+X testcoll | 相关性是针对信息需求判断的, 不是针对查询词. Cranfield (1957) 是第一个测试集, TREC 是大规模的评测. 文档有上百万篇, 不可能每对都人工判断, 所以用池化: 只标注各系统前 k 名合并的池子, 池外当作不相关.
+S testcoll | infneed | 信息需求 | information need | 描述加查询.
+S testcoll | pool | 池化 | Pooling | 只标注池子.
+
+D rankeval | Modern IR systems produce ranked results, so rank-based metrics are used: 11-point precision, MRR, MAP, P@k and R-precision.
+X rankeval | 精确率和召回率只看集合: [N, R, N, R] 和 [R, R, N, N] 一样好. 基于名次的指标让相关结果排得越靠前越好. MRR: 每个查询取第一个相关结果名次的倒数, 再对查询平均. AP: 在每个相关结果的名次处算精确率, 再平均; MAP 是 AP 在查询上的平均.
+S rankeval | p11 | 11 点插值精确率 | 11-point precision | 召回率 0 到 1 的 11 个点.
+S rankeval | mrr | 平均倒数排名 | Mean Reciprocal Rank | 第一个相关结果.
+S rankeval | mapm | 平均精确率均值 | Mean Average Precision | 所有相关结果.
+S rankeval | pk | 前 k 名精确率 | P@k | 只看前 k 个.
+
+D crawl | Crawling: collecting text from the web and from other formats; the text is not always clean and easily usable.
+X crawl | 网页是带标签的 HTML, PDF 是二进制格式. 都要先取出纯文本, 才能分词和建索引.
+
+D htmlfetch | HTML: download a web page with urllib.request.urlopen(url).read() and decode the bytes.
+X htmlfetch | 得到的是 HTML 源码, 标签、脚本和正文混在一起. 用正则清理很难做干净, 所以交给专门的 HTML 解析器.
+
+D bsoup | Beautiful Soup: Python library for pulling data out of HTML and XML files; can navigate, search, and modify the parse tree.
+X bsoup | BeautifulSoup(html_doc, 'html.parser') 建出解析树. soup.title 取第一个 title 元素, soup.find_all('a') 取所有链接, tag['href'] 取属性, soup.get_text() 取出全部文字.
+
+D binfmt | Binary formats such as PDF need a dedicated library to extract text, e.g. PyPDF2.
+X binfmt | PDF 要以 rb 方式打开, 再用 PyPDF2 / pypdf 逐页取文本. 课件里的 PdfFileReader 是旧接口, 新版本叫 PdfReader. 取出的文本常有断行和连字符问题.

@@ -319,7 +319,7 @@ T gradient descent |  |  | 梯度下降 | lin | Repeatedly subtract the learning
 T learning rate |  |  | 学习率 | lin | Step size α of each update. | 每次更新的步长 α. |  | 07:training | Lernrate
 T feature selection |  |  | 特征选择 | lin | Automatically searching for useful (combined) features. | 自动寻找有用的 (组合) 特征. | feature engineering | 07:vsdt
 T static word embedding |  |  | 静态词向量 | lin | One fixed vector per word type, learned from large corpora. | 每个词型一个固定向量. | contextualized word embedding | 07:embeddings | statische Worteinbettung
-T contextualized word embedding |  |  | 上下文词向量 | lin | A different vector for each token, depending on the whole sentence. | 每个词元一个依赖整句的向量. | static word embedding | 07:embeddings | kontextualisierte Worteinbettung
+T contextualized word embedding |  |  | 上下文词向量 | lin | A different vector for each token, depending on the whole sentence. | 每个词元一个依赖整句的向量. | static word embedding | 07:embeddings | kontextualisierte Worteinbettung; kontextuelle Embeddings
 T binary classification |  |  | 二分类 | lin | Deciding between two classes, e.g. tag or no tag. | 在两个类之间做决定. | multiclass classification | 07:multiclass | binäre Klassifikation
 T multiclass classification |  |  | 多分类 | lin | Choosing one class from a set of classes. | 从一组类别里选一个. | binary classification | 07:multiclass | Mehrklassenklassifikation
 T one-against-all |  |  | 一对其余 | lin | One binary classifier per label; pick the label with the highest score. | 每个标签一个二分类器, 取得分最高的. | one-vs-one | 07:multiclass | one-vs-rest
@@ -411,7 +411,7 @@ T bidirectional RNN |  |  | 双向 RNN | kgb | RNN reading the input both from l
 T CRF |  |  | 条件随机场 | kgb | Output layer that makes each tag depend on the previous tag via a learned transition matrix. | 用学到的转移矩阵让每个标签依赖前一个标签的输出层. |  | 08:seqtag | Conditional Random Fields
 T transition matrix |  |  | 转移矩阵 | kgb | Learned scores T(i,j) for tag j following tag i. | 标签 j 跟在标签 i 后面的学到的得分. |  | 08:seqtag
 T Viterbi |  |  | Viterbi 算法 | kgb | Dynamic programming algorithm that finds the best-scoring tag sequence. | 找得分最高的标签序列的动态规划算法. |  | 08:seqtag | Viterbi algorithm
-T knowledge graph |  |  | 知识图谱 | kgb | Knowledge in graph form: entities as nodes, typed edges as relations. | 图形式的知识: 实体是节点, 带类型的边是关系. |  | 08:kg | KG
+T knowledge graph |  |  | 知识图谱 | kgb | Knowledge in graph form: entities as nodes, typed edges as relations. | 图形式的知识: 实体是节点, 带类型的边是关系. |  | 08:kg | KG; Wissensgraph
 T RDF |  |  | RDF 三元组 | kgb | Resource Description Framework; de facto standard representing knowledge as (subject, predicate, object) triples. | 资源描述框架; 把知识表示成三元组的事实标准. |  | 08:kg | Resource Description Framework
 T knowledge extraction |  |  | 知识抽取 | kgb | Extracting entities and relations from unstructured text with NLP techniques. | 用 NLP 技术从非结构化文本抽取实体和关系. | graph construction | 08:construct
 T graph construction |  |  | 图构建 | kgb | Turning extracted knowledge into a consistent graph. | 把抽取出的知识整理成一致的图. | knowledge extraction | 08:construct
@@ -437,3 +437,76 @@ SKIP IE 08: 课程安排、文献清单和本讲提纲 | 课程安排与文献
 ZH 描述性名称 | NER 与知识图谱的关系; 三个基本问题; 向量相似度与知识图谱
 ZH 描述性名称 | 前向层; 后向层; 名词修饰语; 实体是谁; 怎样相连; 描述编码器; 文本共现表示; 软约束
 DE 描述性名称 (课件讲了内容, 写法不同: 原文笔误 constrains; Coherence 只出现在图里) | (soft) constraints; Coherence
+
+# ===== IE 09 · Relation Extraction (2026-11-28) =====
+B relx | 关系抽取 | Relation Extraction | 从文本里抽出实体之间的关系: 手写规则、自举、有监督、远程监督、开放信息抽取, 再到 BERT 和大语言模型.
+
+N rxtask | relx | 关系抽取与关系分类 | Relation Extraction / Relation Classification | 09:task | 关系抽取认出实体并判断关系, 输出三元组; 关系分类只在给定实体对上选关系. | 是使能技术: 服务问答、对话、推荐、摘要 ;; 只看实体类型不够 | (Tim Cook, CEO_of, Apple)
+N rxkb | relx | 知识库中的关系 | WordNet · Infoboxes · Knowledge Graphs | 09:kb | WordNet 的上下位和部分关系, 维基百科信息框, 以及由它们建成的知识库和知识图谱. | Freebase、DBpedia、YAGO ;; 关系可以组合推理, 用于问答
+N rxdomain | relx | 各领域的关系抽取 | Examples: Food · Biology · ACE · VQA | 09:domains | 食品、生物医学、新闻 (ACE) 和图像 (场景图) 都有自己的实体类型和关系定义. | 关系定义带论元角色和类型限制 ;; ACE 用分离式标注
+N rxrules | relx | 手写规则做关系抽取 | Hand-crafted Rules for Relation Extraction | 09:rules | 人工写出表达某种关系的词汇句法模式, 加上实体类型限制, 去匹配文本. | 精确率高, 召回率低 ;; 写规则费时, 换领域要重写 | Y such as X1, X2 → Is_a(Xi, Y)
+N rxboot | relx | 自举 | Rule Learning for Relation Extraction | 09:boot | 从少量高精度模式或种子元组出发, 交替找句子、归纳新模式、抽出新元组. | Snowball ;; 置信度用 noisy-or 组合 ;; 风险: 语义漂移 | X’s hub Y → (Ryanair, has-hub-in, Charleroi)
+N rxsup | relx | 有监督关系抽取 | Supervised Machine Learning for Relation Extraction | 09:sup | 把关系抽取当成分类: 句子加实体对经特征工程变成向量, 分类器输出关系的概率. | 常拆成两步: 有没有关系, 是哪种关系 ;; 特征: 实体类型、中间的词、依存路径 ;; 要大量标注数据
+N rxdist | relx | 远程监督 | Distant Supervision | 09:distant | 用知识库里的已知元组自动标注语料: 含这对实体的句子都当作正例, 再训练分类器. | 介于自举和有监督之间 ;; 噪声大, 只能抽知识库已有的关系类型 | Born-in(Edwin Hubble, Marshfield)
+N rxopen | relx | 无监督关系抽取 | Unsupervised Relation Extraction | 09:openie | 不预先定义关系集合, 两个实体之间以动词开头的词串就是关系 (ReVerb). | 关系要规范化并过滤 ;; 没有金标准, 只能抽样估计精确率 | (Steve Jobs, founded, Apple)
+N rxbert | relx | 基于 Transformer 的关系抽取 | Transformer-based Relation Extraction | 09:neural | 在句子里标出两个实体, 送进预训练 BERT, 用 [CLS] 或实体向量做关系分类. | 上下文嵌入、长距离依存、迁移学习 ;; 不再需要手工特征 | [E1] Tim Cook [/E1] became CEO of [E2] Apple [/E2]
+N rxllm | relx | 用 LLM 做信息抽取 | Information Extraction with LLMs | 09:neural | 只靠提示做关系抽取: 上下文学习给几个例子, 思维链让模型一步步推理. | 不要训练数据, 可零样本 ;; 挑战: 幻觉、评估难、输出不一致
+
+E iedef > rxtask | 关系是信息抽取的基本对象之一.
+E netypes > rxtask | 先认出实体, 实体类型限制候选关系.
+E rxtask > rxkb | 抽出的关系存进知识库.
+E kgraph > rxkb | 关系的集合就是知识图谱.
+E rxtask > rxdomain | 不同领域定义不同的关系.
+E rxtask > rxrules | 最早的方法.
+E rulemeth > rxrules | 第 4 讲的规则方法用于关系.
+E rxrules > rxboot | 从手写模式出发自动学新模式.
+E rulelearn ~ rxboot | 规则学习的思路相同.
+E rxtask > rxsup | 当成分类问题.
+E featsel ~ rxsup | 有监督方法要设计和挑选特征.
+E rxboot > rxdist | 远程监督结合自举和有监督.
+E rxsup > rxdist | 同样训练分类器.
+E rxkb > rxdist | 知识库提供监督信号.
+E openie > rxopen | 开放信息抽取的具体算法.
+E rxsup > rxbert | 不再需要手工特征.
+E ctxemb > rxbert | 上下文嵌入是好处之一.
+E rxbert > rxllm | 从微调到提示.
+E rxllm ~ rxopen | 都能抽出未预先定义的关系, 都难以评估.
+
+T relation classification |  |  | 关系分类 | relx | Choosing the relation for a given pair of entities from a fixed set of relations. | 为给定实体对从固定集合里选关系. | relation extraction | 09:task | Relation Classification
+T hyponymy |  |  | 下位关系 | relx | The is-a relation between a more specific and a more general concept. | 具体概念和一般概念之间的 is-a 关系. | meronymy | 09:kb | Hyponymie
+T meronymy |  |  | 部分关系 | relx | The part-of relation: component, member or substance. | 部分与整体的关系: 部件、成员、材料. | hyponymy | 09:kb | Meronymie
+T synset |  |  | 同义词集 | relx | A set of synonyms representing one concept in WordNet. | WordNet 里表示一个概念的同义词集合. |  | 09:kb | Synset
+T infobox |  |  | 信息框 | relx | Semi-structured table of facts in a Wikipedia article. | 维基百科条目里的半结构化事实表. |  | 09:kb | Infobox
+T coreference resolution |  |  | 指代消解 | relx | Determining which expressions refer to the same entity. | 判断哪些表达式指同一个实体. |  | 09:kb | Koreferenzauflösung
+T standoff annotation |  |  | 分离式标注 | relx | Annotations refer to token ids and are stored separately from the text. | 标注引用词的 id, 和原文分开存放. |  | 09:domains | standoff
+T scene graph |  |  | 场景图 | relx | Graph of objects (nodes) and their relations and attributes (edges) in an image. | 图像里物体为节点、关系为边的图. |  | 09:domains | Szenengraph
+T domain |  |  | 论域 | relx | The set of all named entities, partitioned into types. | 所有命名实体的集合, 按类型划分. |  | 09:rules | Domäne
+T lexico-syntactic pattern |  |  | 词汇句法模式 | relx | Hand-written pattern of words and syntax that expresses a relation, e.g. Hearst patterns. | 表达某种关系的词和句法模式. |  | 09:rules | lexiko-syntaktische Muster; Hearst pattern
+T semantic drift |  |  | 语义漂移 | relx | Erroneous patterns lead to erroneous tuples, which lead to more problematic patterns. | 错误模式带来错误元组, 再生出更多错误模式. |  | 09:boot | semantische Drift
+T distant supervision |  |  | 远程监督 | relx | Training data is labelled automatically with relation tuples from a large knowledge base. | 用知识库里的元组自动标注训练数据. | bootstrapping | 09:distant | Distant Supervision
+T transfer learning |  |  | 迁移学习 | relx | Pre-training on large corpora, then fine-tuning with little labelled data. | 先在大语料上预训练, 再用少量标注数据微调. |  | 09:neural | Transfer Learning
+T prompting |  |  | 提示 | relx | Solving a task by instructing an LLM in natural language instead of training. | 用自然语言指示 LLM 完成任务, 不训练. |  | 09:neural | Prompting
+T in-context learning |  |  | 上下文学习 | relx | Giving a few examples in the prompt that the model follows for new input. | 在提示里给几个例子让模型照做. |  | 09:neural | In-Context Learning; few-shot
+T chain-of-thought |  |  | 思维链 | relx | Prompting the model to reason step by step before answering. | 让模型先一步步推理再回答. |  | 09:neural | Chain-of-Thought
+
+M relation classification | rxtask
+M hyponymy | rxkb
+M meronymy | rxkb
+M synset | rxkb
+M infobox | rxkb
+M coreference resolution | rxkb
+M standoff annotation | rxdomain
+M scene graph | rxdomain
+M domain | rxrules
+M lexico-syntactic pattern | rxrules
+M semantic drift | rxboot
+M distant supervision | rxdist
+M transfer learning | rxbert
+M prompting | rxllm
+M in-context learning | rxllm
+M chain-of-thought | rxllm
+
+SKIP IE 09: 文献与大纲, 不是知识点 | 文献与大纲
+ZH 描述性名称 | 关系抽取与关系分类; 知识库中的关系; 各领域的关系抽取; 手写规则做关系抽取; 有监督关系抽取; 无监督关系抽取; 基于 Transformer 的关系抽取; 用 LLM 做信息抽取
+ZH 描述性名称 | 两步分类; 实体类型限制
+DE 学科标准叫法 | Hearst patterns; hyponymy; meronymy; scene graph

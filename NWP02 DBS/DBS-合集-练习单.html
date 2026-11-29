@@ -1150,7 +1150,8 @@
   <a href="#b4">练习单 4 · 键与关系代数</a>
   <a href="#b5">练习单 5 · SQL (一)</a>
   <a href="#b6">练习单 6 · SQL (二)</a>
-</nav>
+  <a href="#b7">练习单 7 · 高级 SQL</a>
+    </nav>
 <main class="wrap">
 
 <!-- ======================= B1 ======================= -->
@@ -2054,6 +2055,231 @@ SELECT </span>h.matrNr, v.gelesenVon <span class="tk-k">AS </span>persNr, <span 
   <p>g.gesamt 写进 GROUP BY: 它在每门课内是常数, 但不写进去, SELECT 里就不能直接用它 (它既不是分组列, <span class="nb">也不在聚合函数里).</span></p>
   <p><b>易错 1:</b> 写成 <code class="lc">COUNT(*) * 100 / g.gesamt</code>. PostgreSQL 里两个整数相除是整数除法, 实测 Softwaretechnik 得到 33 和 16, 不是 33.33 和 16.67. 写 <code>100.0</code> 让计算变成小数. DuckDB 的 <code>/</code> 永远是小数除法 (得 16.666…), 这个错误在 DuckDB 里看不出来, 换到 PostgreSQL <span class="nb">才暴露.</span></p>
   <p><b>易错 2:</b> 用 <code class="lc">JOIN Voraussetzungen ON h.vorlNr = vorlesung</code> 代替 IN. Softwaretechnik 有两门先修课, 实测连接后变成 12 行而不是 6 行. 如果总人数从同一个连接结果里数, 分子分母一起翻倍, 百分比碰巧不变; 但只要总人数换个方式数 (比如直接从 hoeren), 结果就错了. IN 或 EXISTS 只判断「有没有」, <span class="nb">不复制行.</span></p>
+</details>
+</article>
+</section>
+
+<section class="part" id="b7">
+<h2>练习单 7: 高级 SQL<br><span class="de-title">Übungsblatt 7: Fortgeschrittenes SQL</span><small><span class="rl">对应 <a href="DBS-06-高级SQL.html#string">DBS 06 · 字符串处理</a>、<a href="DBS-06-高级SQL.html#pivot">透视</a>、<a href="DBS-06-高级SQL.html#cte">CTE 与视图</a>、<a href="DBS-06-高级SQL.html#rekursion">递归查询</a>、<a href="DBS-06-高级SQL.html#window">窗口函数</a>;</span><span class="rl">源文件 DBS_07.pdf;</span><span class="rl">讨论时间 7.12. bis 11.12.2026.</span></small></h2>
+
+<div class="zh">
+  <p>题目只给了模式, 没有数据, 也没有官方答案. 下面每条 SQL 都在 PostgreSQL 18.6 (PGlite) 和 DuckDB 2.0 上用自造的小数据跑过: 6 个客户 (地址有的以五位邮编结尾, 有的是「Postfach 1234」和六位数结尾)、4 个供应商、11 个订单 (2021–2024 年, 客户 1 有 6 单); 航班表在 Folie 16 的基础上加了几条, 使「时间最短」和「次数最少」的路线不同, 并带一个环 HNL→LHR (单位: 分钟); 销售表两个地区、<span class="nb">10 天中有间隔的日期.</span></p>
+</div>
+
+<article id="b7-1">
+<h3>题 7-1 a)–c): LIKE、正则、string_agg<br><span class="de-title"><span class="seg">Aufgabe 7-1 ·</span> <span class="seg">Fortgeschrittenes SQL I ·</span> <span class="seg">a)–c)</span></span></h3>
+<div class="card de">
+  <span class="folie">Übungsblatt 7 · Aufgabe 7-1</span>
+  <p><b>Fortgeschrittenes SQL I: Zeichenketten, Aggregation, Pivotierung, CTEs</b></p>
+  <p>Gegeben sei der folgende Auszug aus einem Datenbankschema für einen <span class="nb">Online-Shop:</span></p>
+  <ul>
+    <li>Kunden (<u>K_ID</u>, name, adresse, ort, plz, <span class="nb">E-mail)</span></li>
+    <li>Lieferanten (<u>L_ID</u>, firmenname, <span class="nb">stadt)</span></li>
+    <li>Produkte (<u>P_ID</u>, produktname, kategorie, preisProEinheit, L_ID → <span class="nb">Lieferanten)</span></li>
+    <li>Bestellungen (<u>B_ID</u>, bestelldatum, gesamtbetrag, K_ID → Kunden, L_ID → <span class="nb">Lieferanten)</span></li>
+    <li>Bestellpositionen (<u>B_ID → Bestellungen, P_ID → Produkte</u>, menge, <span class="nb">einzelpreis)</span></li>
+  </ul>
+  <p>Formulieren Sie die folgenden Anfragen in SQL. Verwenden Sie, wann immer sinnvoll, die im Skript vorgestellten Konstrukte (LIKE, reguläre Ausdrücke, string_agg, Pivotierung mit FILTER/CASE sowie Common Table <span class="nb">Expressions).</span></p>
+  <ol type="a">
+    <li>Finden Sie die Lieferantennummer und den Firmennamen aller Lieferanten, deren Firmenname mit dem Buchstaben ’A’ beginnt und mindestens 8 Zeichen <span class="nb">lang ist.</span></li>
+    <li>Finden Sie die Kundennummer und den Namen aller Kunden, deren adresse am Ende eine fünfstellige Postleitzahl enthält (z.B. ’... 80333’). Verwenden Sie hierzu eine reguläre <span class="nb">Expression.</span></li>
+    <li>Geben Sie für jede Stadt (ort) eine Verteilerliste aller dort wohnenden Kunden-E-Mail-Adressen aus. Die E-Mails einer Stadt sollen mit ’, ’ voneinander getrennt werden. Nennen Sie die resultierende Spalte distribution_list. Sortieren Sie das Ergebnis aufsteigend <span class="nb">nach ort.</span></li>
+  </ol>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 给定一个网店数据库的部分模式: 客户、供应商、产品、订单、订单明细 (下划线是主键, 箭头是外键). 用 SQL 写出下面的查询, 尽量用课上讲的构造 (LIKE、正则、string_agg、FILTER / CASE 透视、CTE). a) 找出公司名以字母 A 开头、且至少 8 个字符长的供应商的编号和公司名. b) 找出地址末尾是五位邮编的客户 (如「… 80333」), 要用正则表达式. c) 为每个城市 (ort) 输出所有住在那里的客户邮箱组成的邮件列表, 用「, 」分隔, 结果列叫 distribution_list, <span class="nb">按 ort 升序排.</span></p>
+  <p><b>思路:</b> a) LIKE 'A%' 管开头, 长度用 LENGTH (或者用 LIKE 的下划线凑够 8 个字符). b) 正则的 <code>$</code> 表示字符串末尾, <code>\d{5}</code> 是恰好五位数字; 要排除六位数, 前面得加一个「不是数字」的条件. c) string_agg 是聚合函数, 按 ort 分组即可. 列名 E-mail 含连字符, <span class="nb">要加双引号.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>a)</b></p>
+<pre data-lang="sql"><span class="tk-k">SELECT </span>L_ID, firmenname
+<span class="tk-k">FROM </span>Lieferanten
+<span class="tk-k">WHERE </span>firmenname <span class="tk-k">LIKE </span><span class="tk-s">'A%' </span><span class="tk-k">AND LENGTH</span>(firmenname) &gt;= <span class="tk-n">8</span>;</pre>
+  <p>只用 LIKE 也行: <code class="lc">firmenname LIKE 'A_______%'</code> (A 后面 7 个下划线, 再加 %), 意思是「A 加至少 7 个字符」. 测试数据输出 Alpenmilch GmbH 和 Apfelhof (正好 8 个字符, 也满足); ABC AG 只有 6 个字符, <span class="nb">被排除.</span></p>
+  <p><b>b)</b> <span class="nb">DuckDB:</span></p>
+<pre data-lang="sql"><span class="tk-k">SELECT </span>K_ID, name
+<span class="tk-k">FROM </span>Kunden
+<span class="tk-k">WHERE </span>regexp_matches(adresse, <span class="tk-s">'(^|\D)\d{5}$'</span>);</pre>
+  <p>PostgreSQL 用正则匹配运算符 <code>~</code>: <code class="lc">WHERE adresse ~ '(^|\D)\d{5}$'</code> (DuckDB 也支持 <code>~</code>). 在 PostgreSQL 里写 <code>regexp_matches(...)</code> 会报 <code class="lc">set-returning functions are not allowed in WHERE</code>, 因为它在 PostgreSQL 里返回的是匹配到的子串, 不是布尔值 <span class="nb">(已实际运行).</span></p>
+  <p>模式解释: <code>\d{5}$</code> 是末尾五位数字; <code>(^|\D)</code> 要求这五位数字前面是字符串开头或一个非数字, 否则「Kaiserweg 9, 123456」也会匹配 (它的最后五位 23456 也是五个数字). 测试数据输出客户 1、2、4 (地址分别以 «, 80539»、« 80331»、«, 10178» 结尾); 「Hauptstr. 12」「Postfach 1234」(只有四位) 和六位数结尾的都被排除. 只写 <code>'\d{5}$'</code> 时, <span class="nb">六位数那条也会被选中.</span></p>
+  <p><b>c)</b></p>
+<pre data-lang="sql"><span class="tk-k">SELECT </span>ort, string_agg(<span class="tk-s">"E-mail"</span>, <span class="tk-s">', '</span>) <span class="tk-k">AS </span>distribution_list
+<span class="tk-k">FROM </span>Kunden
+<span class="tk-k">GROUP BY </span>ort
+<span class="tk-k">ORDER BY </span>ort;</pre>
+<pre data-lang="output">ort      | distribution_list
+Berlin   | cem@x.de, dora@x.de
+Hamburg  | emil@x.de, fiona@x.de
+München  | anna@x.de, ben@x.de</pre>
+  <p>两个数据库输出相同. 列表内部的顺序不保证, 想要固定顺序写 <code class="lc">string_agg("E-mail", ', ' ORDER BY "E-mail")</code>.</p>
+</details>
+</article>
+
+<article id="b7-2">
+<h3>题 7-1 d)–f): FILTER 透视、CTE、视图<br><span class="de-title"><span class="seg">Aufgabe 7-1 ·</span> <span class="seg">d)–f)</span></span></h3>
+<div class="card de">
+  <span class="folie">Übungsblatt 7 · Aufgabe 7-1</span>
+  <ol type="a" start="4">
+    <li>Berechnen Sie die Anzahl der Bestellungen der Jahre 2022, 2023 und 2024. Das Ergebnis soll genau eine Zeile mit den Spalten bestellungen_2022, bestellungen_2023 und bestellungen_2024 enthalten. Verwenden Sie eine Pivotierung mit der <span class="nb">FILTER-Klausel.</span></li>
+    <li>Definieren Sie mithilfe einer Common Table Expression (CTE) CustomerOrderStats(K_ID, name, anzahl_bestellungen, durchschnitt), die für jeden Kunden die Anzahl seiner Bestellungen und den durchschnittlichen Bestellbetrag (gesamtbetrag) berechnet. Geben Sie anschließend alle Kunden mit mindestens 5 Bestellungen aus (K_ID, name, anzahl_bestellungen, durchschnitt), absteigend nach durchschnitt <span class="nb">sortiert.</span></li>
+    <li>Definieren Sie eine Sicht CustomerOrderSummary, die für jede Bestellung die Bestellnummer, das Bestelldatum, den Gesamtbetrag sowie den Kundennamen, den Kundenort und den Lieferantennamen <span class="nb">enthält.</span></li>
+  </ol>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> d) 统计 2022、2023、2024 年各有多少订单, 结果恰好一行, 三列 bestellungen_2022 等, 用 FILTER 透视. e) 用 CTE 定义 CustomerOrderStats(K_ID, name, anzahl_bestellungen, durchschnitt), 为每个客户算订单数和平均订单金额; 然后输出订单数至少 5 的客户, 按平均金额降序. f) 定义视图 CustomerOrderSummary, 每个订单一行: 订单号、订单日期、总额、客户名、客户所在城市、<span class="nb">供应商名.</span></p>
+  <p><b>思路:</b> d) 不分组 (整张表一组), 三个 <code class="lc">COUNT(*) FILTER (WHERE 年份 = …)</code>; 年份用 <code class="lc">EXTRACT(YEAR FROM bestelldatum)</code> 取出. e) CTE 里做「连接 + 分组 + 聚合」, 外层只做过滤和排序; 列名列表写在 CTE 名字后面. f) 三表连接, 用 AS 给重名的 name <span class="nb">类列起别名.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>d)</b></p>
+<pre data-lang="sql"><span class="tk-k">SELECT COUNT</span>(*) FILTER (<span class="tk-k">WHERE EXTRACT</span>(<span class="tk-k">YEAR FROM </span>bestelldatum) = <span class="tk-n">2022</span>) <span class="tk-k">AS </span>bestellungen_2022,
+       <span class="tk-k">COUNT</span>(*) FILTER (<span class="tk-k">WHERE EXTRACT</span>(<span class="tk-k">YEAR FROM </span>bestelldatum) = <span class="tk-n">2023</span>) <span class="tk-k">AS </span>bestellungen_2023,
+       <span class="tk-k">COUNT</span>(*) FILTER (<span class="tk-k">WHERE EXTRACT</span>(<span class="tk-k">YEAR FROM </span>bestelldatum) = <span class="tk-n">2024</span>) <span class="tk-k">AS </span>bestellungen_2024
+<span class="tk-k">FROM </span>Bestellungen;</pre>
+  <p>测试数据输出一行 <code>3 | 3 | 4</code> (2021 年那一单不在任何一列里). 没有 GROUP BY 时整张表是一组, 所以恰好一行. 不用 FILTER 的等价写法: <code class="lc">COUNT(CASE WHEN EXTRACT(YEAR FROM bestelldatum) = 2022 THEN 1 END)</code>.</p>
+  <p><b>e)</b></p>
+<pre data-lang="sql"><span class="tk-k">WITH </span>CustomerOrderStats(K_ID, name, anzahl_bestellungen, durchschnitt) <span class="tk-k">AS </span>(
+  <span class="tk-k">SELECT </span>K.K_ID, K.name, <span class="tk-k">COUNT</span>(*), <span class="tk-k">AVG</span>(B.gesamtbetrag)
+  <span class="tk-k">FROM </span>Kunden K <span class="tk-k">JOIN </span>Bestellungen B <span class="tk-k">ON </span>K.K_ID = B.K_ID
+  <span class="tk-k">GROUP BY </span>K.K_ID, K.name
+)
+<span class="tk-k">SELECT </span>K_ID, name, anzahl_bestellungen, durchschnitt
+<span class="tk-k">FROM </span>CustomerOrderStats
+<span class="tk-k">WHERE </span>anzahl_bestellungen &gt;= <span class="tk-n">5
+</span><span class="tk-k">ORDER BY </span>durchschnitt <span class="tk-k">DESC</span>;</pre>
+  <p>测试数据只有客户 1 (Anna Huber) 有 6 单, 输出 <code class="lc">1 | Anna Huber | 6 | 148.33…</code> (890 / 6). 也可以不用外层 WHERE, 在 CTE 里写 <code class="lc">HAVING COUNT(*) &gt;= 5</code>, 但题目要求 CTE 包含所有客户的统计, 过滤放在外面更符合题意. 没有订单的客户不会出现在 CTE 里 (内连接); 要包括他们就用 LEFT JOIN 并改成 <span class="nb"><code>COUNT(B.B_ID)</code>.</span></p>
+  <p><b>f)</b></p>
+<pre data-lang="sql"><span class="tk-k">CREATE VIEW </span>CustomerOrderSummary <span class="tk-k">AS
+SELECT </span>B.B_ID, B.bestelldatum, B.gesamtbetrag,
+       K.name <span class="tk-k">AS </span>kundenname, K.ort <span class="tk-k">AS </span>kundenort,
+       L.firmenname <span class="tk-k">AS </span>lieferantenname
+<span class="tk-k">FROM </span>Bestellungen B
+  <span class="tk-k">JOIN </span>Kunden K <span class="tk-k">ON </span>B.K_ID = K.K_ID
+  <span class="tk-k">JOIN </span>Lieferanten L <span class="tk-k">ON </span>B.L_ID = L.L_ID;</pre>
+  <p>验证: <code class="lc">SELECT * FROM CustomerOrderSummary WHERE B_ID &lt;= 3</code> 输出三行, 如 <code class="lc">1 | 2022-03-01 | 100 | Anna Huber | München | Alpenmilch GmbH</code>. 视图建好后就能像表一样查询, 还能在上面再筛选、<span class="nb">聚合.</span></p>
+</details>
+</article>
+
+<article id="b7-3">
+<h3>题 7-2 a)–b): 递归 CTE 求最短飞行时间和最少航班数<br><span class="de-title"><span class="seg">Aufgabe 7-2 ·</span> <span class="seg">Fortgeschrittenes SQL II ·</span> <span class="seg">a)–b)</span></span></h3>
+<div class="card de">
+  <span class="folie">Übungsblatt 7 · Aufgabe 7-2</span>
+  <p><b>Fortgeschrittenes SQL II: Rekursive Anfragen und Window-Funktionen</b></p>
+  <p>Gegeben seien die Relationen Fluege und <span class="nb">sales:</span></p>
+  <ul><li>Fluege (abflug, ankunft, <span class="nb">flugzeit)</span></li><li>sales (datum, region, <span class="nb">amount)</span></li></ul>
+  <p>Formulieren Sie die folgenden Anfragen in SQL. Verwenden Sie rekursive Common Table Expressions sowie <span class="nb">Window-Funktionen.</span></p>
+  <ol type="a">
+    <li>Bestimmen Sie zu jedem von ’FRA’ aus erreichbaren Ankunftsflughafen die minimale Gesamtflugzeit (z.B. in Minuten), d.h. die kürzeste Verbindung hinsichtlich Flugzeit (nicht Anzahl der Umstiege). Verwenden Sie dazu eine rekursive CTE ShortestTrip(abflug, ankunft, gesamtflugzeit) und geben Sie in der Ergebnismenge pro Ankunftsflughafen genau eine <span class="nb">Zeile aus.</span></li>
+    <li>Definieren Sie nun eine rekursive CTE Reachable(ankunft, fluege), die für alle von ’FRA’ aus erreichbaren Ankunftsflughäfen die minimale Anzahl benötigter Teilflüge bestimmt. Geben Sie anschließend für jeden erreichbaren Flughafen eine Zeile mit ankunft und <span class="nb">min_fluege aus.</span></li>
+  </ol>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 给定关系 Fluege (出发, 到达, 飞行时间) 和 sales (日期, 地区, 金额), 用递归 CTE 和窗口函数写查询. a) 对每个从 FRA 出发能到达的机场, 求最短总飞行时间 (例如以分钟计), 即按飞行时间最短而不是中转次数最少; 用递归 CTE ShortestTrip(abflug, ankunft, gesamtflugzeit), 每个到达机场恰好输出一行. b) 定义递归 CTE Reachable(ankunft, fluege), 求从 FRA 到每个可达机场最少需要几段航班, 每个机场输出一行 (ankunft, <span class="nb">min_fluege).</span></p>
+  <p><b>思路:</b> 和 <a href="DBS-06-高级SQL.html#rekursion">DBS 06 Folie 21</a> 的 TRIP 一样, 递归时累加飞行时间 (或航班数), 最后在外层 <code class="lc">GROUP BY ankunft</code> 取 MIN. 难点是<b>终止</b>: 数据里只要有环, 带累加列的递归就停不下来. 办法是多带一列路线字符串, 新机场已经在路线里时不再扩展 (相当于 Folie 28 的 <code>!= ALL(path)</code>, 写成两个数据库都支持的字符串形式); 这样只枚举简单路径, <span class="nb">最短路径一定在其中.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>a)</b></p>
+<pre data-lang="sql"><span class="tk-k">WITH RECURSIVE </span>ShortestTrip(abflug, ankunft, gesamtflugzeit, route) <span class="tk-k">AS </span>(
+  <span class="tk-k">SELECT </span>abflug, ankunft, flugzeit, abflug || <span class="tk-s">'-' </span>|| ankunft
+  <span class="tk-k">FROM </span>Fluege
+  <span class="tk-k">WHERE </span>abflug = <span class="tk-s">'FRA'
+  </span><span class="tk-k">UNION ALL
+  SELECT </span>s.abflug, f.ankunft, s.gesamtflugzeit + f.flugzeit, s.route || <span class="tk-s">'-' </span>|| f.ankunft
+  <span class="tk-k">FROM </span>ShortestTrip s <span class="tk-k">JOIN </span>Fluege f <span class="tk-k">ON </span>s.ankunft = f.abflug
+  <span class="tk-k">WHERE </span>strpos(s.route, f.ankunft) = <span class="tk-n">0      </span><span class="tk-c">-- kein Flughafen zweimal auf derselben Route
+</span>)
+<span class="tk-k">SELECT </span>ankunft, <span class="tk-k">MIN</span>(gesamtflugzeit) <span class="tk-k">AS </span>gesamtflugzeit
+<span class="tk-k">FROM </span>ShortestTrip
+<span class="tk-k">GROUP BY </span>ankunft
+<span class="tk-k">ORDER BY </span>ankunft;</pre>
+  <p>测试数据 (分钟): FRA→LHR 120, FRA→JFK 500, FRA→AMS 75, LHR→SFO 660, SFO→HNL 330, AMS→HNL 1100, LHR→JFK 480, AMS→LHR 70, HNL→LHR 900 (环), JFK→SFO 390. <span class="nb">两个数据库输出相同:</span></p>
+<pre data-lang="output">ankunft | gesamtflugzeit
+AMS     | 75
+HNL     | 1110
+JFK     | 500
+LHR     | 120
+SFO     | 780</pre>
+  <p>HNL 最快的是 FRA-LHR-SFO-HNL (120 + 660 + 330 = 1110, 三段), 比 FRA-AMS-HNL (75 + 1100 = 1175, 两段) 快. LHR 直飞 120 比经 AMS (145) 快. CTE 里多了一列 route, 题目要求的三列都在; 若一定要严格三列, 可以在外面再包一层<span class="nb">只选三列.</span></p>
+  <p>为什么必须防环: 有 HNL→LHR 时, 去掉 WHERE 条件, LHR→SFO→HNL→LHR 会一直绕, 每圈 gesamtflugzeit 都不同, 递归永不结束. <code class="lc">strpos(route, ankunft) = 0</code> 表示新机场还没出现在路线字符串里 (三字母机场代码不会互相包含, 所以字符串检查足够). 也可以用 PostgreSQL 的 CYCLE 子句 (Folie 25), <span class="nb">但 DuckDB 不支持.</span></p>
+  <p><b>b)</b></p>
+<pre data-lang="sql"><span class="tk-k">WITH RECURSIVE </span>Reachable(ankunft, fluege, route) <span class="tk-k">AS </span>(
+  <span class="tk-k">SELECT </span>ankunft, <span class="tk-n">1</span>, abflug || <span class="tk-s">'-' </span>|| ankunft
+  <span class="tk-k">FROM </span>Fluege
+  <span class="tk-k">WHERE </span>abflug = <span class="tk-s">'FRA'
+  </span><span class="tk-k">UNION ALL
+  SELECT </span>f.ankunft, r.fluege + <span class="tk-n">1</span>, r.route || <span class="tk-s">'-' </span>|| f.ankunft
+  <span class="tk-k">FROM </span>Reachable r <span class="tk-k">JOIN </span>Fluege f <span class="tk-k">ON </span>r.ankunft = f.abflug
+  <span class="tk-k">WHERE </span>strpos(r.route, f.ankunft) = <span class="tk-n">0
+</span>)
+<span class="tk-k">SELECT </span>ankunft, <span class="tk-k">MIN</span>(fluege) <span class="tk-k">AS </span>min_fluege
+<span class="tk-k">FROM </span>Reachable
+<span class="tk-k">GROUP BY </span>ankunft
+<span class="tk-k">ORDER BY </span>ankunft;</pre>
+<pre data-lang="output">ankunft | min_fluege
+AMS     | 1
+HNL     | 2
+JFK     | 1
+LHR     | 1
+SFO     | 2</pre>
+  <p>和 a) 对比: HNL 最少两段 (经 AMS), 但最快的路线要三段, 两个「最短」不一样, 这正是题目强调「nicht Anzahl der Umstiege」的原因. 另一种不用路线列的终止方法: 限制 <code class="lc">r.fluege &lt; 机场总数</code>, 因为最少航班数不会超过机场数 <span class="nb">− 1.</span></p>
+</details>
+</article>
+
+<article id="b7-4">
+<h3>题 7-2 c)–e): 滑动七天合计、每日排名、和前一天比较<br><span class="de-title"><span class="seg">Aufgabe 7-2 ·</span> <span class="seg">c)–e)</span></span></h3>
+<div class="card de">
+  <span class="folie">Übungsblatt 7 · Aufgabe 7-2</span>
+  <ol type="a" start="3">
+    <li>Für jede Region und jedes Datum soll der Umsatz der letzten sieben Tage inklusive des aktuellen Tages berechnet werden. Geben Sie datum, region, amount und eine Spalte rolling_7d_sales aus, die die Summe der Umsätze der letzten sieben Tage dieser Region enthält. Verwenden Sie eine <span class="nb">Window-Funktion.</span></li>
+    <li>Bestimmen Sie für jedes Datum den Rang der Regionen nach ihrem Tagesumsatz. Geben Sie datum, region, amount und eine Spalte region_rank aus, in der der Rang 1 die Region mit dem höchsten Umsatz an diesem Tag <span class="nb">bezeichnet.</span></li>
+    <li>Vergleichen Sie für jede Region den Umsatz eines Tages mit dem Umsatz des vorherigen Tages derselben Region. Geben Sie zusätzlich eine Spalte diff aus, die die Differenz zum Vortag enthält, und eine Spalte trend, die den Wert ’up’, ’down’, ’same’ oder ’no previous’ (für den ersten Tag jeder Region) annimmt. Verwenden Sie die Window-Funktion LAG und eine <span class="nb">CASE-Expression.</span></li>
+  </ol>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> c) 对每个地区的每个日期, 算包括当天在内最近七天的销售额; 输出 datum、region、amount 和 rolling_7d_sales, 用窗口函数. d) 对每个日期, 按当天销售额给地区排名, 输出 region_rank, 销售额最高的地区排第 1. e) 对每个地区, 比较一天的销售额和该地区前一天的销售额; 多输出一列 diff (和前一天的差) 和一列 trend, 取值 'up'、'down'、'same', 每个地区的第一天为 'no previous'. <span class="nb">用 LAG 和 CASE.</span></p>
+  <p><b>思路:</b> c) 按地区分区、按日期排序, 框是「当天及之前 6 天」. 日期可能有间隔, 所以要按<b>值</b>定框 (RANGE + 时间间隔), 不能按行数 (ROWS 6 PRECEDING 在有缺日时会多算). d) 按日期分区, 按金额降序排名. e) LAG 取前一行; 不能在 CASE 里直接用同一层的别名 (PostgreSQL 不允许, 见 DBS 06 Folie 56), <span class="nb">所以先在子查询里算好.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>c)</b></p>
+<pre data-lang="sql"><span class="tk-k">SELECT </span>datum, region, amount,
+       <span class="tk-k">SUM</span>(amount) OVER (PARTITION <span class="tk-k">BY </span>region <span class="tk-k">ORDER BY </span>datum
+                         RANGE <span class="tk-k">BETWEEN </span><span class="tk-b">INTERVAL </span><span class="tk-s">'6 days' </span>PRECEDING <span class="tk-k">AND CURRENT ROW</span>) <span class="tk-k">AS </span>rolling_7d_sales
+<span class="tk-k">FROM </span>sales
+<span class="tk-k">ORDER BY </span>region, datum;</pre>
+  <p>测试数据的 Nord 部分 (两个数据库<span class="nb">输出相同):</span></p>
+<pre data-lang="output">datum      | region | amount | rolling_7d_sales
+2024-12-01 | Nord   | 100    | 100
+2024-12-02 | Nord   | 120    | 220
+2024-12-03 | Nord   | 120    | 340
+2024-12-05 | Nord   | 80     | 420
+2024-12-08 | Nord   | 60     | 380
+2024-12-09 | Nord   | 50     | 310</pre>
+  <p>12-08 的框是 12-02 到 12-08: 120 + 120 + 80 + 60 = 380, 12-01 已经超出七天. 若写成 <code class="lc">ROWS BETWEEN 6 PRECEDING AND CURRENT ROW</code>, 12-08 会算上前 6 <b>行</b> (包括 12-01), 得到 480, 错. 「最近七天」是 6 天前到今天, 所以是 <span class="nb"><code>'6 days'</code> 不是 7.</span></p>
+  <p><b>d)</b></p>
+<pre data-lang="sql"><span class="tk-k">SELECT </span>datum, region, amount,
+       RANK() OVER (PARTITION <span class="tk-k">BY </span>datum <span class="tk-k">ORDER BY </span>amount <span class="tk-k">DESC</span>) <span class="tk-k">AS </span>region_rank
+<span class="tk-k">FROM </span>sales
+<span class="tk-k">ORDER BY </span>datum, region_rank;</pre>
+  <p>每个日期是一个分区, 分区内按金额<b>降序</b>, 最高的得 1. 例如 12-01: Sued 150 排 1, Nord 100 排 2. 并列时 RANK 给相同名次; 题目的「Tagesumsatz」若一个地区一天有多条销售, 应先按 (datum, region) <span class="nb">求和再排名.</span></p>
+  <p><b>e)</b></p>
+<pre data-lang="sql"><span class="tk-k">SELECT </span>datum, region, amount, diff,
+       <span class="tk-k">CASE WHEN </span>prev <span class="tk-k">IS NULL THEN </span><span class="tk-s">'no previous'
+            </span><span class="tk-k">WHEN </span>amount &gt; prev <span class="tk-k">THEN </span><span class="tk-s">'up'
+            </span><span class="tk-k">WHEN </span>amount &lt; prev <span class="tk-k">THEN </span><span class="tk-s">'down'
+            </span><span class="tk-k">ELSE </span><span class="tk-s">'same' </span><span class="tk-k">END AS </span>trend
+<span class="tk-k">FROM </span>(
+  <span class="tk-k">SELECT </span>datum, region, amount,
+         LAG(amount) OVER (PARTITION <span class="tk-k">BY </span>region <span class="tk-k">ORDER BY </span>datum) <span class="tk-k">AS </span>prev,
+         amount - LAG(amount) OVER (PARTITION <span class="tk-k">BY </span>region <span class="tk-k">ORDER BY </span>datum) <span class="tk-k">AS </span>diff
+  <span class="tk-k">FROM </span>sales
+) t
+<span class="tk-k">ORDER BY </span>region, datum;</pre>
+<pre data-lang="output">datum      | region | amount | diff | trend
+2024-12-01 | Nord   | 100    | NULL | no previous
+2024-12-02 | Nord   | 120    | 20   | up
+2024-12-03 | Nord   | 120    | 0    | same
+2024-12-05 | Nord   | 80     | -40  | down
+...</pre>
+  <p>每个地区的第一行没有前一行, LAG 返回 NULL, diff 也是 NULL, trend 为 'no previous'. 注意 LAG 取的是<b>前一条记录</b>: 12-05 比较的是 12-03, 中间缺的 12-04 不会自动补; 题目说「vorheriger Tag」, 若必须严格是前一个日历日, 还要判断日期差是否为 1. 两个数据库输出相同 (DuckDB 把 NULL 显示为 <span class="nb">None).</span></p>
 </details>
 </article>
 </section>

@@ -329,3 +329,19 @@ S skpeig | additiv | 可加性 | Additivität | 每个位置上和可以拆开.
 S skpeig | homogen | 齐次性 | Homogenität | 数因子可以提出.
 S skpeig | symm | 对称性 | Symmetrie | ⟨x, y⟩ = ⟨y, x⟩.
 S skpeig | posdef | 正定性 | Positive Definitheit | ⟨x, x⟩ ≥ 0, 只有零向量取 0.
+
+D ungl | Für x, y ∈ ℝⁿ gilt |⟨x, y⟩| ≤ ‖x‖ · ‖y‖ (Cauchy-Schwarz-Ungleichung), ‖x + y‖ ≤ ‖x‖ + ‖y‖ (Dreiecksungleichung) und |‖x‖ − ‖y‖| ≤ ‖x − y‖ (inverse Dreiecksungleichung).
+X ungl | 柯西-施瓦茨: 内积的绝对值不超过两个长度之积, 等价于 |cos α| ≤ 1, 也等价于投影不比原向量长. 三角不等式: 先走 x 再走 y 不会比直接走 x + y 短; 写成距离就是 d(x, y) ≤ d(x, z) + d(z, y). 反三角不等式: 两个长度之差不超过两个端点的距离. 三角不等式的证明把 ‖x + y‖² 展开, 再用柯西-施瓦茨估计交叉项; 反三角不等式由三角不等式代入 x = (x − y) + y 得到.
+S ungl | cs | 柯西-施瓦茨不等式 | Cauchy-Schwarz-Ungleichung | |⟨x, y⟩| ≤ ‖x‖‖y‖.
+S ungl | dreieck | 三角不等式 | Dreiecksungleichung | ‖x + y‖ ≤ ‖x‖ + ‖y‖.
+S ungl | invdreieck | 反三角不等式 | inverse Dreiecksungleichung | |‖x‖ − ‖y‖| ≤ ‖x − y‖.
+
+D matmul | Für A ∈ ℝ^(n×m) und B ∈ ℝ^(m×p) ist das Matrixprodukt AB die n × p-Matrix mit (AB)_ij := Σₖ a_ik b_kj.
+X matmul | 第 i 行第 j 列 = A 的第 i 行和 B 的第 j 列对应相乘再相加, 就是这两个向量的标准内积. 左边的列数必须等于右边的行数. 满足结合律和分配律, 但一般 AB ≠ BA, 有时一个能乘另一个根本没定义. 几何上 AB 是先做 B 再做 A 的线性变换; (AB)ᵀ = BᵀAᵀ.
+
+D specmat | Eine Matrix heißt quadratisch, wenn n = m; eine quadratische Matrix heißt symmetrisch, falls Aᵀ = A, und Diagonalmatrix, falls A_ij = 0 für alle i ≠ j.
+X specmat | 零矩阵是加法的中性元; 方阵行列数相等; 对称矩阵沿主对角线翻折不变, 统计里的协方差矩阵、相关矩阵、距离矩阵都是对称的; 对角矩阵只有对角线上可以非零; 单位矩阵 Iₙ 是对角线全为 1 的对角矩阵, 乘它不改变矩阵.
+S specmat | nullm | 零矩阵 | Nullmatrix | 全是 0.
+S specmat | quadm | 方阵 | quadratische Matrix | n = m.
+S specmat | symmm | 对称矩阵 | symmetrische Matrix | Aᵀ = A.
+S specmat | diagm | 对角矩阵 | Diagonalmatrix | 对角线外为 0.

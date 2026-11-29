@@ -384,3 +384,70 @@ M Unterabfrage | qsub
 M einzelwertig | qsub
 M korreliert | qsub
 M unkorreliert | qsub
+
+# ===== DBS 06 · Fortgeschrittenes SQL 2026-11-28 =====
+B sqladv | 高级 SQL | Fortgeschrittenes SQL | 超出关系代数的扩展: 字符串匹配、透视、CTE 与视图、递归查询和窗口函数.
+
+N qlike | sqladv | 字符串中的模式匹配 | Suche nach Mustern in Zeichenketten | 06:string | LIKE 用 % 和 _ 匹配整个字符串; 正则表达式更强, 只要串里某处匹配即可. | LIKE 区分大小写, 不区分用 ILIKE ;; string_agg 把一组字符串连成一个 | WHERE Firmenname LIKE '%Trader%'
+N qpivot | sqladv | 透视 | Pivotierung | 06:pivot | 把行变成列: 长格式 (每个城市每年一行) 变成宽格式 (每个国家一行, 每年一列). | 三种写法: FILTER、CASE WHEN、DuckDB 的 PIVOT ;; 反方向叫 Unpivot | SUM(Einwohner) FILTER (WHERE Jahr = 2000) AS "2000"
+N qcte | sqladv | 公共表表达式 | Common Table Expressions | 06:cte | 用 WITH 名字 AS (查询) 给子查询起名, 只在当前这条查询里有效. | 可以一次定义多个, 后面的引用前面的 ;; 先算中间结果再查 | WITH AVERAGE(AvgPrice) AS (SELECT AVG(Preis) FROM PRODUKTE) …
+N qview | sqladv | 视图 | Sichten | 06:cte | 用 CREATE VIEW 定义、存在数据库里的命名查询, 可被所有查询复用. | 一般不存数据, 查询时展开 ;; 可作安全机制, 提供逻辑数据独立性
+N qrec | sqladv | 递归查询 | Rekursive Anfragen | 06:rekursion | WITH RECURSIVE: 初始化部分给起点, 递归步引用自身往前走一步, 直到某一轮没有新行. | 关系代数没有循环, 做不了任意跳数 ;; 半朴素求值: 每轮只代入上一轮的新行 | WITH RECURSIVE TRIP AS (… UNION ALL …)
+N qtc | sqladv | 传递闭包 | transitiver Abschluss | 06:rekursion | 关系的任意次复合: 例如从 FRA 出发, 转任意多次机能到达的所有机场. | 也用于物料清单 (Bill of Material)
+N qsafe | sqladv | 递归查询的安全性 | Sicherheit rekursiver Anfragen | 06:sicherheit | 递归查询要在有限步内结束; 数据有环且带累加列时 UNION ALL 会无限绕圈. | 两种办法: 限制递归深度, 检测环
+N qcycle | sqladv | CYCLE 子句 | CYCLE-Klausel | 06:sicherheit | 记录每条路径走过的值, 再次出现时标记为环并停止扩展这条路径. | PostgreSQL 支持, DuckDB 不支持 ;; 外层常加 WHERE NOT FoundCycle | CYCLE ANKUNFT SET FoundCycle TO TRUE DEFAULT FALSE USING cycle_path
+N qgraph | sqladv | 树和图的遍历 | Graph-Traversierungen in SQL | 06:graph | 用递归 CTE 沿父指针或边逐步扩展路径; 新节点不在路径里才接上, 防止绕环. | 树常存成邻接表 (subclassof) ;; 按轮次推进相当于广度优先, 可求无权最短路径
+N qwin | sqladv | 窗口函数 | Window Funktionen | 06:window | 每行输入对应一行输出, 值由这一行周围的窗口框里的行算出. | 和聚合不同, 不合并行 ;; 例: 每行写上截至当天的累计销售额 | SUM(Amount) OVER (ORDER BY Datum ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
+N qframe | sqladv | 窗口框 | Fensterspezifikation | 06:frames | 为当前行确定的一组行; 按位置 (ROWS)、按值 (RANGE) 或按同值组 (GROUPS) 定界. | 写法 BETWEEN 起点 AND 终点 ;; 边界: UNBOUNDED、n PRECEDING、CURRENT ROW、n FOLLOWING
+N qpeer | sqladv | 同值组 | Peer-Gruppe | 06:frames | 排序值相同的行; RANGE 和 GROUPS 里 CURRENT ROW 指整个同值组. | ROWS 按行数计, 同一天的两行累计值不同; RANGE 相同
+N qpart | sqladv | 分区 | Partition By | 06:partition | 先按某些列把表分区, 每个分区单独排序、定框和计算; 框不越过分区边界. | 像 GROUP BY 分组, 但每行仍输出 | SUM(amount) OVER (PARTITION BY region)
+N qwtyp | sqladv | 窗口函数的类型 | Typen | 06:partition | 聚合类 (SUM … OVER)、排名类 (RANK 等)、取值类 (LAG、LEAD 等). | RANK 并列后跳号, DENSE_RANK 不跳 ;; 窗口函数在 WHERE 之后算, 过滤结果要套子查询
+
+E qagg > qlike | string_agg 是一个聚合函数.
+E qagg > qpivot | 透视同时按国家汇总.
+E qsub > qcte | 把嵌套子查询拆成有名字的步骤.
+E qcte ~ qview | CTE 只活在一条查询里, 视图存在数据库里.
+E dunab > qview | 视图提供逻辑数据独立性.
+E qcte > qrec | 递归查询写成递归 CTE.
+E qrec > qtc | 递归查询求传递闭包.
+E qmengen > qrec | 初始化和递归步用 UNION ALL 连起来.
+E qrec > qsafe | 递归要保证终止.
+E sicher ~ qsafe | 关系演算的安全指结果有限, 这里指计算有限步结束.
+E qsafe > qcycle | CYCLE 子句检测环.
+E qrec > qgraph | 树和图的遍历用递归 CTE.
+E qagg ~ qwin | 聚合合并行, 窗口函数保留每一行.
+E qsort > qwin | 窗口里的前后依赖 ORDER BY.
+E qwin > qframe | 窗口函数在框里计算.
+E qframe > qpeer | RANGE 和 GROUPS 以同值组为单位.
+E qwin > qpart | 分区后各组单独计算.
+E qwin > qwtyp | 三类窗口函数.
+E qorder > qwtyp | 窗口函数在 WHERE 之后计算.
+
+T Pivotierung | die | Pivotierungen | 透视 | sqladv | Umwandlung von Zeilen in Spalten. | 把行变成列. | Unpivot | 06:pivot | Pivot
+T Common Table Expression |  |  | 公共表表达式 | sqladv | Mit WITH benannte Unterabfrage, die nur in der aktuellen Anfrage gilt. | 用 WITH 命名、只在当前查询有效的子查询. | Sicht | 06:cte | CTE; Gemeinsamer Tabellenausdruck
+T Sicht | die | Sichten | 视图 | sqladv | Mit CREATE VIEW in der Datenbank gespeicherte, benannte Anfrage. | 存在数据库里的命名查询. | Common Table Expression | 06:cte | View
+T transitiver Abschluss | der |  | 传递闭包 | sqladv | Alle über beliebig viele Schritte erreichbaren Paare einer Relation. | 关系经任意多步可达的所有对. |  | 06:rekursion
+T Sicherheit | die |  | 安全性 | sqladv | Garantie, dass eine Anfrage in endlich vielen Schritten terminiert. | 查询一定在有限步内结束. |  | 06:sicherheit
+T CYCLE |  |  | CYCLE 子句 | sqladv | Klausel, die Zyklen in rekursiven Anfragen erkennt und markiert. | 在递归查询里检测并标记环的子句. |  | 06:sicherheit
+T Fensterfunktion | die | Fensterfunktionen | 窗口函数 | sqladv | Funktion, die für jede Zeile einen Wert aus einer Menge benachbarter Zeilen berechnet. | 为每行根据相邻的一组行算出一个值. | Aggregatfunktion | 06:window | Window Function
+T CURRENT ROW |  |  | 当前行 | sqladv | Die Zeile, für die die Fensterfunktion gerade berechnet wird. | 窗口函数正在计算的那一行. |  | 06:window
+T Frame |  |  | 窗口框 | sqladv | Menge der Zeilen um die aktuelle Zeile, über die gerechnet wird. | 当前行周围参与计算的行. |  | 06:window | Fenster
+T Peer-Gruppe | die | Peer-Gruppen | 同值组 | sqladv | Zeilen mit gleichem Wert im ORDER-BY-Ausdruck. | 排序值相同的行. |  | 06:frames
+T WINDOW |  |  | WINDOW 子句 | sqladv | Klausel, die eine benannte Fensterdefinition für mehrere Fensterfunktionen festlegt. | 给窗口定义起名、供多个函数共用的子句. |  | 06:frames
+T PARTITION BY |  |  | 分区 | sqladv | Teilt die Zeilen in Partitionen, in denen die Fensterfunktion getrennt berechnet wird. | 把行分区, 每区单独计算. | GROUP BY | 06:partition
+
+M Pivotierung | qpivot
+M Common Table Expression | qcte
+M Sicht | qview
+M transitiver Abschluss | qtc
+M Sicherheit | qsafe
+M CYCLE | qcycle
+M Fensterfunktion | qwin
+M CURRENT ROW | qwin
+M Frame | qframe
+M Peer-Gruppe | qpeer
+M WINDOW | qframe
+M PARTITION BY | qpart
+
+SKIP DBS 06: 本章目录, 五个主题各有概念 | 概览
+ZH 描述性名称 | 四类函数对照; 字符串聚合; 访问控制; 高级 SQL; 递归查询的安全性; 窗口函数的类型; 字符串中的模式匹配; 树和图的遍历

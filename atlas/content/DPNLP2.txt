@@ -388,3 +388,78 @@ SKIP DPNLP2 06: 章节标题与参考文献, 内容归入其下各概念 | 6 线
 ZH 描述性名称 | 自注意力的平方代价; 当前大模型里的高效注意力; Transformer 与 RNN 的对比; 对角线性 RNN; 线性 RNN 的梯度; 步长作为门控; 硬件感知的选择性扫描; 推理时的常数大小状态; 固定大小状态的极限
 ZH 描述性名称 | (A, b) 对的合并; 下三角对角常数矩阵
 DE 描述性名称 (课件里写成公式或只出现在图中) | (A₁, b₁) • (A₂, b₂); The Step Size Δ Acts as a Gate; causal sliding window; memory half-life
+
+# ===== DPNLP II 07 · Advanced LLM Inference 2026-11-28 =====
+B infer | 高级 LLM 推理 | Advanced LLM Inference | 训练好的模型怎样更快、更省显存: 预填充与解码, KV 缓存及其压缩, 解码受限于内存带宽, 分块并行解码和推测解码.
+
+N nexttok | infer | 选词策略 | Choosing the Next Token | 07:s7-recap | 从最后一个位置的分布选下一个词: 贪心、按温度采样、top-k、top-p. | 温度小于 1 分布变尖, 大于 1 变平 ;; top-p 的候选集大小随分布变化
+N prefdec | infer | 预填充与解码 | Two Phases: Prefill and Decode | 07:s7-prefill | 预填充一次并行处理整个提示, 解码一个词接一个词串行生成. | TTFT 由预填充决定, TPOT 由解码决定 ;; 朴素解码每步重算所有旧位置 | 生成 m 个词处理约 m·n_p + m²/2 个位置
+N kvcache | infer | KV 缓存 | The KV Cache | 07:s7-kv | 把每层每个头每个位置的键和值存下来, 解码一步只算新位置, 输出不变. | 用空间换时间 ;; 服务大量长上下文时缓存比权重更占显存 | M_KV = 2 · L · h · d_h · s · n · b
+N mqagqa | infer | 多查询与分组查询注意力 | Multi-Query Attention · Grouped-Query Attention | 07:s7-mqa | 让多个查询头共用键头和值头: MQA 全部共用一组, GQA 分成 g 组. | GQA 质量接近 MHA, 速度接近 MQA ;; 已训练的模型可以 uptraining | 缓存缩小 h / g 倍
+N kvevict | infer | 滑动窗口与驱逐 | Fewer Tokens: Sliding Windows · Eviction | 07:s7-evict | 只缓存部分词: 滚动缓冲区, StreamingLLM 保留注意力汇点加最近窗口, H₂O 保留重要词. | 被驱逐的词永远没了 ;; 词的重要性会变
+N kvquant | infer | KV 缓存量化 | Quantisierung | 07:s7-evict | 用 8 位、4 位甚至 2 位存键和值, 减小每个数的字节数. | 不用重新训练 ;; 位数越低误差越大 ;; 可与其他方法叠加
+N membound | infer | 解码受限于内存带宽 | Observation: Decoding is Memory-Bound | 07:s7-membound | 每步都要从显存读出全部权重, 每个权重只做约 2 次运算, 计算单元大多在等数据. | 一次前向处理多个词时间几乎不变 ;; 所以检查猜测几乎免费 | 13.5 GB ÷ 3.4 TB/s ≈ 4 ms
+N bpd | infer | 分块并行解码 | Blockwise Parallel Decoding | 07:s7-bpd | 加 k 个提议头一次猜一块, 基模型一次前向验证, 接受和自己贪心选择一致的最长前缀. | 每轮只需一次前向 ;; 只能贪心, 各头独立猜可能不连贯 | train ✓ to ✓ Berlin ✗ → Munich
+N specdec | infer | 推测解码 | Speculative Decoding | 07:s7-spec | 小草稿模型自回归地猜 γ 个词, 大目标模型一次并行前向验证, 每轮得到 1 到 γ + 1 个词. | 草稿和目标必须同一个分词器 ;; 大批量时进入计算受限, 加速消失 ;; 草稿树一次验证多条路径
+N specsamp | infer | 推测采样 | Speculative Sampling | 07:s7-spec | 以概率 min(1, p/q) 接受草稿词, 拒绝时从残差 max(0, p − q) 采样; 输出分布精确等于目标分布. | 接受率 β = Σ min(p, q) ;; 草稿差只降低速度, 不改变输出 | cat: q 0.30, p 0.10 → 接受概率 1/3
+
+E armask > nexttok | 自回归生成每步选一个词.
+E nexttok > prefdec | 生成分两个阶段.
+E armask > prefdec | 因果掩码让提示能一次并行处理.
+E prefdec > kvcache | 旧位置的键和值不变, 可以复用.
+E selfattn > kvcache | 新位置只需自己的查询和全部键值.
+E kvcache > mqagqa | 减少 KV 头数.
+E multihead > mqagqa | 在多头注意力上共用键值.
+E finegr ~ mqagqa | 都从已训练的模型改造, 再继续训练一小段.
+E kvcache > kvevict | 减少存的词数.
+E slidewin > kvevict | 滑动窗口注意力只需缓存最近的词.
+E statelim ~ kvevict | 驱逐后的缓存和状态空间模型的固定状态一样是有损摘要.
+E kvcache > kvquant | 减少每个数的位数.
+E prefdec > membound | 解码为什么慢.
+E membound > bpd | 一次前向检查多个猜测几乎免费.
+E membound > specdec | 同样利用内存受限.
+E bpd > specdec | 草稿模型自回归地猜, 解决独立猜测的问题.
+E mdlm ~ bpd | 并行解码的独立猜测问题相同 (San York).
+E specdec > specsamp | 采样时的验证规则.
+E nexttok > specsamp | 采样时没有唯一正确答案.
+
+T prefill |  |  | 预填充 | infer | Processing the whole prompt in one parallel forward pass. | 一次并行处理整个提示. | decode | 07:s7-prefill | Prefill
+T decode |  |  | 解码 | infer | Generating one token at a time, each step depending on the previous one. | 一个词接一个词串行生成. | prefill | 07:s7-prefill | Decode
+T TTFT |  |  | 首词延迟 | infer | Time to first token, determined by prefill. | 看到第一个词前等待的时间. | TPOT | 07:s7-prefill | time to first token
+T TPOT |  |  | 每词时间 | infer | Time per output token, determined by decoding. | 每个输出词的时间. | TTFT | 07:s7-prefill | time per output token
+T causal mask |  |  | 因果掩码 | infer | Position i only attends to positions up to i. | 每个位置只看它之前的词. |  | 07:s7-recap | kausale Maske
+T KV cache |  |  | KV 缓存 | infer | Stores keys and values of all previous positions so that each decoding step only processes the new token. | 存下旧位置的键和值, 每步只算新词. |  | 07:s7-kv | KV-Cache KV; KV-Cache; KV
+T Multi-Query Attention |  |  | 多查询注意力 | infer | All query heads share a single key head and value head. | 所有查询头共用一个键头和值头. | Grouped-Query Attention | 07:s7-mqa | MQA
+T Grouped-Query Attention |  |  | 分组查询注意力 | infer | Query heads are split into g groups that each share one key and value head. | 查询头分 g 组, 每组共用键值头. | Multi-Query Attention | 07:s7-mqa | GQA
+T uptraining |  |  | Uptraining | infer | Converting a trained multi-head model to GQA by averaging key/value projections and continuing pre-training briefly. | 平均键值投影后再继续预训练一小段. |  | 07:s7-mqa
+T StreamingLLM |  |  | StreamingLLM | infer | Keeps the first tokens as attention sinks plus a sliding window of recent tokens. | 保留开头的汇点词加最近窗口. | H₂O | 07:s7-evict
+T quantization |  |  | 量化 | infer | Storing keys and values with fewer bits, e.g. 8, 4 or 2 instead of 16. | 用更少的位数存键和值. |  | 07:s7-evict | Quantisierung
+T memory-bound |  |  | 内存受限 | infer | Runtime is limited by memory bandwidth, not by compute. | 时间受显存带宽限制, 不受算力限制. | compute-bound | 07:s7-membound
+T Blockwise Parallel Decoding |  |  | 分块并行解码 | infer | Proposal heads predict a block of tokens; the base model verifies them in one forward pass. | 提议头猜一块, 基模型一次验证. | Speculative Decoding | 07:s7-bpd | BPD
+T Speculative Decoding |  |  | 推测解码 | infer | A small draft model proposes tokens that the target model verifies in one parallel forward pass. | 草稿模型提议, 目标模型并行验证. | Blockwise Parallel Decoding | 07:s7-spec
+T Speculative Sampling |  |  | 推测采样 | infer | Accept a draft token with probability min(1, p/q), otherwise sample from the residual distribution. | 按 min(1, p/q) 接受, 否则从残差采样. |  | 07:s7-spec
+T draft model |  |  | 草稿模型 | infer | Small, fast model that guesses several tokens ahead. | 往前猜几个词的小模型. | target model | 07:s7-spec
+T residual distribution |  |  | 残差分布 | infer | Normalized max(0, p − q), used after a rejection. | 归一化的 max(0, p − q), 拒绝后从中采样. |  | 07:s7-spec
+
+M prefill | prefdec
+M decode | prefdec
+M TTFT | prefdec
+M TPOT | prefdec
+M causal mask | nexttok
+M KV cache | kvcache
+M Multi-Query Attention | mqagqa
+M Grouped-Query Attention | mqagqa
+M uptraining | mqagqa
+M StreamingLLM | kvevict
+M quantization | kvquant
+M memory-bound | membound
+M Blockwise Parallel Decoding | bpd
+M Speculative Decoding | specdec
+M Speculative Sampling | specsamp
+M draft model | specdec
+M residual distribution | specsamp
+
+SKIP DPNLP2 07: 章节标题, 内容归入其下各概念 | 7 高级 LLM 推理
+ZH 描述性名称 | 选词策略; 多查询与分组查询注意力; 滑动窗口与驱逐; KV 缓存量化; 解码受限于内存带宽
+ZH 学科标准译名 | top-p 采样; 每词时间
+DE 学科标准叫法 | acceptance rate; residual distribution

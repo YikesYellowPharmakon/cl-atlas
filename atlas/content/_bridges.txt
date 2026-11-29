@@ -227,3 +227,10 @@ X EICL:junkt ~ DBS:impl | 蕴涵的真值表相同: 前件为假时整句为真.
 X EICL:wsd ~ SMIS:nbwsd | SMIS 讲用朴素贝叶斯做有监督词义消歧.
 X EICL:distsem ~ SP:distsim | 同一思想: 分布相似性.
 X EICL:distsem ~ DPNLP1:w2v | word2vec 把计数向量换成训练出来的稠密词向量.
+# 2026-11-28: SP 08、FS 04、IE 09、DPNLP2 07 新讲次
+X SP:rankeval ~ IE:mrr | 同一个基于名次的指标 MRR; SP 用于搜索引擎, IE 用于抽取结果.
+X SP:ireval ~ IE:pr | 同样用精确率和召回率评估检索结果.
+X SP:tfidf ~ DPNLP2:bm25 | BM25 是在 tf-idf 上加入词频饱和与文档长度归一化的稀疏检索打分.
+X FS:fsmmorph ~ EICL:fsa | EICL 用有限状态自动机识别合法词形, FS 再用转换器做生成和分析.
+X FS:derivfsa ~ EICL:derivation | 同一个形态过程; FS 用自动机建模派生词缀的顺序.
+X FS:flexfsa ~ EICL:flexion | 屈折词尾在 FS 里是并列的词尾边.

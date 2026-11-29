@@ -358,3 +358,46 @@ M Standardskalarprodukt | skalarprod
 M Projektion | skalarprod
 M orthogonal | ortho
 DE 描述性名称 (板书标题, 在合集里作 h4 小标题或写在公式里) | Definition (Länge, Abstand); Existenz inverser Elemente; Orthogonalität; Rechenregeln für (ℝⁿ, +, ·); Satz (Eigenschaften des Standardskalarprodukts); cos(α) = ⟨x, y⟩ / (‖x‖ ‖y‖)
+
+# 2026-11-28 笔记更新: 1.2.4 后补 Bemerkung (双线性, 协方差), 新增 1.2.5 三个重要的不等式; 1.5 拆成 1.5.1–1.5.7 (实矩阵、特殊矩阵、加法与数乘、矩阵乘法、矩阵与线性变换、逆矩阵与秩、线性方程组). 锚点 s12、s15 不变; 新增概念 ungl、matmul、specmat.
+N ungl | la | 三个重要的不等式 | Ungleichungen | s12 | 柯西-施瓦茨不等式、三角不等式和反三角不等式, 都在比较长度. | 等号在两个向量共线时成立 ;; 后面估计误差、证明收敛最常用 | |⟨x, y⟩| ≤ ‖x‖ · ‖y‖
+N matmul | la | 矩阵乘法 | Matrizenmultiplikation | s15 | AB 的第 i 行第 j 列是 A 的第 i 行和 B 的第 j 列的内积; A 的列数要等于 B 的行数. | n × m 乘 m × p 得 n × p ;; 结合律成立, 交换律一般不成立 | (AB)ᵢⱼ = Σₖ aᵢₖ bₖⱼ
+N specmat | la | 特殊矩阵 | Spezielle Matrizen | s15 | 零矩阵、方阵、对称矩阵 (Aᵀ = A)、对角矩阵 (对角线外全为 0) 和单位矩阵. | 协方差矩阵、距离矩阵都是对称的 ;; 单位矩阵是乘法的中性元
+
+E skalarprod > ungl | 柯西-施瓦茨不等式比较内积和长度之积.
+E norm > ungl | 三角不等式是范数的一条规则.
+E ungl > skpeig | 证明要用内积的双线性和正定性.
+E matrix > matmul | 矩阵计算的核心运算.
+E skalarprod > matmul | 每个元素是一行和一列的内积.
+E matrix > specmat | 按形状和元素分出的特殊矩阵.
+E matmul > inv | 逆矩阵按矩阵乘法定义.
+
+T Cauchy-Schwarz-Ungleichung | die | Cauchy-Schwarz-Ungleichungen | 柯西-施瓦茨不等式 | la | |⟨x, y⟩| ≤ ‖x‖ · ‖y‖. | 内积的绝对值不超过长度之积. | Dreiecksungleichung | s12
+T Dreiecksungleichung | die | Dreiecksungleichungen | 三角不等式 | la | ‖x + y‖ ≤ ‖x‖ + ‖y‖. | 和的长度不超过长度之和. | inverse Dreiecksungleichung | s12
+T inverse Dreiecksungleichung | die |  | 反三角不等式 | la | |‖x‖ − ‖y‖| ≤ ‖x − y‖. | 长度之差不超过距离. | Dreiecksungleichung | s12
+T Bilinearität | die |  | 双线性 | la | Additivität und Homogenität in beiden Argumenten. | 两个位置上各自线性. |  | s12
+T Kovarianz | die | Kovarianzen | 协方差 | la | Erfüllt analoge Eigenschaften wie das Skalarprodukt (Bilinearität, Symmetrie). | 和内积满足同样的规则. | Standardskalarprodukt | s12
+T Eintrag | der | Einträge | 元素 | la | Der Eintrag in Zeile i und Spalte j einer Matrix, a_ij. | 矩阵第 i 行第 j 列的数. |  | s15
+T Nullmatrix | die | Nullmatrizen | 零矩阵 | la | Matrix, deren Einträge alle 0 sind. | 所有元素都是 0 的矩阵. | Einheitsmatrix | s15
+T quadratische Matrix | die |  | 方阵 | la | Matrix mit gleich vielen Zeilen und Spalten (n = m). | 行数等于列数的矩阵. |  | s15
+T symmetrische Matrix | die |  | 对称矩阵 | la | Quadratische Matrix mit Aᵀ = A. | 转置等于自身的方阵. |  | s15
+T Diagonalmatrix | die | Diagonalmatrizen | 对角矩阵 | la | Quadratische Matrix mit A_ij = 0 für alle i ≠ j. | 对角线以外都是 0 的方阵. | Einheitsmatrix | s15
+T Matrizenmultiplikation | die |  | 矩阵乘法 | la | (AB)_ij = Σₖ a_ik b_kj für A ∈ ℝ^(n×m), B ∈ ℝ^(m×p). | 行乘列求和. |  | s15 | Matrixprodukt
+
+M Cauchy-Schwarz-Ungleichung | ungl
+M Dreiecksungleichung | ungl
+M inverse Dreiecksungleichung | ungl
+M Bilinearität | skpeig
+M Kovarianz | skpeig
+M Eintrag | matrix
+M Nullmatrix | specmat
+M quadratische Matrix | specmat
+M symmetrische Matrix | specmat
+M Diagonalmatrix | specmat
+M Matrizenmultiplikation | matmul
+
+DROP 带编号前缀的加粗, 已收录为术语 Cauchy-Schwarz-Ungleichung | i) Cauchy-Schwarz-Ungleichung
+DROP 带编号前缀的加粗, 已收录为术语 Dreiecksungleichung | ii) Dreiecksungleichung
+DROP 带编号前缀的加粗, 已收录为术语 inverse Dreiecksungleichung | iii) inverse Dreiecksungleichung
+ZH 描述性名称 | 三个重要的不等式; 特殊矩阵
+DE 描述性名称 (h4 小标题的德语副标题) | Spezielle Matrizen; Ungleichungen

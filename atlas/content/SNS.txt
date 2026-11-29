@@ -281,7 +281,7 @@ T Rekursion | die |  | 递归 | xbar | Ein Nichtterminal ist durch Ableitung wie
 T Nicht-Endlichkeit | die |  | 无限性 | xbar | Mit endlich vielen Regeln lassen sich unbegrenzt viele Sätze bilden. | 有限的规则造出无限的句子. |  | 03:rek
 T linksrekursiv |  |  | 左递归 | xbar | Das rekursive Symbol steht ganz links auf der rechten Regelseite. | 递归符号在右边最左. | rechtsrekursiv | 03:rek
 T rechtsrekursiv |  |  | 右递归 | xbar | Das rekursive Symbol steht ganz rechts auf der rechten Regelseite. | 递归符号在右边最右. | linksrekursiv | 03:rek
-T center-embedding |  |  | 中心嵌入 | xbar | Das rekursive Symbol steht in der Mitte, mit Material auf beiden Seiten. | 递归符号在中间. |  | 03:rek
+T center-embedding |  |  | 中心嵌入 | xbar | Das rekursive Symbol steht in der Mitte, mit Material auf beiden Seiten. | 递归符号在中间. |  | 03:rek | center embedding
 T Übergenerierung | die |  | 过度生成 | xbar | Die Grammatik erzeugt ungrammatische Sätze. | 生成不合语法的句子. |  | 03:ueber | übergenerierend
 T X-Bar-Theorie | die |  | X-bar 理论 | xbar | Chomskys Theorie mit binärer Verzweigung, Zwischenebene und einheitlichem Schema für alle Phrasen. | 统一所有短语结构的理论. |  | 03:schema
 T binäre Verzweigung | die |  | 二分叉 | xbar | Jeder Knoten hat höchstens zwei Töchter. | 每个节点最多两个子节点. |  | 03:schema
@@ -488,7 +488,7 @@ T Ein-Kopf-Beschränkung | die |  | 单中心约束 | depg | Jedes Wort hat höc
 T Projektivität | die |  | 投射性 | depg | Alle Kanten lassen sich ohne Überkreuzung zeichnen. | 所有边都能画得互不相交. | Nicht-Projektivität | 05:proj
 T Diskontinuität | die | Diskontinuitäten | 不连续 | depg | Getrennte Teile einer Konstituente; zeigt sich als Kantenkreuzung. | 成分被拆开, 表现为边交叉. |  | 05:proj
 T diskontinuierliche Konstituente | die | diskontinuierliche Konstituenten | 不连续成分 | depg | Konstituente, aus der Teile herausgetrennt sind. | 一部分被分离出去的成分. |  | 05:proj
-T long distance dependencies |  |  | 长距离依存 | depg | Abhängigkeiten über größere Abstände im Satz, z. B. bei Wh-fronting. | 跨越较远距离的依存, 如 wh 前置. |  | 05:proj
+T long distance dependencies |  |  | 长距离依存 | depg | Abhängigkeiten über größere Abstände im Satz, z. B. bei Wh-fronting. | 跨越较远距离的依存, 如 wh 前置. |  | 05:proj | long distance dependency
 T leerer Knoten | der | leere Knoten | 空节点 | depg | Unsichtbarer Knoten an der Ausgangsposition einer bewegten Konstituente. | 移走的成分在原位留下的看不见的节点. |  | 05:proj | leere Knoten
 T Spur | die | Spuren | 语迹 | depg | Leerer Knoten (t), den eine Transformation an der Ausgangsposition zurücklässt. | 转换在原位留下的空节点 t. |  | 05:proj | trace
 T Transformationsgrammatik | die |  | 转换语法 | depg | Grammatiktheorie, die Oberflächenstrukturen durch Transformationen aus Tiefenstrukturen ableitet. | 用转换从深层结构推出表层结构的语法理论. |  | 05:proj
@@ -650,3 +650,124 @@ DROP SNS 06: 归入 定语 的子概念 向心 | endozentrisch
 DROP SNS 06: 归入 概念 实词优先 | primacy of content words
 DROP SNS 06: 归入 配价分类 的子概念 | qualitative Valenz; quantitative Valenz
 ZH 描述性小标题, 不是术语 | 两种分类交叉; 代副词测试; 副词修饰语; 功能等级; 只要求出现, 不要求形式; 可关系化; 可被动化; 和动词一起前置的测试
+
+# ===== SNS 07 · Komplexe Sätze (2026-11-28) =====
+B kompl | 复杂句 | Komplexe Sätze | 简单句怎样通过并列和从属连成复杂句; 从句的功能类型、动词复合体、不定式与控制, 以及它们的依存和成分结构.
+
+N satzarten | kompl | 简单句与复杂句 |  | 07:subko | 简单句由主语和谓语构成, 是复杂句的积木; 复杂句把几个简单句连成更大的单位. | 成分结构: 一个句子成为另一个句子的成分 ;; 依存结构: 小句的根成为别的词的依附词
+N subkoord | kompl | 从属与并列 | Subordination vs Koordination | 07:subko | 并列让句子平级相连, 从属把一个句子作为句子成分嵌入另一个句子. | 并列连词 und、aber、denn ;; 从属连词 dass、weil、ob | Er kam, und sie ging. / Er kam, weil sie ging.
+N matrixns | kompl | 母句、从句与主句 |  | 07:ns | 母句包含从句; 从句嵌在母句里, 不能单独成句; 主句是最顶层的母句. | 嵌入可以多层, 母句是相对的 ;; 德语也有无引导词从句 | Er glaubt, dass sie denkt, die Farbe ist schön.
+N komplsatz | kompl | 补足语从句 | Komplementsatz | 07:ns | 动词配价要求的从句: 主语从句、宾语从句、间接宾语从句. | 把从句换成名词短语或代词, 看它占哪个位置 | Wer anderen eine Grube gräbt, fällt selbst hinein.
+N advsatz | kompl | 状语从句 | Adverbialsatz | 07:ns | 不是配价要求的附加语从句, 按语义分为原因、时间、条件、让步、目的等. | weil、als、wenn、obwohl、damit ;; UD 标 advcl
+N submarker | kompl | 从属标记 | Subordinierungsmarker | 07:ns | 连接母句和从句的词: 标句词、状语连词、疑问代词、关系代词. | UD 只给前两种贴 mark ;; 代词按它在从句里的功能标注
+N attrsatz | kompl | 定语从句 | Attributsätze | 07:attr | 嵌在名词短语里修饰名词的从句: 关系从句回指中心名词, 名词修饰从句说明它的内容. | 关系代词的格显示它在从句里的功能 ;; 关系从句可以挪到后场, 形成长距离依存 | die Frage, wie man das Problem löst
+N koordud | kompl | 并列的依存表示 | Koordination | 07:koord | UD 把第一个并列项当中心, 其余并列项以 conj 挂在它上面, 连词以 cc 挂在后一个并列项上. | 并列删略: 重复的成分可以省掉 ;; 没有连词的并排小句用 parataxis | Ich kam, Ø sah und Ø siegte.
+N verbkompl | kompl | 助动词结构 | Auxiliarkonstruktionen | 07:aux | 定式助动词和非定式动词组成动词复合体, 在句中分开形成句框, 把句子分成前场、中场、后场. | UD: 实义动词当中心, 助动词是 aux ;; TIGER: 定式助动词当中心 | [Er] hat [gestern den Hund] gesehen [, der bellte]
+N kopkonstr | kompl | 系词表语结构 | Prädikativkonstruktion mit Kopula | 07:kop | 表语和系词 (sein、werden、scheinen) 一起构成谓语; 表语也可以是从句. | UD 以表语为根, 系词标 cop ;; sein 也可以是表示存在的实义动词 | Max ist groß.
+N infkonstr | kompl | 不定式结构与控制 | Infinite Konstruktionen | 07:inf | 不定式和分词可以构成嵌入小句, 小句没说出的主语由母句的某个论元控制. | 主语控制: versprechen ;; 宾语控制: überzeugen ;; UD 标 xcomp | sie überzeugen ihn, nach München zu fahren
+N sbarkonst | kompl | 从属的成分结构 | Subordination | 07:sbar | 从句是 SBAR → COMP S, 按类型占主语、宾语、状语或 NP 附加语的位置; 规则因此递归. | 标句词是一个结构位置, 可以为空 ;; 并列测试证明从句是成分 | S → NP VP, VP → V SBAR, SBAR → COMP S
+N ptbkompl | kompl | Penn 树库里的复杂句 | Komplexe Satzkonstruktionen in der Penn-Treebank | 07:ptb | S 是简单陈述小句, SBAR 是由 (可能为空的) 从属连词引导的小句; 空标句词写 0, 未说出的主语写 * 加索引. | 功能标签: NP-SBJ、SBAR-ADV、ADJP-PRD
+N koordkonst | kompl | 并列的成分结构 | Koordination (Konstituentenstruktur) | 07:kkoord | 几个同类同层级的成分并列, 整体仍是同类同层级的成分; 并列可以发生在任何 bar 层级. | 层级不同, 意思不同: 并列歧义 | die alten [Männer und Frauen]
+
+E satzgl > satzarten | 简单句由句子成分构成.
+E satzarten > subkoord | 两种连接方式.
+E koord ~ subkoord | 并列测试: 只有同类成分能并列.
+E subkoord > matrixns | 从属时一个句子嵌入另一个.
+E matrixns > komplsatz | 从句做配价要求的成分.
+E valkl > komplsatz | 补足语从句由动词配价要求.
+E subjekt ~ komplsatz | 主语从句占主语的位置.
+E dobj ~ komplsatz | 宾语从句占宾语的位置.
+E matrixns > advsatz | 从句做附加语.
+E adverb ~ advsatz | 状语从句占状语的位置.
+E matrixns > submarker | 从属标记连接母句和从句.
+E attrib > attrsatz | 定语从句是从句形式的定语.
+E udattr ~ attrsatz | UD 用 acl 和 acl:relcl 标注.
+E projekt ~ attrsatz | 关系从句后置时出现交叉的边.
+E subkoord > koordud | 并列在依存树里怎样画.
+E verbkompl > kopkonstr | 系词和助动词一样被 UD 当作标记.
+E primacy > verbkompl | UD 以实义动词为中心.
+E primacy > kopkonstr | UD 以表语为中心.
+E praed ~ kopkonstr | 表语和系词一起构成谓语.
+E verbkompl > infkonstr | 非定式动词形式.
+E komplsatz ~ infkonstr | 不定式小句可以替换定式的补足语从句.
+E xbar > sbarkonst | 从句在 S 之上再加一层 S-Bar.
+E rek > sbarkonst | SBAR 里又有 S, 规则递归.
+E submarker > sbarkonst | 标句词占 COMP 位置.
+E treebank > ptbkompl | Penn 树库的标注约定.
+E sbarkonst > ptbkompl | SBAR 的具体标注.
+E koordamb > koordkonst | 并列层级不同引起歧义.
+E koordud ~ koordkonst | 依存和成分两种表示.
+
+T einfacher Satz | der | einfache Sätze | 简单句 | kompl | Grundlegende Spracheinheit aus Subjekt und Prädikat, Baustein komplexer Sätze. | 由主语和谓语构成的基本单位. | komplexer Satz | 07:subko | clause
+T komplexer Satz | der | komplexe Sätze | 复杂句 | kompl | Verbindung mehrerer einfacher Sätze zu einer größeren Einheit. | 几个简单句连成的单位. | einfacher Satz | 07:subko | sentence
+T Subordination | die | Subordinationen | 从属 | kompl | Ein Satz wird als Satzglied in einen anderen Satz eingebettet. | 一个句子作为句子成分嵌入另一个句子. | Koordination | 07:subko | Hypotaxe; Satzgefüge
+T Einbettung | die | Einbettungen | 嵌入 | kompl | Der Nebensatz übernimmt im übergeordneten Satz eine syntaktische Funktion. | 从句在上级句子里承担句法功能. |  | 07:ns
+T Matrixsatz | der | Matrixsätze | 母句 | kompl | Übergeordneter Satz, der einen Nebensatz enthält. | 包含从句的上级句子. | Nebensatz | 07:ns
+T Nebensatz | der | Nebensätze | 从句 | kompl | Eingebetteter Satz, der nicht allein stehen kann. | 嵌在母句里、不能单独成句的句子. | Hauptsatz | 07:ns
+T Hauptsatz | der | Hauptsätze | 主句 | kompl | Oberster Matrixsatz des gesamten Satzgefüges. | 整个复合句最顶层的母句. | Nebensatz | 07:ns
+T uneingeleiteter Nebensatz | der | uneingeleitete Nebensätze | 无引导词从句 | kompl | Nebensatz ohne Konjunktion mit Verbzweitstellung, z. B. nach sagen, glauben. | 没有连词、动词第二位的从句. |  | 07:ns
+T Subjektsatz | der | Subjektsätze | 主语从句 | kompl | Nebensatz in der Funktion des Subjekts. | 做主语的从句. | Objektsatz | 07:ns
+T Objektsatz | der | Objektsätze | 宾语从句 | kompl | Nebensatz in der Funktion des Objekts. | 做宾语的从句. | Subjektsatz | 07:ns
+T indirekter Objektsatz | der | indirekte Objektsätze | 间接宾语从句 | kompl | Nebensatz in der Funktion des Dativobjekts. | 做第三格宾语的从句. |  | 07:ns
+T Komplementsatz | der | Komplementsätze | 补足语从句 | kompl | Valenzgeforderter Nebensatz: Subjekt-, Objekt- oder indirekter Objektsatz. | 配价要求的从句. | Adverbialsatz | 07:ns
+T Adverbialsatz | der | Adverbialsätze | 状语从句 | kompl | Nicht valenzgeforderter Nebensatz in adverbialer Funktion. | 不是配价要求的状语从句. | Komplementsatz | 07:ns
+T Finalsatz | der | Finalsätze | 目的从句 | kompl | Adverbialsatz, der einen Zweck angibt (damit, um … zu). | 表示目的的状语从句. |  | 07:ns
+T Subordinierungsmarker | der | Subordinierungsmarker | 从属标记 | kompl | Wort, das Matrixsatz und Nebensatz verbindet und die Abhängigkeit markiert. | 连接母句和从句、标出依附关系的词. |  | 07:ns
+T Komplementierer | der | Komplementierer | 标句词 | kompl | Einleiter von Komplementsätzen (dass, ob); in der generativen Grammatik eine Position (COMP). | 引导补足语从句的词, 也指结构位置 COMP. |  | 07:ns | COMP
+T Korrelat | das | Korrelate | 关联词 | kompl | Pronominaladverb oder es, das die Stelle eines Nebensatzes im Matrixsatz vorwegnimmt. | 在母句里先占住从句位置的词. |  | 07:ns
+T Attributsatz | der | Attributsätze | 定语从句 | kompl | Nebensatz innerhalb einer Nominalphrase, der ein Nomen modifiziert. | 修饰名词的从句. |  | 07:attr
+T Relativsatz | der | Relativsätze | 关系从句 | kompl | Durch ein Relativpronomen eingeleiteter Attributsatz, der auf das Bezugsnomen verweist. | 由关系代词引导、回指中心名词的定语从句. | adnominaler Satz | 07:attr
+T adnominaler Satz | der | adnominale Sätze | 名词修饰从句 | kompl | Attributsatz, der den Inhalt des Bezugsnomens angibt, ohne darauf zu verweisen. | 说明名词内容、不回指的从句. | Relativsatz | 07:attr
+T freier Relativsatz | der | freie Relativsätze | 自由关系从句 | kompl | Relativsatz ohne Bezugsnomen, z. B. Wer anderen eine Grube gräbt. | 没有先行词的关系从句. |  | 07:ns
+T conjunction reduction |  |  | 并列删略 | kompl | Wiederholte Elemente in koordinierten Sätzen können weggelassen werden. | 并列小句里重复的成分可以省掉. |  | 07:koord
+T Verbalkomplex | der | Verbalkomplexe | 动词复合体 | kompl | Finites Auxiliar zusammen mit einer infiniten Verbform. | 定式助动词加非定式动词形式. |  | 07:aux
+T Satzklammer | die | Satzklammern | 句框 | kompl | Finites und infinites Verb klammern den Satz und teilen ihn in Felder. | 定式和非定式动词把句子括起来分成场. |  | 07:aux
+T Mittelfeld | das | Mittelfelder | 中场 | kompl | Bereich zwischen linker und rechter Satzklammer. | 左右括号之间. | Nachfeld | 07:aux
+T Nachfeld | das | Nachfelder | 后场 | kompl | Bereich nach der rechten Satzklammer. | 右括号之后. | Mittelfeld | 07:aux
+T Kopula | die | Kopulas | 系词 | kompl | Verb, das mit einem Prädikativ das Prädikat bildet: sein, werden, scheinen. | 和表语一起构成谓语的动词. |  | 07:kop
+T Prädikativsatz | der | Prädikativsätze | 表语从句 | kompl | Nebensatz in der Funktion eines Prädikativs. | 做表语的从句. |  | 07:kop
+T Infinitiv | der | Infinitive | 不定式 | kompl | Infinite Verbform (sagen, zu sagen). | 非定式动词形式. | Partizip | 07:inf
+T Partizip | das | Partizipien | 分词 | kompl | Infinite Verbform (sagend, gesagt). | 非定式动词形式. | Infinitiv | 07:inf
+T Subjektkontrolle | die |  | 主语控制 | kompl | Das Subjekt des Matrixverbs ist das Agens des Infinitivs (versprechen). | 母句主语是不定式的施事. | Objektkontrolle | 07:inf
+T Objektkontrolle | die |  | 宾语控制 | kompl | Das Objekt des Matrixverbs ist das Agens des Infinitivs (überzeugen). | 母句宾语是不定式的施事. | Subjektkontrolle | 07:inf
+T leere Kategorie | die | leere Kategorien | 空范畴 | kompl | Nicht realisierte Position im Baum, z. B. ein leerer Komplementierer 0. | 树里没有说出来的位置. |  | 07:ptb | empty category
+
+M einfacher Satz | satzarten
+M komplexer Satz | satzarten
+M Subordination | subkoord
+M Einbettung | matrixns
+M Matrixsatz | matrixns
+M Nebensatz | matrixns
+M Hauptsatz | matrixns
+M uneingeleiteter Nebensatz | matrixns
+M Subjektsatz | komplsatz
+M Objektsatz | komplsatz
+M indirekter Objektsatz | komplsatz
+M Komplementsatz | komplsatz
+M Adverbialsatz | advsatz
+M Finalsatz | advsatz
+M Subordinierungsmarker | submarker
+M Komplementierer | submarker
+M Korrelat | submarker
+M Attributsatz | attrsatz
+M Relativsatz | attrsatz
+M adnominaler Satz | attrsatz
+M freier Relativsatz | komplsatz
+M conjunction reduction | koordud
+M Verbalkomplex | verbkompl
+M Satzklammer | verbkompl
+M Mittelfeld | verbkompl
+M Nachfeld | verbkompl
+M Kopula | kopkonstr
+M Prädikativsatz | kopkonstr
+M Infinitiv | infkonstr
+M Partizip | infkonstr
+M Subjektkontrolle | infkonstr
+M Objektkontrolle | infkonstr
+M leere Kategorie | ptbkompl
+
+SKIP SNS 07: 第三块的分节标题, 内容归入 3.1–3.3 | 3. 复杂句的成分结构
+DROP SNS 07: 记号, X-bar 一般模式里补足语的位置 (见 X-bar 理论) | COMPL
+ZH 描述性名称 | 简单句与复杂句; 母句、从句与主句; 并列的依存表示; 不定式结构与控制; 从属的成分结构; 并列的成分结构; Penn 树库里的复杂句
+DE 课件标题加区分说明 | Koordination (Konstituentenstruktur)
+ZH 学科标准译名 | 自由关系从句

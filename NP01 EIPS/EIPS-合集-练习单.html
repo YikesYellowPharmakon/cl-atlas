@@ -1155,6 +1155,8 @@
       <a href="#b5">Blatt 5 · while 与 for</a>
       <a href="#z5">ZÜ 5 · 函数与类</a>
       <a href="#b6">Blatt 6 · 作用域与类</a>
+      <a href="#z6">ZÜ 6 · 继承</a>
+      <a href="#b7">Blatt 7 · 类与继承</a>
     </nav>
   </div>
 </header>
@@ -4078,6 +4080,836 @@ Fahrrad: aktuelle Geschwindigkeit=18.3</pre>
   <p>第 16 行之后: σ 不变; η 里 @3 变成 [(x, 8, int), (y, 7, int)] (3 + 5, 4 + 3, 实测核对), <span class="nb">其余同第 10 行之后.</span></p>
   <p>栈上只有 auto 和 fahrrad 两个变量: Point 对象是在构造函数里建的, 只能通过 <code>auto.position</code> 这样的属性找到. 构造函数的参数 x、y 等在调用结束后已从<span class="nb">栈上消失.</span></p>
   <p><b>易错</b>: 把 position 写成两个属性 <code>self.x</code>、<code>self.y</code>, 或者直接 <code class="lc">self.position = (x, y)</code>, 自动测试会失败 (题目要求 position 是 Point). beschleunigen 不需要判断正负, <span class="nb">加一个负数就是减速.</span></p>
+</details>
+</article>
+</section>
+
+<section class="part" id="z6">
+<h2>Zentralübung 6<br><span class="de-title">Vererbung</span><small><span class="rl">对应 <a href="EIPS-07-类之间的关联与继承.html#vererbung">EIPS 07 · 继承</a>、<a href="EIPS-07-类之间的关联与继承.html#super">调用父类的构造方法</a>、<a href="EIPS-07-类之间的关联与继承.html#ueberschreiben">重写方法</a>、<a href="EIPS-07-类之间的关联与继承.html#bindung">动态绑定</a>、<a href="EIPS-07-类之间的关联与继承.html#spezial">重写特殊方法</a>;</span><span class="rl">源文件 Zentraluebung07.pdf;</span><span class="rl">中心练习课 (Zentralübung) 的讲义, 文件名的 07 是讲义编号, 动画分步页合并, 选择题的答案页和题目页合并成一题;</span><span class="rl">所有代码都实际运行过.</span></small></h2>
+
+<article id="z6-1">
+<h3>1. 类与继承<br><span class="de-title"><span class="seg">Klassen und Vererbung ·</span> <span class="seg">Wissenswertes zur Vererbung (I)</span></span></h3>
+<div class="card de">
+  <span class="folie">Zentralübung 6 · Folie 2–3</span>
+  <ul>
+    <li>Ein Klasse definiert die charakteristischen Merkmale von Objekten einer bestimmten Art.
+      <ul><li>z.B. Klasse Mensch mit den Attributen name, geschlecht, alter, <span class="nb">groesse</span></li></ul></li>
+    <li>Vererbung dient dazu, neue Unterklassen zu definieren, die alle charakteristischen Merkmale einer Oberklasse haben und
+      <ul>
+        <li>... diese Oberklasse spezialisieren
+          <ul><li>z.B. Klasse Frau mit den geerbten Attributen name, geschlecht, alter, groesse, wobei geschlecht = weiblich festgelegt <span class="nb">wird</span></li></ul></li>
+        <li>diese Oberklasse erweitern
+          <ul><li>z.B. Klasse Angestellter mit den geerbten Attributen name, geschlecht, alter, groesse, und den zusätzlichen Attributen position, <span class="nb">gehalt</span></li></ul></li>
+      </ul></li>
+  </ul>
+  <p><b>Wissenswertes zur Vererbung (I)</b></p>
+  <ul>
+    <li>Eine Subklasse erbt automatisch alle Attribute der Oberklasse.
+      <ul><li>Zusätzliche Attribute werden in der Subklasse <span class="nb">deklariert.</span></li><li>Der Konstruktor der Subklasse muss alle Attribute initialisieren (eventuell unter Verwendung des <span class="nb">super-Konstruktors).</span></li></ul></li>
+    <li>Eine Subklasse erbt automatisch alle Methoden der Oberklasse.
+      <ul><li>Geerbte Methoden sind automatisch in der Subklasse <span class="nb">verfügbar.</span></li><li>Geerbte Methoden können nochmal definiert werden und überschreiben damit die Funktionsweise der Methode in der <span class="nb">Oberklasse.</span></li><li>Zusätzliche Methoden werden in der Subklasse <span class="nb">definiert.</span></li></ul></li>
+  </ul>
+</div>
+<div class="zh">
+  <p><b>翻译</b>: 类规定某一种对象的特征, 例如 Mensch 类有 name、geschlecht、alter、groesse 四个属性. 继承用来定义子类: 子类拥有父类的全部特征, 并且要么<b>特化</b>父类 (Frau 类继承四个属性, 但把 geschlecht 固定为 weiblich), 要么<b>扩展</b>父类 (Angestellter 类继承四个属性, 再加上 position 和 gehalt). 继承的要点: 子类自动继承父类的全部属性, 新属性在子类里声明, 子类的构造方法要初始化所有属性 (可以借助父类的构造方法 super); 子类也自动继承全部方法, 继承来的方法可以直接用, 也可以重新定义从而<b>überschreiben 重写</b>它, <span class="nb">新方法在子类里定义.</span></p>
+  <p><b>思路</b>: 这是讲义 <a href="EIPS-07-类之间的关联与继承.html#vererbung">EIPS 07</a> 的复习. 后面四道选择题都围绕一件事: 一个名字 (属性或方法) 在对象上找不到时, <span class="nb">Python 去哪里找.</span></p>
+</div>
+<div class="warn"><p><b>原文笔误:</b> „Ein Klasse“ 应为 <b>Eine</b> Klasse (Klasse <span class="nb">是阴性名词).</span></p></div>
+</article>
+
+<article id="z6-2">
+<h3>2. Schiff 类与 __str__<br><span class="de-title">Beispiel: Schiff</span></h3>
+<div class="card de">
+  <span class="folie">Zentralübung 6 · Folie 4</span>
+  <p>Jedes Schiff hat eine Tragfähigkeit Tonnage (in metrischen Tonnen) und eine aktuelle <span class="nb">Beladung.</span></p>
+  <p>Ein Schiff kann beladen werden und es kann ausgegeben werden, mit welchem Antrieb das Schiff <span class="nb">fährt.</span></p>
+<pre data-lang="python"><span class="tk-k">class </span><span class="tk-f">Schiff</span>:
+    <span class="tk-k">def </span><span class="tk-f">__init__</span>(<span class="tk-b">self</span>, tonnage):
+        <span class="tk-b">self</span>.tonnage = tonnage
+        <span class="tk-b">self</span>.beladung = <span class="tk-n">0
+
+    </span><span class="tk-k">def </span><span class="tk-f">__str__</span>(<span class="tk-b">self</span>):
+        <span class="tk-k">return </span>(<span class="tk-s">"tonnage = " </span>+ <span class="tk-b">str</span>(<span class="tk-b">self</span>.tonnage)
+                + <span class="tk-s">", beladung = " </span>+ <span class="tk-b">str</span>(<span class="tk-b">self</span>.beladung))
+
+    <span class="tk-k">def </span><span class="tk-f">beladen</span>(<span class="tk-b">self</span>, ladung):
+        <span class="tk-b">self</span>.beladung += ladung
+
+    <span class="tk-k">def </span><span class="tk-f">antrieb_ausgeben</span>(<span class="tk-b">self</span>):
+        <span class="tk-k">return </span><span class="tk-s">"Schiff ohne Antrieb"</span></pre>
+  <p>Was ist die Ausgabe von <span class="nb"><code>print(Schiff(500))</code>?</span></p>
+  <ol type="a"><li>”Schiff ohne <span class="nb">Antrieb”</span></li><li>”&lt;__main__.Schiff object at <span class="nb">0x7faf7061f2b0&gt;”</span></li><li>”tonnage = 500, beladung <span class="nb">= 0”</span></li></ol>
+  <p>(Lösung:) print() erhält zu einem übergebenen Objekt eine str-Darstellung. Die Methode __str__() überschreibt die Standarddarstellung von Objekten <span class="nb">als str.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译</b>: 每艘船有载重吨位 (公吨) 和当前装载量; 船可以装货, 还可以输出它靠什么驱动. 问 <code>print(Schiff(500))</code> 输出什么. 讲义提示: print 会取对象的字符串表示, 方法 <code>__str__()</code> 重写了对象默认的字<span class="nb">符串表示.</span></p>
+  <p><b>思路</b>: print 一个对象时, Python 调用这个对象的 <code>__str__</code>. 先看 Schiff <span class="nb">类自己有没有定义它.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p>答案是 <b>c</b>, 实际运行输出 <code class="lc">tonnage = 500, beladung = 0</code>. 构造方法把 tonnage 设为 500, beladung 设为 0; Schiff 定义了 <code>__str__</code>, print <span class="nb">就用它返回的字符串.</span></p>
+  <p>选项 b 是没有定义 <code>__str__</code> 时的默认表示 (类名 + 内存地址), Blatt 7 的 Figur、Fahrzeug 就是这样输出的. 选项 a 是 <code>antrieb_ausgeben()</code> 的返回值, print <span class="nb">不会自动调用普通方法.</span></p>
+</details>
+</article>
+
+<article id="z6-3">
+<h3>3. 子类 Motorschiff: 继承来的方法<br><span class="de-title">Beispiel: Subklasse Motorschiff (1)</span></h3>
+<div class="card de">
+  <span class="folie">Zentralübung 6 · Folie 5 (Frage 1)</span>
+  <p>Jedes Motorschiff hat zusätzlich eine Motorleistung <span class="nb">(Kilowatt)</span></p>
+<pre data-lang="python"><span class="tk-k">class </span><span class="tk-f">Motorschiff</span>(Schiff):
+    <span class="tk-k">def </span><span class="tk-f">__init__</span>(<span class="tk-b">self</span>, tonnage, motorleistung):
+        <span class="tk-b">super</span>().<span class="tk-f">__init__</span>(tonnage)
+        <span class="tk-b">self</span>.motorleistung = motorleistung
+
+    <span class="tk-k">def </span><span class="tk-f">__str__</span>(<span class="tk-b">self</span>):
+        <span class="tk-k">return </span>(<span class="tk-s">"Motorschiff: "
+                </span>+ <span class="tk-b">super</span>().<span class="tk-f">__str__</span>())</pre>
+  <p>Was ist die Ausgabe von <code class="lc">print(Motorschiff(1000, 60).antrieb_ausgeben())</code>?</p>
+  <ol type="a"><li>AttributeError</li><li>”Schiff ohne <span class="nb">Antrieb”</span></li><li>”Motorschiff mit einer Motorleistung <span class="nb">von 60”</span></li></ol>
+  <p>(Lösung:) Dynamische Bindung: Beim Aufruf einer nicht definierten Methode werden die Oberklassen nach dieser Methode durchsucht. Wird eine Methode von dem geforderten Namen gefunden wird diese <span class="nb">ausgeführt.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译</b>: 每艘机动船另有一个发动机功率 (千瓦). 问 <code class="lc">Motorschiff(1000, 60).antrieb_ausgeben()</code> 的输出. 讲义提示: <b>dynamische Bindung 动态绑定</b>, 调用一个本类没有定义的方法时, 沿父类往上找, 找到同名的方法<span class="nb">就执行它.</span></p>
+  <p><b>思路</b>: Motorschiff 类里没有 <code>antrieb_ausgeben</code>, 看父类 Schiff <span class="nb">有没有.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p>答案是 <b>b</b>, 实际运行输出 <code class="lc">Schiff ohne Antrieb</code>. Motorschiff 只定义了 <code>__init__</code> 和 <code>__str__</code>; 找 <code>antrieb_ausgeben</code> 时先在 Motorschiff 里找, 找不到就到父类 Schiff 里找, 找到了就执行 Schiff <span class="nb">的版本.</span></p>
+  <p><b>易错</b>: 选 c 是以为方法会「知道」对象有发动机. 方法只做它自己的代码写的事, Schiff 的 <code>antrieb_ausgeben</code> 不看 motorleistung. 想输出功率, 就要像下面的 Segelschiff 那样在子类里重写这个方法. 选 a 是以为子类没写的方法就不存在, <span class="nb">忘了继承.</span></p>
+</details>
+<div class="warn"><p><b>原文排版问题:</b> 讲义题干印成 „antrieb ausgeben()“, 下划线在 PDF 里丢了, 方法名是 <code>antrieb_ausgeben</code>. <span class="nb">上面已按代码改正.</span></p></div>
+</article>
+
+<article id="z6-4">
+<h3>4. 子类 Motorschiff: super() 调用被重写的方法<br><span class="de-title">Beispiel: Subklasse Motorschiff (2)</span></h3>
+<div class="card de">
+  <span class="folie">Zentralübung 6 · Folie 5 (Frage 2)</span>
+  <p>Was ist die Ausgabe von <code class="lc">print(Motorschiff(1000, 60))</code>?</p>
+  <ol type="a"><li>”&lt;__main__.Motorschiff object at <span class="nb">0x7faf6fa29120&gt;”</span></li><li>AttributeError</li><li>”Motorschiff: tonnage = 1000, beladung <span class="nb">= 0”</span></li></ol>
+  <p>(Lösung:) Mit super() wird auf die Oberklasse referenziert und es kann eine Methode dieser ausgeführt werden, obwohl sie eventuell überschrieben <span class="nb">wurde.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译</b>: 问 <code class="lc">print(Motorschiff(1000, 60))</code> 的输出. 讲义提示: 用 <code>super()</code> 可以引用父类, 并执行父类的方法, 即使这个方法已经被<span class="nb">子类重写.</span></p>
+  <p><b>思路</b>: print 调用 Motorschiff 的 <code>__str__</code> (子类重写过); 它返回的字符串又拼上了 <code>super().__str__()</code>, 也就是 Schiff <span class="nb">版本的结果.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p>答案是 <b>c</b>, 实际运行输出 <code class="lc">Motorschiff: tonnage = 1000, beladung = 0</code>. 构造方法里 <code class="lc">super().__init__(tonnage)</code> 让 Schiff 的构造方法设好 tonnage 和 beladung, 再加上 motorleistung. 打印时 Motorschiff 的 <code>__str__</code> 先写 „Motorschiff: “, 再用 <code>super().__str__()</code> 借用父类写好的 „tonnage = 1000, beladung = 0“, <span class="nb">不必重复那段拼接代码.</span></p>
+  <p>如果 Motorschiff 的 <code>__str__</code> 里写成 <code>self.__str__()</code>, 就会调用自己, 无限递归 (<code>RecursionError</code>). 这正是需要 <code>super()</code> 的原因: <span class="nb">明确要父类的版本.</span></p>
+</details>
+</article>
+
+<article id="z6-5">
+<h3>5. 子类 Segelschiff: super() 上没有属性<br><span class="de-title">Beispiel: Subklasse Segelschiff</span></h3>
+<div class="card de">
+  <span class="folie">Zentralübung 6 · Folie 6</span>
+  <p>Jedes Segelschiff hat zusätzlich eine <span class="nb">Segelfläche (m²).</span></p>
+<pre data-lang="python"><span class="tk-k">class </span><span class="tk-f">Segelschiff</span>(Schiff):
+    <span class="tk-k">def </span><span class="tk-f">__init__</span>(<span class="tk-b">self</span>, tonnage, segelflaeche):
+        <span class="tk-b">super</span>().<span class="tk-f">__init__</span>(tonnage)
+        <span class="tk-b">self</span>.segelflaeche = segelflaeche
+
+    <span class="tk-k">def </span><span class="tk-f">__str__</span>(<span class="tk-b">self</span>):
+        <span class="tk-k">return </span>(<span class="tk-s">"Segelschiff: tonnage = "
+                </span>+ <span class="tk-b">str</span>(<span class="tk-b">super</span>().tonnage)
+                + <span class="tk-s">", beladung = "
+                </span>+ <span class="tk-b">str</span>(<span class="tk-b">super</span>().beladung))
+
+    <span class="tk-k">def </span><span class="tk-f">antrieb_ausgeben</span>(<span class="tk-b">self</span>):
+        <span class="tk-k">return </span>(<span class="tk-s">"Segelschiff mit einer Segelflaeche von "
+                </span>+ <span class="tk-b">str</span>(<span class="tk-b">self</span>.segelflaeche))</pre>
+  <p>Was ist die Ausgabe von <code class="lc">print(Segelschiff(500, 50))</code>?</p>
+  <ol type="a"><li>”Motorschiff: tonnage = 500, beladung <span class="nb">= 0”</span></li><li>AttributeError</li><li>”Segelschiff: tonnage = 500, beladung <span class="nb">= 0”</span></li></ol>
+  <p>(Lösung:) Das super-Objekt hat keine Attribute tonnage und beladung. Attribute werden geerbt, gehören zu dem aktuellen Objekt und können mit self genutzt <span class="nb">werden.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译</b>: 每艘帆船另有一个帆面积 (平方米). 问 <code class="lc">print(Segelschiff(500, 50))</code> 的输出. 讲义提示: super 对象没有 tonnage 和 beladung 这两个属性; 属性是继承下来的, 属于当前对象本身, <span class="nb">要用 self 访问.</span></p>
+  <p><b>思路</b>: 分清<b>方法</b>和<b>属性</b>存在哪里. 方法定义在类里, 所以可以通过 <code>super()</code> 去父类找; 属性是 <code>__init__</code> 里用 <code>self.xxx = …</code> <span class="nb">存到对象自己身上的.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p>答案是 <b>b</b>, 实际运行报 <code class="lc">AttributeError: 'super' object has no attribute 'tonnage'</code>. 构造方法正常执行 (tonnage、beladung 都存在 Segelschiff 对象上), 出错是在 print 调用 <code>__str__</code> 时. <code>super()</code> 只是一个「去父类里找方法」的代理, 父类 Schiff 这个类本身没有 tonnage 属性, tonnage 在对象身上, 所以要写 <span class="nb"><code>self.tonnage</code>.</span></p>
+  <p>选 c 的想法是「父类的属性要用 super 取」, 这是本题要纠正的误解: 继承来的属性和自己的属性没有区别, <span class="nb">一律 <code>self.</code>.</span></p>
+</details>
+</article>
+
+<article id="z6-6">
+<h3>6. 改正后的 Segelschiff, 以及继承的小结<br><span class="de-title">Wissenswertes zur Vererbung (II): Segelboot · Motorschiff</span></h3>
+<div class="card de">
+  <span class="folie">Zentralübung 6 · Folie 7–8</span>
+<pre data-lang="python"><span class="tk-k">class </span><span class="tk-f">Segelschiff</span>(Schiff):
+    <span class="tk-k">def </span><span class="tk-f">__init__</span>(<span class="tk-b">self</span>, tonnage, segelflaeche):
+        <span class="tk-b">super</span>().<span class="tk-f">__init__</span>(tonnage)          <span class="tk-c"># oder self.tonnage = tonnage
+        </span><span class="tk-b">self</span>.segelflaeche = segelflaeche   <span class="tk-c"># zusätzliches Attribut
+
+    </span><span class="tk-k">def </span><span class="tk-f">__str__</span>(<span class="tk-b">self</span>):
+        <span class="tk-k">return </span>(<span class="tk-s">"Segelschiff: tonnage = "
+                </span>+ <span class="tk-b">str</span>(<span class="tk-b">self</span>.tonnage)
+                + <span class="tk-s">", beladung = "
+                </span>+ <span class="tk-b">str</span>(<span class="tk-b">self</span>.beladung))
+
+    <span class="tk-k">def </span><span class="tk-f">antrieb_ausgeben</span>(<span class="tk-b">self</span>):            <span class="tk-c"># die Methode antrieb_ausgeben() wird überschrieben
+        </span><span class="tk-k">return </span>(<span class="tk-s">"Segelschiff mit einer Segelflaeche von "
+                </span>+ <span class="tk-b">str</span>(<span class="tk-b">self</span>.segelflaeche))
+                                           <span class="tk-c"># Die Methode beladen() ist automatisch verfügbar.</span></pre>
+<pre data-lang="python"><span class="tk-k">class </span><span class="tk-f">Motorschiff</span>(Schiff):
+    <span class="tk-k">def </span><span class="tk-f">__init__</span>(<span class="tk-b">self</span>, tonnage, motorleistung):
+        <span class="tk-b">super</span>().<span class="tk-f">__init__</span>(tonnage)          <span class="tk-c"># oder self.tonnage = tonnage
+        </span><span class="tk-b">self</span>.motorleistung = motorleistung <span class="tk-c"># zusätzliches Attribut
+
+    </span><span class="tk-k">def </span><span class="tk-f">__str__</span>(<span class="tk-b">self</span>):
+        <span class="tk-k">return </span>(<span class="tk-s">"Motorschiff: "
+                </span>+ <span class="tk-b">super</span>().<span class="tk-f">__str__</span>())
+                                           <span class="tk-c"># die Methode antrieb_ausgeben() ist automatisch verfügbar.
+                                           # Die Methode beladen() ist automatisch verfügbar.</span></pre>
+  <p class="src">(Die Kommentare stehen auf den Folien als Beschriftungen neben dem <span class="nb">Code.)</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译</b>: 改正后的 Segelschiff 用 <code>self.tonnage</code>、<code>self.beladung</code>. 讲义在代码旁标注: 构造方法里调用父类构造方法 (「或者 self.tonnage = tonnage」); segelflaeche 是新增属性; <code>antrieb_ausgeben()</code> 被重写; <code>beladen()</code> 自动可用. Motorschiff 同样调用父类构造方法并新增 motorleistung, <code>antrieb_ausgeben()</code> 和 <code>beladen()</code> 都自动可用 <span class="nb">(没有重写).</span></p>
+  <p><b>思路</b>: 两个子类对照着看, 就是第 1 题说的三件事: 新增属性、重写方法、直接继承方法. Segelschiff 重写了 <code>antrieb_ausgeben</code>, Motorschiff 没有, 所以第 3 题输出的是 Schiff <span class="nb">的版本.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p>改正后 <code class="lc">print(Segelschiff(500, 50))</code> 输出 <code class="lc">Segelschiff: tonnage = 500, beladung = 0</code>, <code class="lc">Segelschiff(500, 50).antrieb_ausgeben()</code> 返回 <code class="lc">Segelschiff mit einer Segelflaeche von 50</code>.</p>
+</details>
+<div class="warn"><p><b>讲义说法不严谨:</b> 标注「oder self.tonnage = tonnage」容易误导. 只写 <code class="lc">self.tonnage = tonnage</code> 而不调用 <code class="lc">super().__init__(tonnage)</code>, Schiff 构造方法里的 <code class="lc">self.beladung = 0</code> 就不会执行, 对象没有 beladung 属性, 之后 print 或 <code>beladen()</code> 都会报 <code class="lc">AttributeError: ... has no attribute 'beladung'</code> (已实际运行). 要替换就得把父类构造方法里的<b>每一行</b>都抄过来, 这正是第 1 题说的「子类构造方法要初始化所有属性」, 也是推荐用 super <span class="nb">的原因.</span></p></div>
+</article>
+</section>
+
+<section class="part" id="b7">
+<h2>Übungsblatt 7<br><span class="de-title">Aufgabe 7-1 bis 7-4 · Klassen, Wiederverwendung von Funktionen, Vererbung</span><small><span class="rl">对应 <a href="EIPS-07-类之间的关联与继承.html#vererbung">EIPS 07 · 继承</a>、<a href="EIPS-07-类之间的关联与继承.html#super">调用父类的构造方法</a>、<a href="EIPS-07-类之间的关联与继承.html#bindung">动态绑定</a>, 以及上面的 <a href="#z6">Zentralübung 6</a>、<a href="#b5">Blatt 5</a>、<a href="#b6">Blatt 6</a>;</span><span class="rl">源文件 angabe07.zip (angabe07.pdf、investitionsrechner.py、tilgungsrechner.py、tierrechner.py、wohnungsrechner.py、berechnungen_a.py、berechnungen_b.py、figur.py、fahrzeug.py、point.py);</span><span class="rl">7-1、7-3 是课堂题 (Präsenz, 在 27. 和 30.11.2026 的练习课上做), 7-2、7-4 是家庭作业 (Hausaufgabe, 09.12.2026 14:00 前通过 GATE 提交);</span><span class="rl">没有官方答案, 下面的程序都用 Python 3 实际运行过.</span></small></h2>
+
+<article id="b7-0">
+<h3>总说明<br><span class="de-title">Allgemeine Hinweise</span></h3>
+<div class="card de">
+  <span class="folie">Übungsblatt 7 · Allgemeine Hinweise</span>
+  <ul>
+    <li>Die Präsenzaufgaben werden in den Übungen am 27. und 30. November bearbeitet. Die Hausaufgaben können bis zum 09.12.2026 um 14:00 Uhr über GATE abgegeben <span class="nb">werden.</span></li>
+    <li>Dieses Übungsblatt bezieht sich auf Kapitel 7 der Vorlesung und der <span class="nb">Zentralübung.</span></li>
+    <li>Erstellen Sie zu jeder Aufgabe ein Programm, das den Namen trägt, der in der Aufgabe <span class="nb">gefordert ist.</span></li>
+  </ul>
+</div>
+<div class="zh">
+  <p><b>翻译</b>: 课堂题在 11 月 27 日和 30 日的练习课上做, 家庭作业 12 月 9 日 14:00 前通过 GATE 提交. 本单对应讲义第 7 章和中心练习课. 每题写一个程序, <span class="nb">文件名按题目要求.</span></p>
+  <p><b>思路</b>: 7-1、7-2 把 Blatt 5 的两个计算程序改写成类, 再让它们配合一个通用函数 (考察「只要有同名方法就能调用」); 7-3、7-4 在 Blatt 6 的 Figur、Fahrzeug 上派生子类 (考察继承和 super). 7-1 和 7-2、7-3 和 7-4 两两结构相同, 课堂题做懂了, <span class="nb">家庭作业照着改.</span></p>
+</div>
+</article>
+
+<article id="b7-1">
+<h3>7-1 把投资计算器写成类 (课堂题)<br><span class="de-title">Aufgabe 7-1 · Klassen und Wiederverwendung von Funktionen</span></h3>
+<div class="card de">
+  <span class="folie">Übungsblatt 7 · Aufgabe 7-1 · Präsenz</span>
+  <p>Nehmen Sie für diese Aufgabe das im folgenden abgedruckte Programm investitionsrechner.py von Übungsblatt 5, Aufgabe 5-1, zur Grundlage und modifizieren Sie dieses schrittweise wie in den Teilaufgaben angegeben. Sie können das Programm auch als Teil der Angabe dieses Blatts <span class="nb">herunterladen.</span></p>
+<pre data-lang="python">investitionsbetrag = <span class="tk-b">float</span>(<span class="tk-b">input</span>(<span class="tk-s">"Wie hoch ist die Investition: "</span>))
+herstellungskosten = <span class="tk-n">22500
+</span>verkaufspreis = <span class="tk-n">25000
+</span>anzahl_verkaufter_autos = <span class="tk-b">int</span>(<span class="tk-b">input</span>(<span class="tk-s">"Wie viele Autos werden im ersten Jahr verkauft: "</span>))
+verkaufssteigerung = <span class="tk-n">5
+</span>gesamtgewinn = <span class="tk-n">0.0
+</span>anzahl_jahre = <span class="tk-n">1
+
+</span><span class="tk-k">while </span>gesamtgewinn &lt; investitionsbetrag:
+    kosten_pro_jahr = herstellungskosten * anzahl_verkaufter_autos
+    umsatz_pro_jahr = verkaufspreis * anzahl_verkaufter_autos
+
+    gewinn_pro_jahr = umsatz_pro_jahr - kosten_pro_jahr
+
+    gesamtgewinn = gesamtgewinn + gewinn_pro_jahr
+
+    <span class="tk-b">print</span>(<span class="tk-s">"Jahr " </span>+ <span class="tk-b">str</span>(anzahl_jahre) + <span class="tk-s">":"</span>)
+    <span class="tk-b">print</span>(<span class="tk-s">"        Anzahl verkaufter Autos: " </span>+ <span class="tk-b">str</span>(anzahl_verkaufter_autos))
+    <span class="tk-b">print</span>(<span class="tk-s">"        Kosten: " </span>+ <span class="tk-b">str</span>(kosten_pro_jahr))
+    <span class="tk-b">print</span>(<span class="tk-s">"        Umsatz: " </span>+ <span class="tk-b">str</span>(umsatz_pro_jahr))
+    <span class="tk-b">print</span>(<span class="tk-s">"        Gewinn: " </span>+ <span class="tk-b">str</span>(gewinn_pro_jahr))
+    <span class="tk-b">print</span>(<span class="tk-s">"        Gesamtgewinn: " </span>+ <span class="tk-b">str</span>(gesamtgewinn))
+
+    anzahl_jahre += <span class="tk-n">1
+    </span>anzahl_verkaufter_autos = <span class="tk-b">int</span>(
+        anzahl_verkaufter_autos * (<span class="tk-n">1 </span>+ verkaufssteigerung / <span class="tk-n">100</span>)
+    )</pre>
+  <p><b>a)</b> Definieren Sie eine Klasse <code>Investitionsrechner</code>, in welcher die Herstellungskosten für ein Auto, der Verkaufspreis sowie die zu erwartende prozentuale Verkaufssteigerung als geeignete Attribute angelegt werden. Dabei sollen die Werte hierfür während der Initialisierung eines Objekts übergeben werden. Außerdem soll in dieser Klasse die Berechnung des Gesamtgewinns sowie der verstrichenen Jahre (und deren Ausgabe) in eine eigene Methode <code>berechne_amortisierung()</code> ausgelagert werden. Diese Methode soll den Investitionsbetrag sowie die Anzahl verkaufter Autos im ersten Jahr als Parameter erhalten. Speichern Sie Ihr Programm als <code>investitionsrechner_a.py</code> ab.</p>
+  <p>Testen Sie Ihr Programm, indem Sie ein Objekt der Klasse erstellen und danach die Methode <code>berechne_amortisierung()</code> ausführen. Wählen Sie für die Herstellungskosten 22500 Euro, für den Verkaufspreis 25000 Euro und eine Verkaufssteigerung von 5%. Beim Aufruf von <code>berechne_amortisierung()</code> wählen Sie 1) einen Investitionsbetrag von einer Million Euro und eine Anzahl von 50 im ersten Jahr verkauften Autos, 2) einen Investitionsbetrag von 25 Millionen Euro und eine Anzahl von 1000 im ersten Jahr verkauften <span class="nb">Autos.</span></p>
+  <p>Damit Ihr Programm mit den automatischen Tests funktioniert, achten Sie auf die exakte Reihenfolge der Parameter wie im Text beschrieben und lassen die Ausgabe des Programms wie in <span class="nb">Übungsblatt 5.</span></p>
+  <p><b>b)</b> Ein Nutzer Ihrer gerade geschriebenen Klasse <code>Investitionsrechner</code> ist der Meinung, das Attribut Verkaufssteigerung werde dafür genutzt, um generell anzugeben, ob es zu einer Verkaufssteigerung kommen wird oder nicht, und nutzt Ihre Klasse wie <span class="nb">folgt:</span></p>
+<pre data-lang="python"><span class="tk-k">from </span>investitionsrechner_a <span class="tk-k">import </span>Investitionsrechner
+
+rechner = Investitionsrechner(<span class="tk-n">22500</span>, <span class="tk-n">25000</span>, <span class="tk-s">"ja"</span>)
+rechner.berechne_amortisierung(<span class="tk-n">1000000</span>, <span class="tk-n">50</span>)</pre>
+  <p>In der Folge kommt es während der Ausführung dieses Programms zu einem Fehler. Erklären Sie kurz, welcher Fehler auftritt, sowie wann und wieso, zu diesem Zeitpunkt, der Fehler <span class="nb">auftritt.</span></p>
+  <p><b>c)</b> Ein Nutzer Ihrer Klasse <code>Investitionsrechner</code> nutzt außerdem die beiden unten abgedruckten Klassen <code>PinguinPopulation</code> und <code>EisbaerFutterbedarf</code>. Des Weiteren hat er sich eine Funktion <code class="lc">berechnung_durchfuehren()</code> geschrieben, welche genutzt werden kann, um sowohl die Berechnung in der Klasse <code>PinguinPopulation</code> als auch in der Klasse <code>EisbaerFutterbedarf</code> zu starten. Verändern Sie Ihre Klasse <code>Investitionsrechner</code> so, dass diese ebenfalls von der Funktion <code class="lc">berechnung_durchfuehren()</code> ausgeführt werden kann. Erklären Sie kurz, wieso dieses Verhalten <span class="nb">möglich ist.</span></p>
+  <p>Speichern Sie Ihre aktualisierte Klasse <code>Investitionsrechner</code> in einer Datei mit dem Namen <code>investitionsrechner_b.py</code>. Die Funktion <code class="lc">berechnung_durchfuehren()</code> sowie der Aufruf dieser für alle Klassen sehen wie <span class="nb">folgt aus:</span></p>
+<pre data-lang="python"><span class="tk-k">from </span>tierrechner <span class="tk-k">import </span>PinguinPopulation, EisbaerFutterbedarf
+<span class="tk-k">from </span>investitionsrechner_b <span class="tk-k">import </span>Investitionsrechner
+
+
+<span class="tk-k">def </span><span class="tk-f">berechnung_durchfuehren</span>(rechner):
+    rechner.konfigurieren()
+    ergebnis = rechner.berechnen()
+    <span class="tk-b">print</span>()
+
+
+berechnung_durchfuehren(PinguinPopulation())
+
+berechnung_durchfuehren(EisbaerFutterbedarf())
+
+berechnung_durchfuehren(Investitionsrechner())</pre>
+  <p>Sie können dieses Programm (<code>berechnungen_a.py</code>) zusammen mit den beiden folgenden benötigten Klassen <code>PinguinPopulation</code> und <code>EisbaerFutterbedarf</code> (<code>tierrechner.py</code>) als Teil der Angabe des Übungsblatts herunterladen und zum lokalen Testen nutzen, indem Sie sie im gleichen Verzeichnis wie <code>investitionsrechner_b.py</code> <span class="nb">abspeichern.</span></p>
+<pre data-lang="python"><span class="tk-k">class </span><span class="tk-f">PinguinPopulation</span>:
+    <span class="tk-k">def </span><span class="tk-f">konfigurieren</span>(<span class="tk-b">self</span>):
+        einlesen_aktuelle_population = <span class="tk-b">input</span>(
+            <span class="tk-s">"Wie gross ist die aktuelle Pinguinpopulation? "
+        </span>)
+        <span class="tk-b">self</span>.aktuelle_population = <span class="tk-b">int</span>(einlesen_aktuelle_population)
+
+        einlesen_wachstums_rate = <span class="tk-b">input</span>(
+            <span class="tk-s">"Wie hoch ist das jaehrliche Wachstum der Population (in Prozent)? "
+        </span>)
+        <span class="tk-b">self</span>.wachstums_rate = <span class="tk-b">float</span>(einlesen_wachstums_rate)
+
+        einlesen_anzahl_jahre = <span class="tk-b">input</span>(
+            <span class="tk-s">"Fuer in wie vielen Jahren soll die Populationsgroesse berechnet werden? "
+        </span>)
+        <span class="tk-b">self</span>.anzahl_jahre = <span class="tk-b">int</span>(einlesen_anzahl_jahre)
+
+    <span class="tk-k">def </span><span class="tk-f">berechnen</span>(<span class="tk-b">self</span>):
+        populationsgroesse = <span class="tk-b">int</span>(
+            <span class="tk-b">self</span>.aktuelle_population
+            * (<span class="tk-n">1 </span>+ (<span class="tk-b">self</span>.wachstums_rate / <span class="tk-n">100</span>)) ** <span class="tk-b">self</span>.anzahl_jahre
+        )
+        <span class="tk-b">print</span>(
+            <span class="tk-s">"Nach "
+            </span>+ <span class="tk-b">str</span>(<span class="tk-b">self</span>.anzahl_jahre)
+            + <span class="tk-s">" Jahren betraegt die Populationsgroesse "
+            </span>+ <span class="tk-b">str</span>(populationsgroesse)
+            + <span class="tk-s">" Individuen"
+        </span>)
+
+        <span class="tk-k">return </span>populationsgroesse
+
+
+<span class="tk-k">class </span><span class="tk-f">EisbaerFutterbedarf</span>:
+    <span class="tk-k">def </span><span class="tk-f">konfigurieren</span>(<span class="tk-b">self</span>):
+        einlesen_anzahl_eisbaeren = <span class="tk-b">input</span>(<span class="tk-s">"Wie viele Eisbaeren halten Sie zur Zeit? "</span>)
+        <span class="tk-b">self</span>.anzahl_eisbaeren = <span class="tk-b">int</span>(einlesen_anzahl_eisbaeren)
+
+        einlesen_futter_bedarf = <span class="tk-b">input</span>(
+            <span class="tk-s">"Wie viele Kilogramm Futter benoetigt ein Eisbaer pro Tag? "
+        </span>)
+        <span class="tk-b">self</span>.futter_bedarf = <span class="tk-b">float</span>(einlesen_futter_bedarf)
+
+        einlesen_anzahl_tage = <span class="tk-b">input</span>(
+            <span class="tk-s">"Fuer wie viele Tage soll der Futterbedarf berechnet werden? "
+        </span>)
+        <span class="tk-b">self</span>.anzahl_tage = <span class="tk-b">float</span>(einlesen_anzahl_tage)
+
+    <span class="tk-k">def </span><span class="tk-f">berechnen</span>(<span class="tk-b">self</span>):
+        futterbedarf = <span class="tk-b">self</span>.anzahl_eisbaeren * <span class="tk-b">self</span>.futter_bedarf * <span class="tk-b">self</span>.anzahl_tage
+        <span class="tk-b">print</span>(<span class="tk-s">"Sie benoetigen " </span>+ <span class="tk-b">str</span>(futterbedarf) + <span class="tk-s">" kg Futter."</span>)
+
+        <span class="tk-k">return </span>futterbedarf</pre>
+</div>
+<div class="zh">
+  <p><b>翻译</b>: 以 Blatt 5 题 5-1 的 investitionsrechner.py 为基础, 按小题一步步改. a) 定义类 Investitionsrechner, 把每辆车的生产成本、售价和预计的年销量增长率 (百分比) 作为属性, 在创建对象时传入; 把计算累计利润和经过的年数 (连同输出) 放进方法 <code>berechne_amortisierung()</code>, 它接收投资额和第一年销量两个参数. 保存为 investitionsrechner_a.py. 测试: 成本 22500、售价 25000、增长 5%, 分别调用 1) 投资一百万、第一年 50 辆, 2) 投资两千五百万、第一年 1000 辆. 参数顺序要和题目一致, 输出格式和 Blatt 5 相同 (自动测试会检查). b) 一个用户以为增长率属性只是表示「会不会增长」, 传了 "ja", 程序运行中出错. 简要说明出了什么错、什么时候、为什么在那个时刻出错. c) 用户还有两个类 PinguinPopulation (企鹅种群) 和 EisbaerFutterbedarf (北极熊饲料需求), 并写了函数 <code class="lc">berechnung_durchfuehren()</code>, 它能启动这两个类的计算. 修改 Investitionsrechner, 使它也能被这个函数执行, 并解释为什么可行. 保存为 investitionsrechner_b.<span class="nb">py.</span></p>
+  <p><b>思路</b>: a) 原程序里固定不变的三个量变成 <code>__init__</code> 的参数和属性, 每次计算才给的两个量变成方法参数; 循环体原样搬进方法, 只把三个量改成 <code>self.xxx</code>. b) 想清楚 "ja" 第一次参与运算是在哪一行: Python 不检查类型, 存属性时不会报错. c) 看 <code>berechnung_durchfuehren</code> 对参数做了什么: 它只调用 <code>konfigurieren()</code> 和 <code>berechnen()</code>, 而且是用无参数的 <code>Investitionsrechner()</code> <span class="nb">创建对象.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>a)</b> investitionsrechner_a.<span class="nb">py:</span></p>
+<pre data-lang="python"><span class="tk-k">class </span><span class="tk-f">Investitionsrechner</span>:
+    <span class="tk-k">def </span><span class="tk-f">__init__</span>(<span class="tk-b">self</span>, herstellungskosten, verkaufspreis, verkaufssteigerung):
+        <span class="tk-b">self</span>.herstellungskosten = herstellungskosten
+        <span class="tk-b">self</span>.verkaufspreis = verkaufspreis
+        <span class="tk-b">self</span>.verkaufssteigerung = verkaufssteigerung
+
+    <span class="tk-k">def </span><span class="tk-f">berechne_amortisierung</span>(<span class="tk-b">self</span>, investitionsbetrag, anzahl_verkaufter_autos):
+        gesamtgewinn = <span class="tk-n">0.0
+        </span>anzahl_jahre = <span class="tk-n">1
+
+        </span><span class="tk-k">while </span>gesamtgewinn &lt; investitionsbetrag:
+            kosten_pro_jahr = <span class="tk-b">self</span>.herstellungskosten * anzahl_verkaufter_autos
+            umsatz_pro_jahr = <span class="tk-b">self</span>.verkaufspreis * anzahl_verkaufter_autos
+
+            gewinn_pro_jahr = umsatz_pro_jahr - kosten_pro_jahr
+
+            gesamtgewinn = gesamtgewinn + gewinn_pro_jahr
+
+            <span class="tk-b">print</span>(<span class="tk-s">"Jahr " </span>+ <span class="tk-b">str</span>(anzahl_jahre) + <span class="tk-s">":"</span>)
+            <span class="tk-b">print</span>(<span class="tk-s">"        Anzahl verkaufter Autos: " </span>+ <span class="tk-b">str</span>(anzahl_verkaufter_autos))
+            <span class="tk-b">print</span>(<span class="tk-s">"        Kosten: " </span>+ <span class="tk-b">str</span>(kosten_pro_jahr))
+            <span class="tk-b">print</span>(<span class="tk-s">"        Umsatz: " </span>+ <span class="tk-b">str</span>(umsatz_pro_jahr))
+            <span class="tk-b">print</span>(<span class="tk-s">"        Gewinn: " </span>+ <span class="tk-b">str</span>(gewinn_pro_jahr))
+            <span class="tk-b">print</span>(<span class="tk-s">"        Gesamtgewinn: " </span>+ <span class="tk-b">str</span>(gesamtgewinn))
+
+            anzahl_jahre += <span class="tk-n">1
+            </span>anzahl_verkaufter_autos = <span class="tk-b">int</span>(
+                anzahl_verkaufter_autos * (<span class="tk-n">1 </span>+ <span class="tk-b">self</span>.verkaufssteigerung / <span class="tk-n">100</span>)
+            )
+
+
+<span class="tk-k">if </span>__name__ == <span class="tk-s">"__main__"</span>:
+    rechner = Investitionsrechner(<span class="tk-n">22500</span>, <span class="tk-n">25000</span>, <span class="tk-n">5</span>)
+    rechner.berechne_amortisierung(<span class="tk-n">1000000</span>, <span class="tk-n">50</span>)
+    rechner.berechne_amortisierung(<span class="tk-n">25000000</span>, <span class="tk-n">1000</span>)</pre>
+  <p>实际运行: 情况 1 用 8 年回本, <span class="nb">第 1 年和最后一年是</span></p>
+<pre data-lang="output">Jahr 1:
+        Anzahl verkaufter Autos: 50
+        Kosten: 1125000
+        Umsatz: 1250000
+        Gewinn: 125000
+        Gesamtgewinn: 125000.0
+...
+Jahr 8:
+        Anzahl verkaufter Autos: 66
+        Kosten: 1485000
+        Umsatz: 1650000
+        Gewinn: 165000
+        Gesamtgewinn: 1147500.0</pre>
+  <p>情况 2 用 9 年回本, 最后一年是 <code>Jahr 9:</code> 销量 1473, 累计利润 <code>27525000.0</code>. 每辆车利润 2500 欧元, 销量每年 ×1.05 再取整, 所以和 Blatt 5 的输出逐行相同. <code class="lc">if __name__ == "__main__":</code> 让测试代码只在直接运行这个文件时执行, 被 b) 的程序 import <span class="nb">时不会先跑一遍测试.</span></p>
+  <p><b>b)</b> 出现 <code class="lc">TypeError: unsupported operand type(s) for /: 'str' and 'int'</code>. 创建对象时不报错: <code>__init__</code> 只是把 "ja" 存进属性, Python 不检查类型. 方法开始后第一年的计算也不报错, 因为成本、售价和销量都没问题, 输出了完整的 <code>Jahr 1:</code> 五行. 错误发生在第一年末尾计算下一年销量的 <code class="lc">self.verkaufssteigerung / 100</code>: 这是 "ja" 第一次参与运算, 字符串不能除以整数. 实际运行输出就是先打印第 1 年, 再出 <span class="nb">traceback.</span></p>
+  <p><b>c)</b> investitionsrechner_b.<span class="nb">py:</span></p>
+<pre data-lang="python"><span class="tk-k">class </span><span class="tk-f">Investitionsrechner</span>:
+    <span class="tk-k">def </span><span class="tk-f">konfigurieren</span>(<span class="tk-b">self</span>):
+        <span class="tk-b">self</span>.herstellungskosten = <span class="tk-b">int</span>(<span class="tk-b">input</span>(<span class="tk-s">"Wie hoch sind die Herstellungskosten pro Auto: "</span>))
+        <span class="tk-b">self</span>.verkaufspreis = <span class="tk-b">int</span>(<span class="tk-b">input</span>(<span class="tk-s">"Wie hoch ist der Verkaufspreis pro Auto: "</span>))
+        <span class="tk-b">self</span>.verkaufssteigerung = <span class="tk-b">float</span>(<span class="tk-b">input</span>(<span class="tk-s">"Wie hoch ist die jaehrliche Verkaufssteigerung (in Prozent): "</span>))
+        <span class="tk-b">self</span>.investitionsbetrag = <span class="tk-b">float</span>(<span class="tk-b">input</span>(<span class="tk-s">"Wie hoch ist die Investition: "</span>))
+        <span class="tk-b">self</span>.anzahl_verkaufter_autos = <span class="tk-b">int</span>(<span class="tk-b">input</span>(<span class="tk-s">"Wie viele Autos werden im ersten Jahr verkauft: "</span>))
+
+    <span class="tk-k">def </span><span class="tk-f">berechnen</span>(<span class="tk-b">self</span>):
+        anzahl_verkaufter_autos = <span class="tk-b">self</span>.anzahl_verkaufter_autos
+        gesamtgewinn = <span class="tk-n">0.0
+        </span>anzahl_jahre = <span class="tk-n">1
+
+        </span><span class="tk-k">while </span>gesamtgewinn &lt; <span class="tk-b">self</span>.investitionsbetrag:
+            kosten_pro_jahr = <span class="tk-b">self</span>.herstellungskosten * anzahl_verkaufter_autos
+            umsatz_pro_jahr = <span class="tk-b">self</span>.verkaufspreis * anzahl_verkaufter_autos
+
+            gewinn_pro_jahr = umsatz_pro_jahr - kosten_pro_jahr
+
+            gesamtgewinn = gesamtgewinn + gewinn_pro_jahr
+
+            <span class="tk-b">print</span>(<span class="tk-s">"Jahr " </span>+ <span class="tk-b">str</span>(anzahl_jahre) + <span class="tk-s">":"</span>)
+            <span class="tk-b">print</span>(<span class="tk-s">"        Anzahl verkaufter Autos: " </span>+ <span class="tk-b">str</span>(anzahl_verkaufter_autos))
+            <span class="tk-b">print</span>(<span class="tk-s">"        Kosten: " </span>+ <span class="tk-b">str</span>(kosten_pro_jahr))
+            <span class="tk-b">print</span>(<span class="tk-s">"        Umsatz: " </span>+ <span class="tk-b">str</span>(umsatz_pro_jahr))
+            <span class="tk-b">print</span>(<span class="tk-s">"        Gewinn: " </span>+ <span class="tk-b">str</span>(gewinn_pro_jahr))
+            <span class="tk-b">print</span>(<span class="tk-s">"        Gesamtgewinn: " </span>+ <span class="tk-b">str</span>(gesamtgewinn))
+
+            anzahl_jahre += <span class="tk-n">1
+            </span>anzahl_verkaufter_autos = <span class="tk-b">int</span>(
+                anzahl_verkaufter_autos * (<span class="tk-n">1 </span>+ <span class="tk-b">self</span>.verkaufssteigerung / <span class="tk-n">100</span>)
+            )
+
+        <span class="tk-k">return </span>anzahl_jahre - <span class="tk-n">1</span></pre>
+  <p>要点有两个. 一: 函数调用的是 <code>Investitionsrechner()</code>, 不带参数, 所以 <code>__init__</code> 不能再要求参数 (这里干脆不写 <code>__init__</code>, 用默认的); 原来通过参数传入的五个值改在 <code>konfigurieren()</code> 里用 <code>input</code> 读入, 存成属性. 二: 计算放进无参数的方法 <code>berechnen()</code>, 返回一个结果 (这里返回回本的年数, 函数把它存进 <span class="nb">ergebnis).</span></p>
+  <p>为什么可行: <code>berechnung_durchfuehren</code> 不关心传进来的是哪个类的对象, 只是调用 <code>rechner.konfigurieren()</code> 和 <code>rechner.berechnen()</code>. 调用时 Python 在运行期根据对象的实际类找这个名字的方法 (动态绑定), 三个类没有共同的父类, 但只要都有这两个同名方法就能用. 这种「只看有没有这个方法」的做法叫 <b>Duck Typing 鸭子类型</b> (走起来像鸭子、叫起来像鸭子, <span class="nb">就当它是鸭子).</span></p>
+  <p>实际运行 berechnungen_a.py (输入: 企鹅 1000 只、增长 5%、10 年; 北极熊 3 只、每天 2 kg、100 天; 投资部分 22500、25000、5、1000000、50): 依次输出 <code class="lc">Nach 10 Jahren betraegt die Populationsgroesse 1628 Individuen</code>、<code class="lc">Sie benoetigen 600.0 kg Futter.</code>, 以及和 a) 情况 1 相同的 8 <span class="nb">年计算.</span></p>
+</details>
+<div class="warn"><p><b>原文排版问题:</b> 题面里印出的 tierrechner.py 行号是 „1, 2, 2, 3 …“, 第 2 号重复了一次; 随单下载的文件内容正常, <span class="nb">上面按文件照录.</span></p></div>
+</article>
+
+<article id="b7-2">
+<h3>7-2 把还款计算器写成类 (家庭作业)<br><span class="de-title">Aufgabe 7-2 · Klassen und Wiederverwendung von Funktionen</span></h3>
+<div class="card de">
+  <span class="folie">Übungsblatt 7 · Aufgabe 7-2 · Hausaufgabe</span>
+  <p>Nehmen Sie sich für diese Aufgabe die Klasse <code>Tilgungsrechner</code> von Übungsblatt 5, Aufgabe 5-2, zur Grundlage und modifizieren Sie diese schrittweise wie in den Teilaufgaben angegeben. Sie können die Klasse auch als Teil der Angabe dieses Blatts <span class="nb">herunterladen.</span></p>
+<pre data-lang="python"><span class="tk-c"># gegeben
+</span>darlehensbetrag = <span class="tk-b">float</span>(<span class="tk-b">input</span>(<span class="tk-s">"Darlehensbetrag: "</span>))
+zinssatz = <span class="tk-b">float</span>(<span class="tk-b">input</span>(<span class="tk-s">"Zinssatz: "</span>))
+tilgungssatz = <span class="tk-b">float</span>(<span class="tk-b">input</span>(<span class="tk-s">"Tilgungssatz: "</span>))
+
+<span class="tk-c"># berechnen
+</span>jahresrate = darlehensbetrag * (zinssatz + tilgungssatz) / <span class="tk-n">100
+</span>restschuld = darlehensbetrag
+jahr = <span class="tk-n">1
+
+</span><span class="tk-k">while </span>restschuld &gt; <span class="tk-n">0</span>:
+    jahreszinsen = restschuld * zinssatz / <span class="tk-n">100
+    </span>jahrestilgung = jahresrate - jahreszinsen
+
+    <span class="tk-k">if </span>jahrestilgung &gt;= restschuld:
+        jahrestilgung = restschuld
+
+    restschuld = restschuld - jahrestilgung
+
+    <span class="tk-b">print</span>(<span class="tk-s">"Jahr " </span>+ <span class="tk-b">str</span>(jahr) + <span class="tk-s">":"</span>)
+    <span class="tk-b">print</span>(<span class="tk-s">"        Jahreszinsen: " </span>+ <span class="tk-b">str</span>(jahreszinsen))
+    <span class="tk-b">print</span>(<span class="tk-s">"        Jahrestilgung: " </span>+ <span class="tk-b">str</span>(jahrestilgung))
+    <span class="tk-b">print</span>(<span class="tk-s">"        Restschuld: " </span>+ <span class="tk-b">str</span>(restschuld))
+
+    jahr += <span class="tk-n">1</span></pre>
+  <p class="src">(Inhalt der mitgelieferten Datei tilgungsrechner.<span class="nb">py.)</span></p>
+  <p><b>a)</b> Definieren Sie eine Klasse <code>Tilgungsrechner</code>, in welcher der Zinssatz sowie der Tilgungssatz als geeignete Attribute angelegt werden. Dabei sollen die Werte hierfür während der Initialisierung eines Objekts übergeben werden. Außerdem sollen in dieser Klasse die mathematischen Berechnungen und Ausgaben in eine eigene Methode <code>berechne_restschuld()</code> ausgelagert werden, die einen formalen Parameter für die Übergabe des Darlehensbetrags hat. Speichern Sie Ihr Programm als <span class="nb"><code>tilgungsrechner_a.py</code> ab.</span></p>
+  <p>Testen Sie Ihr Programm, indem Sie ein Objekt der Klasse erstellen und danach die Methode <code>berechne_restschuld()</code> ausführen. Wählen Sie für den Zinssatz 2% und für den Tilgungssatz 10%. Für den Darlehensbetrag übergeben Sie 1) 10 000 Euro bzw. 2) 200 000 <span class="nb">Euro.</span></p>
+  <p>Damit Ihr Programm mit den automatischen Tests funktioniert, achten Sie auf die exakte Reihenfolge der Parameter wie im Text beschrieben und lassen die Ausgabe des Programms wie in <span class="nb">Übungsblatt 5.</span></p>
+  <p><b>b)</b> Ein Nutzer Ihrer gerade geschriebenen Klasse <code>Tilgungsrechner</code> verwendet diese falsch und übergibt alle Parameter als Werte vom <span class="nb">Typ <code>str</code>:</span></p>
+<pre data-lang="python"><span class="tk-k">from </span>tilgungsrechner_a <span class="tk-k">import </span>Tilgungsrechner
+
+rechner = Tilgungsrechner(<span class="tk-s">"2"</span>, <span class="tk-s">"10"</span>)
+rechner.berechne_restschuld(<span class="tk-s">"20000"</span>)</pre>
+  <p>In der Folge kommt es während der Ausführung dieses Programms zu einem Fehler. Erklären Sie kurz, welcher Fehler auftritt, sowie wann und wieso, zu diesem Zeitpunkt, der Fehler <span class="nb">auftritt.</span></p>
+  <p><b>c)</b> Ein Nutzer Ihrer Klasse <code>Tilgungsrechner</code> nutzt außerdem die beiden unten abgedruckten Klassen <code>Mieteinnahmen</code> und <code>Gehaltskosten</code>. Des Weiteren hat er sich eine Funktion <code class="lc">berechnung_durchfuehren()</code> geschrieben, welche genutzt werden kann, um sowohl die Konfiguration und Berechnung in der Klasse <code>Mieteinnahmen</code> als auch in der Klasse <code>Gehaltskosten</code> zu starten. Verändern Sie Ihre Klasse <code>Tilgungsrechner</code> so, dass diese ebenfalls von der Funktion <code class="lc">berechnung_durchfuehren()</code> ausgeführt werden kann. Erklären Sie kurz, wieso dieses Verhalten <span class="nb">möglich ist.</span></p>
+  <p>Speichern Sie Ihre aktualisierte Klasse <code>Tilgungsrechner</code> in einer Datei mit dem Namen <code>tilgungsrechner_b.py</code>. Die Funktion <code class="lc">berechnung_durchfuehren()</code> sowie der Aufruf dieser für alle Klassen sehen wie <span class="nb">folgt aus:</span></p>
+<pre data-lang="python"><span class="tk-k">from </span>wohnungsrechner <span class="tk-k">import </span>Mieteinnahmen, Gehaltskosten
+<span class="tk-k">from </span>tilgungsrechner_b <span class="tk-k">import </span>Tilgungsrechner
+
+
+<span class="tk-k">def </span><span class="tk-f">berechnung_durchfuehren</span>(rechner):
+    rechner.konfigurieren()
+    ergebnis = rechner.berechnen()
+    <span class="tk-b">print</span>()
+
+
+berechnung_durchfuehren(Mieteinnahmen())
+
+berechnung_durchfuehren(Gehaltskosten())
+
+berechnung_durchfuehren(Tilgungsrechner())</pre>
+  <p>Sie können dieses Programm (<code>berechnungen_b.py</code>) zusammen mit den beiden folgenden benötigten Klassen <code>Mieteinnahmen</code> und <code>Gehaltskosten</code> (<code>wohnungsrechner.py</code>) als Teil der Angabe des Übungsblatts herunterladen und zum lokalen Testen nutzen, indem Sie sie im gleichen Verzeichnis wie <code>tilgungsrechner_b.py</code> <span class="nb">abspeichern.</span></p>
+<pre data-lang="python"><span class="tk-k">class </span><span class="tk-f">Mieteinnahmen</span>:
+    <span class="tk-k">def </span><span class="tk-f">konfigurieren</span>(<span class="tk-b">self</span>):
+        einlesen_vermietete_einheiten = <span class="tk-b">input</span>(
+            <span class="tk-s">"Wie viele Wohnungen haben Sie vermietet? "
+        </span>)
+        <span class="tk-b">self</span>.vermietete_einheiten = <span class="tk-b">int</span>(einlesen_vermietete_einheiten)
+
+        einlesen_miete_pro_einheit = <span class="tk-b">input</span>(
+            <span class="tk-s">"Wie hoch ist die monatliche Miete pro Wohnung? "
+        </span>)
+        <span class="tk-b">self</span>.miete_pro_einheit = <span class="tk-b">float</span>(einlesen_miete_pro_einheit)
+
+        einlesen_zeitraum = <span class="tk-b">input</span>(
+            <span class="tk-s">"Fuer wie viele Monate wollen Sie die Mieteinnahmen berechnen? "
+        </span>)
+        <span class="tk-b">self</span>.zeitraum = <span class="tk-b">int</span>(einlesen_zeitraum)
+
+    <span class="tk-k">def </span><span class="tk-f">berechnen</span>(<span class="tk-b">self</span>):
+        einnahmen = <span class="tk-b">self</span>.vermietete_einheiten * <span class="tk-b">self</span>.miete_pro_einheit * <span class="tk-b">self</span>.zeitraum
+        <span class="tk-b">print</span>(
+            <span class="tk-s">"In "
+            </span>+ <span class="tk-b">str</span>(<span class="tk-b">self</span>.zeitraum)
+            + <span class="tk-s">" Monaten erzielen Sie Mieteinnahmen von "
+            </span>+ <span class="tk-b">str</span>(einnahmen)
+            + <span class="tk-s">" Euro."
+        </span>)
+
+        <span class="tk-k">return </span>einnahmen
+
+
+<span class="tk-k">class </span><span class="tk-f">Gehaltskosten</span>:
+    <span class="tk-k">def </span><span class="tk-f">konfigurieren</span>(<span class="tk-b">self</span>):
+        einlesen_weitere_mitarbeiter = <span class="tk-s">"ja"
+        </span><span class="tk-b">self</span>.sum_gehaelter = <span class="tk-n">0
+
+        </span><span class="tk-k">while </span>einlesen_weitere_mitarbeiter == <span class="tk-s">"ja"</span>:
+            einlesen_sum_gehaelter = <span class="tk-b">input</span>(
+                <span class="tk-s">"Wie hoch ist das monatliche Gehalt ihres Mitarbeiters? "
+            </span>)
+            <span class="tk-b">self</span>.sum_gehaelter += <span class="tk-b">float</span>(einlesen_sum_gehaelter)
+
+            einlesen_weitere_mitarbeiter = <span class="tk-b">input</span>(
+                <span class="tk-s">"Haben sie weitere Mitarbeiter [ja/nein]? "
+            </span>)
+
+        einlesen_zeitraum = <span class="tk-b">input</span>(
+            <span class="tk-s">"Fuer wie viele Monate wollen Sie die Gehaltskosten berechnen? "
+        </span>)
+        <span class="tk-b">self</span>.zeitraum = <span class="tk-b">float</span>(einlesen_zeitraum)
+
+    <span class="tk-k">def </span><span class="tk-f">berechnen</span>(<span class="tk-b">self</span>):
+        gehaltskosten = <span class="tk-b">self</span>.sum_gehaelter * <span class="tk-b">self</span>.zeitraum
+        <span class="tk-b">print</span>(
+            <span class="tk-s">"In "
+            </span>+ <span class="tk-b">str</span>(<span class="tk-b">self</span>.zeitraum)
+            + <span class="tk-s">" Monaten, betragen alle Gehaelter zusammen genommen "
+            </span>+ <span class="tk-b">str</span>(gehaltskosten)
+            + <span class="tk-s">" Euro."
+        </span>)
+
+        <span class="tk-k">return </span>gehaltskosten</pre>
+</div>
+<div class="zh">
+  <p><b>翻译</b>: 以 Blatt 5 题 5-2 的还款计算器为基础. a) 定义类 Tilgungsrechner, 利率和还本率作为属性在创建对象时传入; 计算和输出放进方法 <code>berechne_restschuld()</code>, 它有一个形参接收贷款额. 保存为 tilgungsrechner_a.py. 测试: 利率 2%、还本率 10%, 贷款额 1) 10 000 欧元, 2) 200 000 欧元. 参数顺序和输出格式同 Blatt 5. b) 用户把所有参数都传成字符串, 运行中出错; 说明出了什么错、什么时候、为什么在那个时刻. c) 用户还有类 Mieteinnahmen (租金收入) 和 Gehaltskosten (工资支出), 以及函数 <code class="lc">berechnung_durchfuehren()</code>; 修改 Tilgungsrechner 使它也能被这个函数执行, 并解释原因. 保存为 tilgungsrechner_b.<span class="nb">py.</span></p>
+  <p><b>思路</b>: 和 7-1 一模一样的改法. b) 要逐个运算符看三个字符串在哪一步第一次「算不下去」: 注意 <code>+</code> 对字符串是合法的 <span class="nb">(拼接).</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>a)</b> tilgungsrechner_a.<span class="nb">py:</span></p>
+<pre data-lang="python"><span class="tk-k">class </span><span class="tk-f">Tilgungsrechner</span>:
+    <span class="tk-k">def </span><span class="tk-f">__init__</span>(<span class="tk-b">self</span>, zinssatz, tilgungssatz):
+        <span class="tk-b">self</span>.zinssatz = zinssatz
+        <span class="tk-b">self</span>.tilgungssatz = tilgungssatz
+
+    <span class="tk-k">def </span><span class="tk-f">berechne_restschuld</span>(<span class="tk-b">self</span>, darlehensbetrag):
+        jahresrate = darlehensbetrag * (<span class="tk-b">self</span>.zinssatz + <span class="tk-b">self</span>.tilgungssatz) / <span class="tk-n">100
+        </span>restschuld = darlehensbetrag
+        jahr = <span class="tk-n">1
+
+        </span><span class="tk-k">while </span>restschuld &gt; <span class="tk-n">0</span>:
+            jahreszinsen = restschuld * <span class="tk-b">self</span>.zinssatz / <span class="tk-n">100
+            </span>jahrestilgung = jahresrate - jahreszinsen
+
+            <span class="tk-k">if </span>jahrestilgung &gt;= restschuld:
+                jahrestilgung = restschuld
+
+            restschuld = restschuld - jahrestilgung
+
+            <span class="tk-b">print</span>(<span class="tk-s">"Jahr " </span>+ <span class="tk-b">str</span>(jahr) + <span class="tk-s">":"</span>)
+            <span class="tk-b">print</span>(<span class="tk-s">"        Jahreszinsen: " </span>+ <span class="tk-b">str</span>(jahreszinsen))
+            <span class="tk-b">print</span>(<span class="tk-s">"        Jahrestilgung: " </span>+ <span class="tk-b">str</span>(jahrestilgung))
+            <span class="tk-b">print</span>(<span class="tk-s">"        Restschuld: " </span>+ <span class="tk-b">str</span>(restschuld))
+
+            jahr += <span class="tk-n">1
+
+
+</span><span class="tk-k">if </span>__name__ == <span class="tk-s">"__main__"</span>:
+    rechner = Tilgungsrechner(<span class="tk-n">2</span>, <span class="tk-n">10</span>)
+    rechner.berechne_restschuld(<span class="tk-n">10000</span>)
+    rechner.berechne_restschuld(<span class="tk-n">200000</span>)</pre>
+  <p>实际运行: 两笔贷款都正好 10 年还清 (年供 = 贷款额 × 12%, 和贷款额成正比, 所以年数相同). 10 000 <span class="nb">欧元的前两年:</span></p>
+<pre data-lang="output">Jahr 1:
+        Jahreszinsen: 200.0
+        Jahrestilgung: 1000.0
+        Restschuld: 9000.0
+Jahr 2:
+        Jahreszinsen: 180.0
+        Jahrestilgung: 1020.0
+        Restschuld: 7980.0</pre>
+  <p>200 000 欧元的输出是它的 20 倍. 最后一年的还本额被 <code>if</code> 限制成剩余债务, <span class="nb">余额正好变成 0.0.</span></p>
+  <p><b>b)</b> 出现 <code class="lc">TypeError: can't multiply sequence by non-int of type 'str'</code>, 发生在 <code>berechne_restschuld</code> 的第一行 <code class="lc">jahresrate = darlehensbetrag * (self.zinssatz + self.tilgungssatz) / 100</code>, 还没有任何输出. 创建对象时不报错 (只存属性). 这一行先算括号: <code>"2" + "10"</code> 对字符串是<b>拼接</b>, 不报错, 得到 <code>"210"</code>; 接着 <code class="lc">"20000" * "210"</code>: 字符串只能乘整数 (重复), 不能乘字符串, 这里才报错. <span class="nb">已实际运行确认.</span></p>
+  <p><b>c)</b> tilgungsrechner_b.<span class="nb">py:</span></p>
+<pre data-lang="python"><span class="tk-k">class </span><span class="tk-f">Tilgungsrechner</span>:
+    <span class="tk-k">def </span><span class="tk-f">konfigurieren</span>(<span class="tk-b">self</span>):
+        <span class="tk-b">self</span>.darlehensbetrag = <span class="tk-b">float</span>(<span class="tk-b">input</span>(<span class="tk-s">"Darlehensbetrag: "</span>))
+        <span class="tk-b">self</span>.zinssatz = <span class="tk-b">float</span>(<span class="tk-b">input</span>(<span class="tk-s">"Zinssatz: "</span>))
+        <span class="tk-b">self</span>.tilgungssatz = <span class="tk-b">float</span>(<span class="tk-b">input</span>(<span class="tk-s">"Tilgungssatz: "</span>))
+
+    <span class="tk-k">def </span><span class="tk-f">berechnen</span>(<span class="tk-b">self</span>):
+        jahresrate = <span class="tk-b">self</span>.darlehensbetrag * (<span class="tk-b">self</span>.zinssatz + <span class="tk-b">self</span>.tilgungssatz) / <span class="tk-n">100
+        </span>restschuld = <span class="tk-b">self</span>.darlehensbetrag
+        jahr = <span class="tk-n">1
+
+        </span><span class="tk-k">while </span>restschuld &gt; <span class="tk-n">0</span>:
+            jahreszinsen = restschuld * <span class="tk-b">self</span>.zinssatz / <span class="tk-n">100
+            </span>jahrestilgung = jahresrate - jahreszinsen
+
+            <span class="tk-k">if </span>jahrestilgung &gt;= restschuld:
+                jahrestilgung = restschuld
+
+            restschuld = restschuld - jahrestilgung
+
+            <span class="tk-b">print</span>(<span class="tk-s">"Jahr " </span>+ <span class="tk-b">str</span>(jahr) + <span class="tk-s">":"</span>)
+            <span class="tk-b">print</span>(<span class="tk-s">"        Jahreszinsen: " </span>+ <span class="tk-b">str</span>(jahreszinsen))
+            <span class="tk-b">print</span>(<span class="tk-s">"        Jahrestilgung: " </span>+ <span class="tk-b">str</span>(jahrestilgung))
+            <span class="tk-b">print</span>(<span class="tk-s">"        Restschuld: " </span>+ <span class="tk-b">str</span>(restschuld))
+
+            jahr += <span class="tk-n">1
+
+        </span><span class="tk-k">return </span>jahr - <span class="tk-n">1</span></pre>
+  <p>和 7-1 c 同理: 函数用无参数的 <code>Tilgungsrechner()</code> 创建对象, 所以三个值都改在 <code>konfigurieren()</code> 里读入 (问题和顺序沿用 Blatt 5 的原程序); 计算放进 <code>berechnen()</code>, 返回还款年数. <code>berechnung_durchfuehren</code> 只调用 <code>konfigurieren()</code> 和 <code>berechnen()</code>, 运行时按对象的实际类找到对应的方法 (动态绑定 / 鸭子类型), <span class="nb">三个类不需要共同父类.</span></p>
+  <p>实际运行 berechnungen_b.py (输入: 3 套房、每月 500、12 个月; 两名员工 3000 和 2500、12 个月; 贷款 10000、2、10): 输出 <code class="lc">In 12 Monaten erzielen Sie Mieteinnahmen von 18000.0 Euro.</code>、<code class="lc">In 12.0 Monaten, betragen alle Gehaelter zusammen genommen 66000.0 Euro.</code>, 以及和 a) 相同的 10 <span class="nb">年还款表.</span></p>
+</details>
+</article>
+
+<article id="b7-3">
+<h3>7-3 Figur 的子类 Kreis 和 Rechteck (课堂题)<br><span class="de-title"><span class="seg">Aufgabe 7-3 ·</span> <span class="seg">Klassen, Vererbung</span></span></h3>
+<div class="card de">
+  <span class="folie">Übungsblatt 7 · Aufgabe 7-3 · Präsenz</span>
+  <p>Nehmen Sie für diese Aufgabe die unten abgedruckte Klasse <code>Figur</code> von Übungsblatt 6, Aufgabe 6-5, zur Grundlage. Eine geometrische Figur soll wie bisher die Eigenschaften Mittelpunkt, Farbe und Füllung haben. Mögliche Spezialisierungen einer solchen Figur sind Kreise und Rechtecke, wobei sich Kreise durch einen Radius und Rechtecke durch Höhe und Breite genauer beschreiben lassen. Definieren Sie zusätzlich zur bestehenden Klasse <code>Figur</code> zwei Unterklassen <code>Kreis</code> und <code>Rechteck</code> zur Darstellung von Kreisen und Rechtecken. Schreiben Sie außerdem ein Programm, welches die drei definierten Klassen verwendet und über eine Benutzerabfrage zuerst fragt, welches Objekt (Figur, Kreis oder Rechteck) erzeugt werden soll. Der Benutzer wird solange gefragt, bis er syntaktisch korrekt eines der Worte „Figur“, „Kreis“ oder „Rechteck“ eingibt. Im Hauptprogramm sollen ebenfalls alle für die Erzeugung und Initialisierung des Objektes benötigten Eigenschaften über eine solche Benutzereingabe abgefragt und eingegeben werden. Das Hauptprogramm soll mit <code>print()</code> ausgeben, welches Objekt gewählt und somit erzeugt wurde, und welche Koordinaten dessen Mittelpunkt hat. Anschließend soll das Objekt um bestimmte einzulesende Werte bewegt werden, woraufhin die Koordinaten des neuen Mittelpunkts ausgegeben werden <span class="nb">sollen.</span></p>
+  <p>Beachten Sie, dass die Klasse <code>Figur</code> wieder die vorgegebene Klasse <code>Point</code> verwendet. Die beiden benötigten Programme <code>point.py</code> und <code>figur.py</code> können Sie als Teil der Angabe des Übungsblatts herunterladen. Erstellen Sie für Ihre Lösung im gleichen Verzeichnis eine Datei <code>figur_loesung.py</code> und fügen Sie oben in dieser Datei die folgenden zwei <span class="nb">Zeilen ein:</span></p>
+<pre data-lang="python"><span class="tk-k">from </span>point <span class="tk-k">import </span>Point
+<span class="tk-k">from </span>figur <span class="tk-k">import </span>Figur</pre>
+  <p>Ergänzen Sie dann Ihre Lösung (die beiden neuen Klassen sowie das Hauptprogramm) in dieser Datei. Ändern Sie nichts an den vorgegebenen <span class="nb">Dateien.</span></p>
+  <p>Damit Ihr Programm mit den automatischen Tests funktioniert, fragen Sie Typ der Figur, x- und y-Koordinaten des Mittelpunkts, Farbe und Füllung („ja“ oder „nein“) in dieser Reihenfolge ab und geben Sie dann in einer Zeile zuerst das Objekt (mit <code>str()</code>) und dann seine Koordinaten aus. Anschließend soll das Programm die Bewegung in x- und y-Richtung abfragen und die gleiche Ausgabe erneut <span class="nb">vornehmen.</span></p>
+  <p>Beispielausgabe:</p>
+<pre data-lang="shell session">Was wollen sie erzeugen [Figur, Kreis, Rechteck]: Figur
+Mittelpunkt x-Position: 3
+Mittelpunkt y-Position: 4
+Farbe: rot
+Fuellung [ja/nein]: ja
+Wir haben folgendes Objekt erzeugt: &lt;figur.Figur object at 0x7f0a14824ee0&gt; mit dem Mittelpunkt: 3, 4
+Objekt bewegen um x-Wert: 1
+Objekt bewegen um y-Wert: 2
+Das Objekt: &lt;figur.Figur object at 0x7f0a14824ee0&gt; hat nun den Mittelpunkt: 4, 6</pre>
+  <p>Datei <span class="nb"><code>figur.py</code>:</span></p>
+<pre data-lang="python"><span class="tk-k">from </span>point <span class="tk-k">import </span>Point
+
+
+<span class="tk-k">class </span><span class="tk-f">Figur</span>:
+    <span class="tk-s">"""
+    Diese Klasse dient der Repraesentation geometrischer Figuren.
+
+    Attributes:
+        mittelpunkt (Point): Der Mittelpunkt der Figur.
+        farbe (str): Die Farbe der Figur.
+        ausgefuellt (bool): Ob die Figur ausgefuellt ist oder nicht.
+    """
+
+    </span><span class="tk-k">def </span><span class="tk-f">__init__</span>(<span class="tk-b">self</span>, mittelpunkt, farbe, ausgefuellt):
+        <span class="tk-s">"""
+        Konstruktor einer geometrischen Figur, wobei deren Mittelpunkt und die Farbe
+        gegeben sein muessen sowie ob die Figur ausgefuellt ist oder nicht.
+
+        Parameters:
+            mittelpunkt (Point): Der Mittelpunkt der Figur.
+            farbe (str): Die Farbe der Figur.
+            ausgefuellt (bool): Ob die Figur ausgefuellt ist oder nicht.
+        """
+
+        </span><span class="tk-b">self</span>.mittelpunkt = mittelpunkt
+        <span class="tk-b">self</span>.farbe = farbe
+        <span class="tk-b">self</span>.ausgefuellt = ausgefuellt
+
+    <span class="tk-k">def </span><span class="tk-f">bewegen</span>(<span class="tk-b">self</span>, dx, dy):
+        <span class="tk-s">"""
+        Diese Methode versetzt den Mittelpunkt der Figur
+
+        Parameters:
+            dx (int): Versatz in x-Richtung.
+            dy (int): Versatz in y-Richtung.
+        """
+
+        </span><span class="tk-b">self</span>.mittelpunkt.move(dx, dy)</pre>
+</div>
+<div class="zh">
+  <p><b>翻译</b>: 以 Blatt 6 题 6-5 的 Figur 类为基础. 几何图形照旧有中心点、颜色、是否填充三个特征; 圆和矩形是它的特化: 圆还有半径, 矩形还有高和宽. 在 Figur 之外定义两个子类 Kreis 和 Rechteck. 再写一个主程序: 先问要创建哪种对象, 直到用户正确输入 Figur、Kreis 或 Rechteck 之一; 再用输入读入创建对象所需的全部属性; 用 print 输出创建了什么对象、中心点坐标; 然后读入位移量, 移动对象, 再输出新坐标. Figur 用到给定的 Point 类; 解答写在同一目录的 figur_loesung.py 里, 开头写上那两行 import, 不要改给定的文件. 自动测试要求的输入顺序: 类型、中心 x、中心 y、颜色、填充 (ja / nein); 输出一行: 先 <code>str(对象)</code>, 再坐标; 然后问 x、y 方向的位移, <span class="nb">再同样输出一次.</span></p>
+  <p><b>思路</b>: 子类只需写构造方法: 先 <code class="lc">super().__init__(mittelpunkt, farbe, ausgefuellt)</code> 交给 Figur 设三个共同属性, 再设自己的新属性; <code>bewegen</code> 直接继承, 不用重写. 主程序的「问到对为止」用 while 循环加 <code>in</code> 判断; 半径或高宽要在规定的五项之后再问 (题目没规定它们的位置, 放在后面不打乱测试要求的顺序). 填充的输入是字符串, 转成 bool: <span class="nb"><code>== "ja"</code>.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<pre data-lang="python"><span class="tk-k">from </span>point <span class="tk-k">import </span>Point
+<span class="tk-k">from </span>figur <span class="tk-k">import </span>Figur
+
+
+<span class="tk-k">class </span><span class="tk-f">Kreis</span>(Figur):
+    <span class="tk-k">def </span><span class="tk-f">__init__</span>(<span class="tk-b">self</span>, mittelpunkt, farbe, ausgefuellt, radius):
+        <span class="tk-b">super</span>().<span class="tk-f">__init__</span>(mittelpunkt, farbe, ausgefuellt)
+        <span class="tk-b">self</span>.radius = radius
+
+
+<span class="tk-k">class </span><span class="tk-f">Rechteck</span>(Figur):
+    <span class="tk-k">def </span><span class="tk-f">__init__</span>(<span class="tk-b">self</span>, mittelpunkt, farbe, ausgefuellt, hoehe, breite):
+        <span class="tk-b">super</span>().<span class="tk-f">__init__</span>(mittelpunkt, farbe, ausgefuellt)
+        <span class="tk-b">self</span>.hoehe = hoehe
+        <span class="tk-b">self</span>.breite = breite
+
+
+typ = <span class="tk-s">""
+</span><span class="tk-k">while </span>typ <span class="tk-k">not in </span>[<span class="tk-s">"Figur"</span>, <span class="tk-s">"Kreis"</span>, <span class="tk-s">"Rechteck"</span>]:
+    typ = <span class="tk-b">input</span>(<span class="tk-s">"Was wollen sie erzeugen [Figur, Kreis, Rechteck]: "</span>)
+
+x = <span class="tk-b">int</span>(<span class="tk-b">input</span>(<span class="tk-s">"Mittelpunkt x-Position: "</span>))
+y = <span class="tk-b">int</span>(<span class="tk-b">input</span>(<span class="tk-s">"Mittelpunkt y-Position: "</span>))
+farbe = <span class="tk-b">input</span>(<span class="tk-s">"Farbe: "</span>)
+ausgefuellt = <span class="tk-b">input</span>(<span class="tk-s">"Fuellung [ja/nein]: "</span>) == <span class="tk-s">"ja"
+</span>mittelpunkt = Point(x, y)
+
+<span class="tk-k">if </span>typ == <span class="tk-s">"Figur"</span>:
+    objekt = Figur(mittelpunkt, farbe, ausgefuellt)
+<span class="tk-k">elif </span>typ == <span class="tk-s">"Kreis"</span>:
+    radius = <span class="tk-b">float</span>(<span class="tk-b">input</span>(<span class="tk-s">"Radius: "</span>))
+    objekt = Kreis(mittelpunkt, farbe, ausgefuellt, radius)
+<span class="tk-k">else</span>:
+    hoehe = <span class="tk-b">float</span>(<span class="tk-b">input</span>(<span class="tk-s">"Hoehe: "</span>))
+    breite = <span class="tk-b">float</span>(<span class="tk-b">input</span>(<span class="tk-s">"Breite: "</span>))
+    objekt = Rechteck(mittelpunkt, farbe, ausgefuellt, hoehe, breite)
+
+<span class="tk-b">print</span>(<span class="tk-s">"Wir haben folgendes Objekt erzeugt: " </span>+ <span class="tk-b">str</span>(objekt)
+      + <span class="tk-s">" mit dem Mittelpunkt: " </span>+ <span class="tk-b">str</span>(objekt.mittelpunkt.x) + <span class="tk-s">", " </span>+ <span class="tk-b">str</span>(objekt.mittelpunkt.y))
+
+dx = <span class="tk-b">int</span>(<span class="tk-b">input</span>(<span class="tk-s">"Objekt bewegen um x-Wert: "</span>))
+dy = <span class="tk-b">int</span>(<span class="tk-b">input</span>(<span class="tk-s">"Objekt bewegen um y-Wert: "</span>))
+objekt.bewegen(dx, dy)
+
+<span class="tk-b">print</span>(<span class="tk-s">"Das Objekt: " </span>+ <span class="tk-b">str</span>(objekt) + <span class="tk-s">" hat nun den Mittelpunkt: "
+      </span>+ <span class="tk-b">str</span>(objekt.mittelpunkt.x) + <span class="tk-s">", " </span>+ <span class="tk-b">str</span>(objekt.mittelpunkt.y))</pre>
+  <p>实际运行 (输入 Figur, 3, 4, rot, ja, 1, 2), 和样例输出一致 <span class="nb">(地址每次不同):</span></p>
+<pre data-lang="shell session">Was wollen sie erzeugen [Figur, Kreis, Rechteck]: Figur
+Mittelpunkt x-Position: 3
+Mittelpunkt y-Position: 4
+Farbe: rot
+Fuellung [ja/nein]: ja
+Wir haben folgendes Objekt erzeugt: &lt;figur.Figur object at 0x107f99d30&gt; mit dem Mittelpunkt: 3, 4
+Objekt bewegen um x-Wert: 1
+Objekt bewegen um y-Wert: 2
+Das Objekt: &lt;figur.Figur object at 0x107f99d30&gt; hat nun den Mittelpunkt: 4, 6</pre>
+  <p>第二次运行先输入小写的 kreis (被拒绝, 再问一次), 再输入 Kreis, 0, 0, blau, nein, 2.5, 位移 −1 和 5: 输出 <code class="lc">Wir haben folgendes Objekt erzeugt: &lt;__main__.Kreis object at 0x…&gt; mit dem Mittelpunkt: 0, 0</code>, 移动后 <code>-1, 5</code>. 注意类名前缀: Figur 定义在模块 figur 里, 显示 <code>figur.Figur</code>; Kreis 定义在直接运行的文件里, 显示 <span class="nb"><code>__main__.Kreis</code>.</span></p>
+  <p>Kreis 对象调用 <code>bewegen</code> 时, Kreis 类里没有这个方法, Python 到父类 Figur 里找到并执行 (同 Zentralübung 6 第 3 题). 子类构造方法如果忘了调用 <code>super().__init__</code>, 对象就没有 mittelpunkt 属性, 输出那一行会报 <span class="nb"><code>AttributeError</code>.</span></p>
+</details>
+</article>
+
+<article id="b7-4">
+<h3>7-4 Fahrzeug 的子类 Fahrrad 和 Personenkraftwagen (家庭作业)<br><span class="de-title"><span class="seg">Aufgabe 7-4 ·</span> <span class="seg">Klassen, Vererbung</span></span></h3>
+<div class="card de">
+  <span class="folie">Übungsblatt 7 · Aufgabe 7-4 · Hausaufgabe</span>
+  <p>Nehmen Sie für diese Aufgabe die Klasse <code>Fahrzeug</code> von Übungsblatt 6, Aufgabe 6-6, zur Grundlage. Ein Fahrzeug soll wie bisher die Eigenschaften Position, Anzahl der Räder, Leergewicht und aktuelle Geschwindigkeit haben. Mögliche Spezialisierungen eines Fahrzeugs sind Fahrräder und Personenkraftwagen, wobei sich Fahrräder dadurch auszeichnen, dass sie nur zwei Räder haben, und Personenkraftwagen dadurch, dass sie vier Räder sowie eine Motorleistung vom Typ <code>int</code> haben. Definieren Sie zusätzlich zur bestehenden Klasse <code>Fahrzeug</code> zwei Unterklassen <code>Fahrrad</code> und <code>Personenkraftwagen</code> zur Beschreibung dieser konkreteren Fahrzeuge. Schreiben Sie außerdem ein Programm, welches die drei definierten Klassen verwendet und über eine Benutzerabfrage zuerst fragt, welches Objekt (Fahrzeug, Fahrrad oder Personenkraftwagen) erzeugt werden soll. Der Benutzer wird solange gefragt, bis er syntaktisch korrekt eines der Worte „Fahrzeug“, „Fahrrad“ oder „PKW“ eingibt. Verwenden Sie für diese Benutzereingabe die bereits bekannte Funktion <code>input()</code>. Im Hauptprogramm sollen ebenfalls alle für die Erzeugung und Initialisierung des Objekts benötigten Eigenschaften über eine solche Benutzereingabe abgefragt und eingelesen werden. Beachten Sie, dass die Anzahl der Räder jedoch nur bei Objekten des Typs <code>Fahrzeug</code> einzulesen ist, da Fahrräder und Personenkraftwagen immer zwei bzw. vier Räder haben. Ebenso muss auch die Motorleistung nur bei Objekten des Typs <code>Personenkraftwagen</code> eingelesen werden. Das Hauptprogramm soll mit <code>print()</code> ausgeben, welches Objekt gewählt und somit erzeugt wurde, und welche Geschwindigkeit es hat. Anschließend soll das Objekt um einen bestimmten einzulesenden Wert beschleunigt werden, woraufhin die neue Geschwindigkeit ausgegeben werden <span class="nb">soll.</span></p>
+  <p>Beachten Sie, dass die Klasse <code>Fahrzeug</code> wieder die vorgegebene Klasse <code>Point</code> verwendet. Die beiden benötigten Programme <code>point.py</code> und <code>fahrzeug.py</code> können Sie als Teil der Angabe des Übungsblatts herunterladen. Erstellen Sie für Ihre Lösung im gleichen Verzeichnis eine Datei <code>fahrzeug_loesung.py</code> und fügen Sie oben in dieser Datei die folgenden zwei <span class="nb">Zeilen ein:</span></p>
+<pre data-lang="python"><span class="tk-k">from </span>point <span class="tk-k">import </span>Point
+<span class="tk-k">from </span>fahrzeug <span class="tk-k">import </span>Fahrzeug</pre>
+  <p>Ergänzen Sie dann Ihre Lösung (die beiden neuen Klassen sowie das Hauptprogramm) in dieser Datei. Ändern Sie nichts an den vorgegebenen <span class="nb">Dateien.</span></p>
+  <p>Damit Ihr Programm mit den automatischen Tests funktioniert, fragen Sie Typ des Fahrzeugs, x- und y-Koordinaten der Position, Gewicht, Geschwindigkeit sowie ggf. die Anzahl der Räder bzw. die Motorleistung in dieser Reihenfolge ab und geben Sie dann in einer Zeile zuerst das Objekt (mit <code>str()</code>) und dann seine Geschwindigkeit aus. Anschließend soll das Programm die Beschleunigung abfragen und die gleiche Ausgabe erneut <span class="nb">vornehmen.</span></p>
+  <p>Beispielausgabe:</p>
+<pre data-lang="shell session">Was wollen sie erzeugen [Fahrzeug, Fahrrad, PKW]: Fahrzeug
+Aktuelle x-Position: 3
+Aktuelle y-Position: 4
+Gewicht: 80
+Geschwindigkeit: 25
+Raeder: 6
+Wir haben folgendes Objekt erzeugt: &lt;fahrzeug.Fahrzeug object at 0x7fe864ce1f40&gt; mit der aktuellen Geschwindigkeit: 25.0
+Um wie viel moechten Sie beschleunigen: 5
+Das Objekt: &lt;fahrzeug.Fahrzeug object at 0x7fe864ce1f40&gt; hat nun die aktuelle Geschwindigkeit: 30.0</pre>
+  <p class="src">(Die mitgelieferte Datei fahrzeug.py enthält die Klasse Fahrzeug mit dem Konstruktor <code class="lc">__init__(self, x, y, anzahl_raeder, leergewicht, aktuelle_geschwindigkeit)</code>, der <code class="lc">self.position = Point(x, y)</code> setzt, sowie den Methoden <code class="lc">beschleunigen(self, beschleunigung)</code> und <span class="nb"><code class="lc">fahren(self, dx, dy)</code>.)</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译</b>: 以 Blatt 6 题 6-6 的 Fahrzeug 类为基础. 车辆照旧有位置、轮子数、空重和当前速度; 自行车和小汽车是它的特化: 自行车只有两个轮子, 小汽车有四个轮子和一个 int 类型的发动机功率. 定义子类 Fahrrad 和 Personenkraftwagen. 主程序先问创建哪种对象, 直到用户正确输入 Fahrzeug、Fahrrad 或 PKW 之一 (用 input); 再读入所需属性, 但轮子数只对 Fahrzeug 读入, 功率只对 PKW 读入; 输出创建了什么对象和它的速度; 再读入加速量, 加速后输出新速度. 解答写在 fahrzeug_loesung.py, 开头两行 import, 不改给定文件. 自动测试要求的输入顺序: 类型、x、y、重量、速度, 然后视情况是轮子<span class="nb">数或功率.</span></p>
+  <p><b>思路</b>: 和 7-3 相同, 区别在子类构造方法要替调用者填好轮子数: Fahrrad 调用 <code class="lc">super().__init__(x, y, 2, …)</code>, PKW 传 4. 注意 Fahrzeug 的构造方法收的是 x、y 两个数, 它自己建 Point, 不像 Figur 收一个 Point. 样例输出的速度是 <code>25.0</code>, 说明速度要读成 <span class="nb">float.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<pre data-lang="python"><span class="tk-k">from </span>point <span class="tk-k">import </span>Point
+<span class="tk-k">from </span>fahrzeug <span class="tk-k">import </span>Fahrzeug
+
+
+<span class="tk-k">class </span><span class="tk-f">Fahrrad</span>(Fahrzeug):
+    <span class="tk-k">def </span><span class="tk-f">__init__</span>(<span class="tk-b">self</span>, x, y, leergewicht, aktuelle_geschwindigkeit):
+        <span class="tk-b">super</span>().<span class="tk-f">__init__</span>(x, y, <span class="tk-n">2</span>, leergewicht, aktuelle_geschwindigkeit)
+
+
+<span class="tk-k">class </span><span class="tk-f">Personenkraftwagen</span>(Fahrzeug):
+    <span class="tk-k">def </span><span class="tk-f">__init__</span>(<span class="tk-b">self</span>, x, y, leergewicht, aktuelle_geschwindigkeit, motorleistung):
+        <span class="tk-b">super</span>().<span class="tk-f">__init__</span>(x, y, <span class="tk-n">4</span>, leergewicht, aktuelle_geschwindigkeit)
+        <span class="tk-b">self</span>.motorleistung = motorleistung
+
+
+typ = <span class="tk-s">""
+</span><span class="tk-k">while </span>typ <span class="tk-k">not in </span>[<span class="tk-s">"Fahrzeug"</span>, <span class="tk-s">"Fahrrad"</span>, <span class="tk-s">"PKW"</span>]:
+    typ = <span class="tk-b">input</span>(<span class="tk-s">"Was wollen sie erzeugen [Fahrzeug, Fahrrad, PKW]: "</span>)
+
+x = <span class="tk-b">int</span>(<span class="tk-b">input</span>(<span class="tk-s">"Aktuelle x-Position: "</span>))
+y = <span class="tk-b">int</span>(<span class="tk-b">input</span>(<span class="tk-s">"Aktuelle y-Position: "</span>))
+gewicht = <span class="tk-b">float</span>(<span class="tk-b">input</span>(<span class="tk-s">"Gewicht: "</span>))
+geschwindigkeit = <span class="tk-b">float</span>(<span class="tk-b">input</span>(<span class="tk-s">"Geschwindigkeit: "</span>))
+
+<span class="tk-k">if </span>typ == <span class="tk-s">"Fahrzeug"</span>:
+    raeder = <span class="tk-b">int</span>(<span class="tk-b">input</span>(<span class="tk-s">"Raeder: "</span>))
+    objekt = Fahrzeug(x, y, raeder, gewicht, geschwindigkeit)
+<span class="tk-k">elif </span>typ == <span class="tk-s">"Fahrrad"</span>:
+    objekt = Fahrrad(x, y, gewicht, geschwindigkeit)
+<span class="tk-k">else</span>:
+    leistung = <span class="tk-b">int</span>(<span class="tk-b">input</span>(<span class="tk-s">"Motorleistung: "</span>))
+    objekt = Personenkraftwagen(x, y, gewicht, geschwindigkeit, leistung)
+
+<span class="tk-b">print</span>(<span class="tk-s">"Wir haben folgendes Objekt erzeugt: " </span>+ <span class="tk-b">str</span>(objekt)
+      + <span class="tk-s">" mit der aktuellen Geschwindigkeit: " </span>+ <span class="tk-b">str</span>(objekt.aktuelle_geschwindigkeit))
+
+beschleunigung = <span class="tk-b">float</span>(<span class="tk-b">input</span>(<span class="tk-s">"Um wie viel moechten Sie beschleunigen: "</span>))
+objekt.beschleunigen(beschleunigung)
+
+<span class="tk-b">print</span>(<span class="tk-s">"Das Objekt: " </span>+ <span class="tk-b">str</span>(objekt) + <span class="tk-s">" hat nun die aktuelle Geschwindigkeit: "
+      </span>+ <span class="tk-b">str</span>(objekt.aktuelle_geschwindigkeit))</pre>
+  <p>实际运行 (输入 Fahrzeug, 3, 4, 80, 25, 6, 5), <span class="nb">和样例输出一致:</span></p>
+<pre data-lang="shell session">Was wollen sie erzeugen [Fahrzeug, Fahrrad, PKW]: Fahrzeug
+Aktuelle x-Position: 3
+Aktuelle y-Position: 4
+Gewicht: 80
+Geschwindigkeit: 25
+Raeder: 6
+Wir haben folgendes Objekt erzeugt: &lt;fahrzeug.Fahrzeug object at 0x109969fd0&gt; mit der aktuellen Geschwindigkeit: 25.0
+Um wie viel moechten Sie beschleunigen: 5
+Das Objekt: &lt;fahrzeug.Fahrzeug object at 0x109969fd0&gt; hat nun die aktuelle Geschwindigkeit: 30.0</pre>
+  <p>第二次运行先输入 Auto (被拒绝), 再输入 PKW, 0, 0, 1200, 50, 功率 110, 加速 20: 不问轮子数, 输出 <code class="lc">&lt;__main__.Personenkraftwagen object at 0x…&gt; mit der aktuellen Geschwindigkeit: 50.0</code>, 加速后 <code>70.0</code>. 用户输入的是缩写 PKW, 类名是完整的 Personenkraftwagen, <span class="nb">主程序里要做这个对应.</span></p>
 </details>
 </article>
 </section>

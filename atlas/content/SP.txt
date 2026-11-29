@@ -452,3 +452,117 @@ DROP SP 07: 例子里的形态特征, 归入 粒度与形态特征 | evidentiali
 ZH 学科标准译名 | 为什么要词性; 分析标注语料; 开发与优化标注器; 标注器的评估; 训练、开发与测试数据
 ZH 描述性小标题, 不是术语 | 保存标注器; 学校里的九大词类; 标签集映射
 DE 学科标准叫法 | Parts of speech · POS tagging
+
+# ===== SP 08 · Information Retrieval (2026-11-28) =====
+B ir | 信息检索 | Information Retrieval | 给文档打分排序 (tf-idf 与余弦), 实现一个小搜索引擎, 用基于名次的指标评估, 再从网页和 PDF 取文本.
+
+N irwhy | ir | 为什么还需要搜索引擎 | Information retrieval / Search engines | 08:why | 从大量文档里找出满足信息需求的文档; 语言模型会编造, 检索给出可查证的来源. | 搜索引擎也是检索增强生成的一环
+N boolret | ir | 布尔检索 | Boolean retrieval | 08:bool | 只判断文档是否包含查询词, 结果没有先后. | 结果要么太少, 要么多到看不完
+N rankret | ir | 排序检索 | Ranked retrieval | 08:goals | 给每篇文档算一个与查询的匹配分数, 按分数从高到低排. | 用户只看前几条 ;; 打分应考虑词频和词的稀有程度
+N jaccard | ir | Jaccard 系数 | Jaccard coefficient | 08:bow | 两个集合交集与并集的大小之比, 在 0 到 1 之间. | 不看词频, 也不看词的稀有程度 | |A ∩ B| / |A ∪ B|
+N tdm | ir | 词项-文档矩阵 | Term-Document Matrix | 08:matrix | 每行一个词, 每列一篇文档, 格子里是词在文档里的次数. | 每篇文档成为一个词袋向量 ;; 词序丢失
+N tf | ir | 词频 | Term Frequency | 08:tf | 词 t 在文档 d 里出现的 (归一化) 次数: 出现越多, 文档越相关. | 相关性不随次数线性增长, 常取对数 | tf = count(t, d) / max count in d
+N idf | ir | 逆文档频率 | Inverse Document Frequency | 08:idf | 包含词 t 的文档越少, 这个词越有区分力, 权重越高. | 停用词几乎在每篇文档里, idf 接近 0 | idf = log(N / df)
+N tfidf | ir | tf-idf 加权 | tf-idf Weighting | 08:tfidf | 词频乘逆文档频率: 在本文档常见、在整个文档集稀有的词权重最高. | 查询打分: 把查询词在文档里的 tf-idf 加起来 | score(q, d) = Σ_{t ∈ q ∩ d} tfidf(t, d)
+N vsm | ir | 向量空间模型 | Vector Space Model | 08:vsm | 查询和文档都是词表维度空间里的向量, 用向量的接近程度排序. | 维度很高, 向量很稀疏 ;; 用夹角而不是欧氏距离
+N cosine | ir | 余弦相似度 | Cosine similarity | 08:cos | 两个向量夹角的余弦: 点积除以两个向量欧氏长度的积. | 长度归一化后就是点积 ;; 文档重复一遍, 余弦不变 | cos(q, d) = q·d / (|q| |d|)
+N searcheng | ir | 实现一个搜索引擎 | Implementing a Search Engine | 08:engine | 文档集类存文档、倒排索引和文档频率, 先取包含查询词的文档, 再按 tf-idf 余弦排序. | 倒排索引: 每个词 → 含它的所有文档 ;; 先写测试再实现
+N ireval | ir | 信息检索的评估 | IR Evaluation | 08:eval | 系统质量看速度、覆盖面, 但核心是检索效果: 结果对信息需求是否相关. | 用户效用用 A/B 测试和点击率测 ;; 检索效果用测试集测
+N testcoll | ir | 测试集 | Test collections in IR | 08:testcoll | 文档集、一组信息需求 (描述加查询) 和每对查询-文档的相关性判断. | Cranfield、TREC ;; 大文档集用池化只标注前 k 名
+N rankeval | ir | 排序结果的评估 | Evaluation of ranked results | 08:rank | 精确率和召回率只看集合; 排序系统用基于名次的指标. | 11 点插值精确率、MRR、MAP、P@k、R-precision | MRR = 平均的 1 / 第一个相关结果的名次
+N crawl | ir | 爬取 | Crawling | 08:crawl | 从网页和其他格式里取出文本, 再交给检索和分析. | 网页文本不干净, 要先处理
+N htmlfetch | ir | 取 HTML | HTML | 08:html | 用 urllib.request.urlopen 下载网页, 得到的是带标签的 HTML 源码. | 读出的是字节, 要解码 ;; 直接 clean 很难, 用解析器
+N bsoup | ir | Beautiful Soup | Beautiful Soup | 08:bs | 解析 HTML 和 XML 的 Python 库, 可以在解析树里导航、搜索和修改. | soup.title、soup.find_all('a') ;; get_text() 取出纯文本
+N binfmt | ir | 二进制格式 | Binary formats | 08:binary | PDF 等二进制文件要用专门的库读出文本, 例如 PyPDF2 / pypdf. | 以 rb 方式打开 ;; 新版本用 PdfReader
+
+E irwhy > boolret | 最简单的检索方式.
+E boolret > rankret | 布尔检索的结果没有先后.
+E rankret > jaccard | 最简单的打分: 集合重合.
+E jaccard ~ tfidf | Jaccard 不看频率和稀有程度, tf-idf 都看.
+E rankret > tdm | 把文档表示成计数向量.
+E tdm > tf | 矩阵里的计数就是词频.
+E count > tf | 第 5 讲的频率统计.
+E stop ~ idf | 停用词 idf 很低.
+E tf > tfidf | 词频是第一个因子.
+E idf > tfidf | 逆文档频率是第二个因子.
+E tdm > vsm | 每列是一个文档向量.
+E tfidf > vsm | 向量的分量用 tf-idf 加权.
+E vsm > cosine | 用夹角衡量相似度.
+E distsim ~ cosine | 分布相似性也常用余弦比较上下文向量.
+E tfidf > searcheng | 搜索引擎按 tf-idf 打分.
+E cosine > searcheng | 再按余弦排序.
+E dict > searcheng | 倒排索引是从词到文档的字典.
+E unittest > searcheng | 先写测试, 再实现.
+E rankret > ireval | 排序好不好要评估.
+E ireval > testcoll | 检索效果用测试集测.
+E tageval > ireval | 同样的精确率、召回率.
+E ireval > rankeval | 排序结果用基于名次的指标.
+E irwhy > crawl | 检索之前先取得文档.
+E crawl > htmlfetch | 网页格式.
+E htmlfetch > bsoup | 解析下载的 HTML.
+E crawl > binfmt | 二进制格式.
+E corpread ~ crawl | 自己的语料也可以从网上爬取.
+
+T information retrieval |  |  | 信息检索 | ir | Finding documents that satisfy an information need from a large collection. | 从大量文档里找出满足信息需求的文档. |  | 08:ir | IR
+T Boolean retrieval |  |  | 布尔检索 | ir | Returns all documents that contain the query terms, without ranking. | 返回所有含查询词的文档, 不排序. | Ranked retrieval | 08:bool
+T Ranked retrieval |  |  | 排序检索 | ir | Assigns each document a score for how well it matches the query and sorts by it. | 给文档打分并排序. | Boolean retrieval | 08:bool
+T Jaccard coefficient |  |  | Jaccard 系数 | ir | Measures overlap between two sets; the score is in the range [0, 1]. | 两个集合的重合度, 在 0 到 1 之间. |  | 08:bow | Jaccard-Koeffizient Jaccard; Jaccard-Koeffizient
+T bag of words |  |  | 词袋 | ir | Representation of a document by its word counts, ignoring word order. | 只看词的次数、不看词序的文档表示. |  | 08:bow | Bag-of-words
+T term-document matrix |  |  | 词项-文档矩阵 | ir | Matrix with one row per term and one column per document, containing counts. | 每行一个词、每列一篇文档的计数矩阵. |  | 08:matrix | Term-Document-Matrix
+T term frequency |  |  | 词频 | ir | The (normalized) number of occurrences of t in d. | 词在文档里的 (归一化) 次数. | document frequency | 08:tf | tf; Termfrequenz
+T document frequency |  |  | 文档频率 | ir | The (normalized) number of documents in which t occurs. | 含这个词的文档数. | term frequency | 08:idf | df; Dokumentfrequenz
+T inverse document frequency |  |  | 逆文档频率 | ir | Logarithm of the inverse document frequency; rare terms get high weights. | 文档频率倒数的对数, 稀有词权重高. |  | 08:idf | idf
+T stop words |  |  | 停用词 | ir | Words occurring very often (the, a, because, is, …) that are not informative. | 极常见、没有信息量的词. |  | 08:idf | Stoppwörter
+T tf-idf |  |  | tf-idf | ir | Weight of a term in a document: term frequency times inverse document frequency. | 词频乘逆文档频率. |  | 08:tfidf
+T Vector Space Model |  |  | 向量空间模型 | ir | Queries and documents are vectors in a space with one dimension per term. | 查询和文档都是词维度空间里的向量. |  | 08:vsm | VSM; Vektorraummodell
+T cosine similarity |  |  | 余弦相似度 | ir | Dot product of two vectors divided by the product of their Euclidean lengths. | 点积除以两个长度之积. |  | 08:cos
+T dot product |  |  | 点积 | ir | Sum of the products of the individual components of two vectors. | 两个向量对应分量乘积之和. |  | 08:cos | scalar product; Skalarprodukt
+T unit vector |  |  | 单位向量 | ir | Vector of length 1, obtained by dividing a vector by its Euclidean length. | 长度为 1 的向量. |  | 08:cos | Einheitsvektor
+T inverted index |  |  | 倒排索引 | ir | A map from each term to all documents containing that term. | 从每个词到含它的所有文档的映射. |  | 08:engine | invertierter Index
+T A/B testing |  |  | A/B 测试 | ir | Users are split randomly between the existing system and a system with a new feature. | 用户随机分成两组, 比较现有系统和新功能. |  | 08:eval | A/B-Test A/B; A/B-Test
+T click-through rate |  |  | 点击率 | ir | Share of shown results that users click on. | 展示的结果里被点击的比例. |  | 08:eval | Klickrate
+T test collection |  |  | 测试集 | ir | Document collection, set of information needs and relevance judgments. | 文档集、信息需求和相关性判断. |  | 08:testcoll | Testkollektion
+T information need |  |  | 信息需求 | ir | What the user wants to find, described in words and expressed as a query. | 用户想找什么, 有描述和查询. |  | 08:testcoll | Informationsbedürfnis
+T Cranfield |  |  | Cranfield 测试集 | ir | First IR test collection (from 1957), 1,398 abstracts of aerodynamics articles. | 第一个信息检索测试集 (1957). | TREC | 08:testcoll | Cranfield-Paradigma Cranfield; Cranfield-Paradigma
+T Pooling |  |  | 池化 | ir | Only the top-k results of all participating systems are judged for relevance. | 只标注各系统前 k 名结果组成的池子. |  | 08:testcoll
+T 11-point precision |  |  | 11 点插值精确率 | ir | Interpolated precision at the recall levels 0.0, 0.1, …, 1.0. | 在 11 个召回率水平上的插值精确率. |  | 08:rank | Interpolierte 11-Punkt-Precision
+T reciprocal rank |  |  | 倒数排名 | ir | One divided by the rank of the first relevant document. | 第一个相关文档名次的倒数. |  | 08:rank | Reziproker Rang; MRR
+T Average Precision |  |  | 平均精确率 | ir | Mean of the precision values at the ranks of the relevant documents. | 每个相关文档所在名次的精确率的平均. |  | 08:rank | MAP
+T Crawling |  |  | 爬取 | ir | Collecting documents from the web and other formats for further processing. | 从网页等来源收集文档. |  | 08:crawl
+T parse tree |  |  | 解析树 | ir | Tree of HTML/XML elements that Beautiful Soup can navigate, search and modify. | Beautiful Soup 处理的元素树. |  | 08:bs | Parsebaum
+
+M information retrieval | irwhy
+M Boolean retrieval | boolret
+M Ranked retrieval | rankret
+M Jaccard coefficient | jaccard
+M bag of words | tdm
+M term-document matrix | tdm
+M term frequency | tf
+M document frequency | idf
+M inverse document frequency | idf
+M stop words | idf
+M tf-idf | tfidf
+M Vector Space Model | vsm
+M cosine similarity | cosine
+M dot product | cosine
+M unit vector | cosine
+M inverted index | searcheng
+M A/B testing | ireval
+M click-through rate | ireval
+M test collection | testcoll
+M information need | testcoll
+M Cranfield | testcoll
+M Pooling | testcoll
+M 11-point precision | rankeval
+M reciprocal rank | rankeval
+M Average Precision | rankeval
+M Crawling | crawl
+M parse tree | bsoup
+
+SKIP SP 08: 分节标题, 下面各小节各有概念 | 信息检索
+DROP SP 08: 动机里的一句 (语言模型会编造), 不是本讲术语 | halluzinieren
+ZH 描述性名称 | 为什么还需要搜索引擎; 实现一个搜索引擎; 取 HTML
+ZH 学科标准译名 | 11 点插值精确率; 倒数排名; 点击率; Cranfield 测试集; 单位向量; 点积
+ZH 学科标准译名 | 前 k 名精确率; 平均倒数排名; 平均精确率均值
+ZH 描述性名称 | 稀有词更重要; 词频越高越相关
+DE 学科标准叫法 | unit vector

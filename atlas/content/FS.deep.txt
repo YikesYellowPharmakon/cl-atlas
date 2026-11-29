@@ -200,3 +200,58 @@ D incompl | An incomplete FSA has missing transitions for certain inputs in some
 X incompl | 不完全的 FSA (incomplete FSA) 状态和转移更少, 画起来简单, 但未定义的情况可能要外部错误处理. 遇到缺的转移就直接停机拒绝, 不管后面还剩多少输入. 识别以 ab 开头的串, 去掉陷阱状态就得到不完全版; 反过来, 加一个陷阱状态、把缺的转移都指向它, 就补成完全的. 两者识别能力相同.
 S incompl | halt | 停机拒绝 |  | 遇到未定义的转移就停, 拒绝输入.
 S incompl | tocomplete | 补成完全的 |  | 加陷阱状态, 缺的转移都指向它.
+
+# ===== FS 04 · Finite State Transducers & Nondeterminism =====
+D moore | Moore machine: the output is associated with states; the output function depends only on the current state.
+X moore | 自动售货机投币后亮灯: 这个输出属于「已投币」这个状态, 不管是怎么到达的. 和 Mealy 机表达能力相同, 两者可以互相转换.
+
+D mealy | Mealy machine: the output is associated with transitions; the output function depends on the current state and the input symbol.
+X mealy | 按下按钮就吐出饮料: 输出属于这个动作 (转移). 输出函数和转移函数的参数相同, 所以每条边可以写成 输入:输出. 计算语言学用的转换器都是 Mealy 式的.
+
+D transducer | A finite state transducer maps between two sets of symbols; it extends the quintuple by an output alphabet Γ and an output function ω.
+X transducer | 七元组 (Σ, Γ, Q, q0, δ, ω, F). 读一个输入符号就写一个输出符号. 例: 羊叫转牛叫, 边 b:m、a:o、!:!, 输入 baaa! 输出 mooo!. 纯翻译的转换器不关心接受, 终态可以为空.
+S transducer | outalpha | 输出字母表 | output alphabet | Γ.
+S transducer | outfunc | 输出函数 | output function | ω.
+
+D nfadef | In an NFA the transition function maps a state and an input symbol to a set of states: δ: Q × Σ → 𝒫(Q); a string is accepted if at least one path ends in a final state.
+X nfadef | 值可以是空集 (此路不通)、一个状态或几个状态. 理解方式是「分身」: 有几个选择就复制几份, 并行推进, 走到同一状态就合并, 没路就中止. 所以任何时刻的当前状态是一个状态集合, 这正是子集构造法的出发点. 例: 只有 δ(q1, b) = {q0, q2} 非确定, aba 被接受, abb 被拒绝.
+S nfadef | powerset | 幂集 | power set | 转移函数的值域.
+S nfadef | accept1 | 至少一条路径 |  | 接受的条件.
+
+D enfa | An ε-NFA may make ε-transitions without reading an input symbol: δ: Q × (Σ ∪ {ε}) → 𝒫(Q).
+X enfa | 走 ε 转移时不读输入, 直接换状态. 运行时要用 ε 闭包: 状态集合加上只走 ε 转移能到的所有状态; 开始前和每读一个符号后都取一次. 例: 输入 0 被接受, 完全靠 E → B → D 两步 ε 转移.
+S enfa | eclos | ε 闭包 | ε-closure | 只走 ε 转移可达的状态.
+
+D faops | Join (union): accept words accepted by FSA1 or FSA2; concatenation: accept words recognized by FSA1 followed by words recognized by FSA2.
+X faops | 并: 加一个新初始状态, 用 ε 边连到两台的初始状态; 再加新终态, 原终态用 ε 边连过去. 连接: FSA1 的终态用 ε 边连到 FSA2 的初始状态, FSA1 的终态取消. 再加上 Kleene 星, 就能把任何正则表达式拼成 ε-NFA (Thompson 构造).
+S faops | faunion | 并 | union | L1 ∪ L2.
+S faops | faconc | 连接 | concatenation | L1 L2.
+
+D faeq | DFA, NFA and ε-NFA are equivalent: they recognize the same class of languages, the regular languages.
+X faeq | 非确定性和 ε 转移不增加识别能力, 只让设计更方便, NFA 的状态数可以远少于等价的 DFA. 子集构造法把 NFA 的每个状态集合当作 DFA 的一个状态, 最坏时状态数指数增长.
+S faeq | subset | 子集构造法 | subset construction | NFA → DFA.
+
+D fsmmorph | Finite state machines in morphology: FSAs for recognition, FSTs for generation and analysis.
+X fsmmorph | 识别: 这是不是一个合法的词形? 生成: walk + 过去时 → walked. 分析: walked → walk + 过去时. 只要词表和规则就能搭起来, 不需要大规模标注语料, 对资源少的语言尤其有用.
+
+D flexfsa | A recognizer for inflected forms connects stem edges and suffix edges; multiple stems and multiple inflections are parallel edges.
+X flexfsa | 一条边读 walk, 下一条读 +ed, 识别 walked; 词尾边画成 +ing、+ed、+s 三条平行的边. 所有规则动词共享同一组词尾, 3 个词干 × 3 个词尾只要 6 条边. 简化画法里一条边读一个语素, 实际实现每条边读一个字母.
+
+D derivfsa | Derivation adds affixes to form new words; the morphology is split into components L (lexicon), D (derivation) and I (inflection), concatenated as L + D + I.
+X derivfsa | word → wordify → wordificate → wordification → wordificationism. +ion 之后回到前面的状态形成环, 理论上可以无限接下去, 自动机会过度生成; 真实的派生有词缀顺序限制. y → i 的拼写变化留给后面的拼写规则.
+S derivfsa | lexl | 词库 | L | 词干.
+S derivfsa | derd | 派生部件 | D | 派生词缀.
+S derivfsa | infli | 屈折部件 | I | 屈折词尾.
+
+D rga | Recognition decides whether a surface form is a valid word; generation maps the lexical level to the surface level; analysis maps the surface level back to the lexical level.
+X rga | goed 不被识别. 生成 hang+V+Past 有两个结果 hanged、hung; 分析 leaves 有三种结果. FSA 只能识别; 把每条边换成 输入:输出 对就成了 FST: verb-reg 原样输出, +V:ε, +past:ed. 同一台 FST 正着读是生成, 反着读是分析.
+S rga | recog | 识别 | Recognition | 是否合法.
+S rga | gener | 生成 | Generation | 词汇层 → 表层.
+S rga | analy | 分析 | Analysis | 表层 → 词汇层.
+
+D spelling | Spelling changes are handled by a cascade of two transducers: lexical level → intermediate level with morpheme boundary ˆ and word end #, then intermediate level → surface level by spelling rules.
+X spelling | bake+V+past 直接替换会得到 bakeed. 第一台只管语素: fox +N +Pl → foxˆs#; 不规则的 goose 走单独路径, o:e 得到 geese. 第二台只管拼写规则, 最后删掉边界符号. 每条规则一台小转换器, 可以独立编写和测试.
+S spelling | intermed | 中间层 | intermediate level | 带语素边界.
+
+D einfueg | E-insertion: insert e after a stem ending in z, s or x when a morpheme boundary and s follow.
+X einfueg | cat^s# 一直留在 q0, 输出 cats. axle^s# 里 x 之后还有 l、e, 到 ^ 时已回到 q0, 不插 e, 输出 axles. fox^s# 在 x 之后紧接 ^ 和 s, 插入 e, 输出 foxes. 规则看的是紧挨边界的字母.

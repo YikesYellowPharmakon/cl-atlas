@@ -482,3 +482,70 @@ S udattr | nmod6 | 名词修饰语 | nmod | 修饰名词的名词.
 S udattr | amod6 | 形容词修饰语 | amod | 修饰名词的形容词.
 S udattr | nummod6 | 数词修饰语 | nummod | 修饰名词的数词.
 S udattr | appos6 | 同位语 | appos | 对前面名词的补充说明.
+
+# ===== SNS 07 · Komplexe Sätze =====
+D satzarten | Ein einfacher Satz (clause) ist eine grundlegende Spracheinheit aus Subjekt und Prädikat; ein komplexer Satz (sentence) verbindet mehrere einfache Sätze zu einer größeren Einheit.
+X satzarten | 简单句是复杂句的积木. 在成分结构里, 一个句子成为另一个 (复杂) 句子的成分; 在依存结构里, 一个小句的根 (通常是动词) 成为别的词的依附词. 连接方式只有两种: 并列和从属, 标志是连词.
+
+D subkoord | Koordination (Satzreihe, Parataxe): Sätze werden gleichrangig verbunden; Subordination (Satzgefüge, Hypotaxe): ein Satz wird als Satzglied in einen anderen eingebettet.
+X subkoord | 并列: Er kam, und sie ging, 两个句子是同级成分. 从属: Er kam, weil sie ging, weil sie ging 是母句的原因状语, 是下级成分. 易混: denn 和 weil 都是「因为」, 但 denn 是并列连词 (动词第二位), weil 是从属连词 (动词在句末).
+S subkoord | parataxe | 并列 | Parataxe | 平级相连.
+S subkoord | hypotaxe | 从属 | Hypotaxe | 嵌入为成分.
+
+D matrixns | Der Matrixsatz enthält einen Nebensatz; der Nebensatz ist eingebettet und kann nicht allein stehen; der Hauptsatz ist der oberste Matrixsatz.
+X matrixns | 从句的动词依附于谁取决于它的功能: 做句子成分时依附于母句的动词, 做定语时依附于母句里的名词. 嵌入可以多层: Er glaubt, dass sie denkt, die Farbe ist schön 里中间一层既是从句又是母句, 所以母句是相对的, 主句只有一个. 最内层没有连词、动词在第二位, 是德语的无引导词从句.
+S matrixns | uneingel | 无引导词从句 | uneingeleiteter Nebensatz | 动词第二位, 无连词.
+
+D komplsatz | Komplementsätze sind valenzgefordert: Subjektsatz, Objektsatz und indirekter Objektsatz.
+X komplsatz | 主语从句: Wer anderen eine Grube gräbt, fällt selbst hinein. 宾语从句: Er sagte, dass er keine Zeit habe. 间接宾语从句: jemandem zusehen 要求第三格宾语, wie er sich betrank 填这个位置. 判断方法: 把从句换成名词短语或代词 (Er sagte das), 看它占了哪个位置. UD 分别标 csubj、ccomp.
+S komplsatz | subjs | 主语从句 | Subjektsatz | 做主语.
+S komplsatz | objs | 宾语从句 | Objektsatz | 做宾语.
+S komplsatz | iobjs | 间接宾语从句 | indirekter Objektsatz | 做第三格宾语.
+
+D advsatz | Adverbialsätze sind nicht valenzgefordert; nach der Bedeutung: Kausal-, Temporal-, Konditional-, Konzessiv- und Finalsatz.
+X advsatz | 状语从句是附加语: weil sie ihn nicht beachtete 说明哭的原因. 原因 weil, 时间 als、wenn、nachdem, 条件 wenn、falls, 让步 obwohl, 目的 damit、um … zu. UD 标 advcl, 状语连词是从句中心的 mark.
+S advsatz | kausal | 原因从句 | Kausalsatz | weil.
+S advsatz | temporal | 时间从句 | Temporalsatz | als、nachdem.
+S advsatz | final | 目的从句 | Finalsatz | damit、um … zu.
+
+D submarker | Subordinierungsmarker verbinden Matrix- und Nebensatz: Komplementierer (dass, ob), adverbiale Konjunktionen, Interrogativpronomen und Relativpronomen.
+X submarker | UD 只给前两种贴 mark; 代词在从句里本身有句法功能, 按功能标注 (Wer anderen eine Grube gräbt 里 Wer 是 nsubj). 关联词 (Korrelat) 如 darüber、es 在母句里先占住从句的位置, 内容由后面的从句说出: Da sieht man darüber hinweg, dass …
+S submarker | kompl | 标句词 | Komplementierer | dass、ob.
+S submarker | korrelat | 关联词 | Korrelat | 先占住从句位置.
+
+D attrsatz | Attributsätze stehen innerhalb einer Nominalphrase und modifizieren ein Nomen: Relativsätze verweisen auf das Bezugsnomen, adnominale Sätze geben seinen Inhalt an.
+X attrsatz | der Mensch, den die Polizei verhaftete: den 指 der Mensch, 第四格说明它在从句里是宾语. die Frage, wie man das Problem löst: 从句说明问题的内容, 没有成分回指 Frage. 区分看从句里有没有代词指回中心名词. 关系从句可以挪到后场, 和先行词隔开, 形成长距离依存; 也可以层层嵌套, 形成中心嵌入. UD 标 acl 和 acl:relcl.
+S attrsatz | relsatz | 关系从句 | Relativsatz | 回指中心名词.
+S attrsatz | adnom | 名词修饰从句 | adnominaler Satz | 说明名词内容.
+
+D koordud | In UD wird das erste Konjunkt Kopf der Koordination; weitere Konjunkte hängen mit conj daran, die Konjunktion mit cc am folgenden Konjunkt.
+X koordud | 并列本来是对称的, 依存树要求每个词只有一个中心, 所以 UD 约定第一个并列项当中心. 并列删略: Ich kam, Ø sah und Ø siegte 里后两个小句共用第一个的主语, sah 和 siegte 都没有自己的 nsubj. 没有连词、只靠标点并排的小句用 parataxis.
+S koordud | conj | 并列项 | conj | 挂在第一个并列项上.
+S koordud | ccrel | 并列连词 | cc | 挂在后一个并列项上.
+S koordud | parat | 并置 | parataxis | 无连词并排.
+
+D verbkompl | Auxiliare bilden mit einer infiniten Verbform einen Verbalkomplex; im Deutschen bilden die beiden Teile die Satzklammer mit Vorfeld, Mittelfeld und Nachfeld.
+X verbkompl | 定式助动词在第二位 (左括号), 实义动词在句末 (右括号). [Er] hat [gestern den Hund] gesehen [, der bellte]. sein、haben 构成完成时, werden 构成将来时, 情态动词表达态度. 两个树库相反: UD 以实义动词为中心, 助动词是 aux; TIGER 以定式助动词为中心.
+S verbkompl | sklammer | 句框 | Satzklammer | 左右两个括号.
+S verbkompl | mfeld | 中场 | Mittelfeld | 括号之间.
+S verbkompl | nfeld | 后场 | Nachfeld | 右括号之后.
+
+D kopkonstr | Das Prädikativ bildet zusammen mit der Kopula (sein, werden, scheinen) das Prädikat; ein Prädikativsatz ist ein Nebensatz in dieser Funktion.
+X kopkonstr | Max ist groß. sein 也可以是实义动词, 表示存在: Es sind viele Menschen im Raum, 能换成 sich befinden 就是实义动词. 表语从句: Er ist geworden, was er immer werden wollte. UD 以表语为根, 系词标 cop, 主语挂在表语上; TIGER 以系词为根, 表语标 PD.
+S kopkonstr | praedsatz | 表语从句 | Prädikativsatz | 做表语的从句.
+
+D infkonstr | Infinitive (sagen, zu sagen) und Partizipien (sagend, gesagt) können eingebettete Sätze bilden, deren nicht realisiertes Subjekt durch ein Argument des Matrixverbs kontrolliert wird.
+X infkonstr | 非定式形式不和主语保持一致. er glaubte ein UFO zu sehen: 带 zu 的不定式有自己的宾语, 相当于从句. 主语控制: sie versprachen ihm, nach München zu fahren (他们去); 宾语控制: sie überzeugen ihn, nach München zu fahren (他去), 区别来自动词的词汇性质. 主语相同时不定式可以替换 dass 从句. UD 标 xcomp; um … zu 目的小句标 advcl.
+S infkonstr | subjk | 主语控制 | Subjektkontrolle | versprechen.
+S infkonstr | objk | 宾语控制 | Objektkontrolle | überzeugen.
+
+D sbarkonst | Nebensätze werden als SBAR → COMP S analysiert und stehen je nach Typ an der Position des Subjekts, des Objekts, eines Adjunkts oder an einer NP.
+X sbarkonst | 四条规则: S → SBAR VP (主语从句), VP → V SBAR (宾语从句), S → NP VP SBAR (状语从句), NP → NP SBAR (关系从句). 标句词 COMP 是结构里的位置, 可以为空. S → NP VP, VP → V SBAR, SBAR → COMP S 首尾相接成环, 句子可以无限嵌套. 并列测试 (weil er ging und weil er kam) 证明从句是成分.
+S sbarkonst | sbarr | S-Bar | SBAR | SBAR → COMP S.
+
+D ptbkompl | In der Penn-Treebank ist S ein einfacher deklarativer Satz, SBAR ein durch eine (möglicherweise leere) subordinierende Konjunktion eingeleiteter Satz.
+X ptbkompl | believes 后面省了 that, 树库仍画 SBAR, 用 -NONE- 下的 0 占住标句词位置, 有无 that 结构相同. 控制结构里不定式未说出的主语写成 * 加索引, 指向控制者. 功能标签标出成分的作用: NP-SBJ 主语, SBAR-ADV 状语从句, ADJP-PRD 表语.
+S ptbkompl | leerkat | 空范畴 | leere Kategorie | 没说出的位置.
+
+D koordkonst | Koordination: Xⁿ → Xⁿ … (CONJ) Xⁿ; mehrere Konstituenten gleicher Kategorie und gleicher Ebene ergeben eine Konstituente derselben Kategorie und Ebene.
+X koordkonst | 连词可以省 (Damen, Herren und Kinder). die netten [Damen und Herren] 是 N 层并列, 形容词修饰两者; die [netten Damen und netten Herren] 是 N′ 层并列. 层级不同意思不同: die alten Männer und Frauen 有两种读法. Penn 树库的句子并列是扁平的.
