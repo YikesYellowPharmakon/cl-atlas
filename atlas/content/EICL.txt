@@ -806,3 +806,67 @@ DROP EICL 10: 归入 Lesk 算法 / 共指消解 | word overlap; Mention-Pair Mod
 ZH 描述性小标题, 不是术语 | 不表示子成分关系; 不适合作分析器基础; 代词顺序; 名词顺序; 关系代词归前场; 译成谓词逻辑; 辖域读法
 ZH 学科标准译名 | 基于路径的方法; 德语的句子拓扑
 DE 学科标准叫法 | Quantoren
+
+# ===== EICL 11 · 机器翻译 (14mt.pdf) 2026-11-30 =====
+# 分支数: 新增 mtb 后共 14 支 (超过 4–11 的建议上限; 已有分支 ID 不能改也不能合并, 机器翻译是独立的新主题).
+B mtb | 机器翻译 | Machine translation | 用噪声信道模型把翻译拆成翻译模型和语言模型, 分别从平行语料和单语语料估计.
+
+N noisych | mtb | 噪声信道模型 | Noisy channel model | 11:approach | 给定观察, 用贝叶斯定理选出最可能造成它的序列: argmax P(y|x)P(x). | 分母 P(evidence) 对所有候选相同, 可以去掉 ;; 应用: 通信、语音识别、OCR、词性标注、机器翻译 | 声学信号 → 词串
+N tmodel | mtb | 翻译模型 | Translation model | 11:twocomp | 噪声信道公式里的 P(f|e): 英语句子生成这句法语的概率. | 管忠实: 词能不能对上 ;; 实际是法译英, 条件方向却是英 → 法 | P(droits|fees)
+N lmodel | mtb | 语言模型 | Language model | 11:why | 给词串打概率, 区分更可能和不太可能的词序列. | 管通顺: 句子像不像英语 ;; 在翻译模型给出的候选里挑最好的 ;; 大语言模型也是语言模型 | wreck a nice beach vs. recognize speech
+N wtprob | mtb | 词翻译概率 | Word translation probabilities | 11:wtp | 英语词 e 被译成法语词 f 的概率 P(f|e), 是翻译模型的参数. | 每个英语词 (含 e₀) 对每个法语词一个概率 ;; 从词对齐数数估计 | P(les|the)
+N emptycept | mtb | 空概念 | Empty cept | 11:cept | 人造的英语词 e₀, 没有英语对应的法语词都对齐到它. | 位于英语句子第 0 位 ;; 保证每个法语词都由一个英语词引起 | P(de|e₀)
+N wordalign | mtb | 词对齐 | Word alignment | 11:build | 在平行语料里确定每个法语词由哪个英语词引起. | 先要平行语料, 如 Canadian Hansards ;; 有了对齐就能数出翻译概率 ;; 意义常按短语对应, 对齐很难
+N basictm | mtb | 基本翻译模型 | Basic translation model | 11:basic | 对所有对齐求和, 每种对齐乘上各法语词翻译概率的连乘. | 对齐是法语位置到英语位置 (含 0) 的函数 ;; 共 (l+1)^m 种对齐 ;; 逐词独立翻译, 处理不了习语和多对一 | they descended / runter gingen sie: 27 种
+N bigramlm | mtb | 二元语言模型 | Bigram language model | 11:bigram | 句子的概率是每个词在前一个词条件下的概率之积. | 链式法则加马尔可夫假设 ;; 参数用相对频率估计, 零概率靠加一平滑 | P_ML(be|would) ≈ 0.22
+
+E bayes > noisych | 推导第一步就是贝叶斯定理.
+E argmax > noisych | 求的是 argmax, 所以能去掉分母.
+E hmmmod ~ noisych | 词性标注是噪声信道的一个实例: 标签串生成词串.
+E nbderiv ~ noisych | 同样翻转条件再去掉对所有候选相同的分母.
+E noisych > tmodel | 公式的第一个因子.
+E noisych > lmodel | 公式的第二个因子.
+E tmodel ~ lmodel | 一个管忠实, 一个管通顺.
+E genmod ~ tmodel | 都是生成模型: 法语句子由英语句子生成.
+E tmodel > wtprob | 翻译模型的参数是词翻译概率.
+E wtprob > emptycept | 没有英语对应的法语词也要有来源.
+E wordalign > wtprob | 从对齐数数得到翻译概率.
+E emptycept > basictm | 对齐的取值从 0 开始.
+E wtprob > basictm | 公式里连乘词翻译概率.
+E wordalign ~ basictm | 不知道真正的对齐, 所以对所有对齐求和.
+E idiom ~ basictm | 逐词翻译处理不了习语.
+E lmodel > bigramlm | 最简单的语言模型.
+E chainr > bigramlm | 用链式法则展开句子的概率.
+E markovo > bigramlm | 只看前一个词就是一阶马尔可夫假设.
+E mle > bigramlm | 参数用相对频率估计.
+E sparse ~ bigramlm | 没见过的二元组概率为 0.
+E addone ~ bigramlm | 用加一平滑避免零概率.
+
+T noisy channel model |  |  | 噪声信道模型 | mtb | Select the most likely sequence that caused the observation. | 选出最可能造成观察的那个序列. |  | 11:approach
+T translation model |  |  | 翻译模型 | mtb | P(f|e): how likely an English sentence is turned into a given French sentence. | 英语句子生成这句法语的概率. | language model | 11:twocomp
+T language model |  |  | 语言模型 | mtb | A probability model that distinguishes more likely from less likely word sequences. | 区分可能和不太可能的词序列的概率模型. | translation model | 11:why
+T word translation probability |  |  | 词翻译概率 | mtb | The probability that an English word is translated as a given French word. | 英语词被译成某个法语词的概率. |  | 11:wtp
+T empty cept |  |  | 空概念 | mtb | An artificial English word e₀ that all unaligned French words are aligned with. | 人造的英语词 e₀, 没有对应的法语词都对齐到它. |  | 11:cept
+T alignment |  |  | 对齐 | mtb | Which English word causes each French word; causation = alignment. | 每个法语词由哪个英语词引起. |  | 11:cept
+T word alignment |  |  | 词对齐 | mtb | The alignment of words that translate each other in a parallel corpus. | 平行语料里互译的词之间的对应. |  | 11:build
+T parallel corpus |  |  | 平行语料库 | mtb | A body of text where each sentence is available in two or more languages. | 每个句子都有两种或更多语言版本的文本. |  | 11:build
+T bigram language model |  |  | 二元语言模型 | mtb | P(e) = ∏ P(w_i|w_{i−1}): each word depends only on the previous word. | 每个词只依赖前一个词的语言模型. |  | 11:bigram
+
+M noisy channel model | noisych
+M translation model | tmodel
+M language model | lmodel
+M word translation probability | wtprob
+M empty cept | emptycept
+M alignment | basictm
+M word alignment | wordalign
+M parallel corpus | wordalign
+M bigram language model | bigramlm
+
+KP 11 | Noisy channel model | noisych
+KP 11 | Empty cept | emptycept
+
+SKIP EICL 11: 章节标题, 内容归入其下各概念 | Noisy channel model; Machine translation; Language models
+SKIP EICL 11: 归入 噪声信道模型 (应用例子) | Noisy channel: examples
+SKIP EICL 11: 例题, 归入 基本翻译模型 (列出全部对齐) | Formalization of alignment
+DROP EICL 11: 并入其他术语 | maximum likelihood; sparseness
+ZH 描述性小标题, 不是术语 | 忠实; 通顺; 条件方向; 估计翻译模型; 对齐函数; 对所有对齐求和; 局限; 虚词来自空概念; 实词有英语对应

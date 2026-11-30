@@ -572,3 +572,50 @@ X corefres | 共指消解 (Anaphernauflösung) 对检索、摘要、翻译、对
 S corefres | mpair | 提及对模型 | Mention-Pair Model | 两两判断, 再连成链.
 S corefres | sieve | 多遍筛子 |  | 规则从严到宽依次应用.
 S corefres | single | 单现指称 | Singleton | 所指对象只被提到一次.
+
+# ===== EICL 11 · 机器翻译 (2026-11-30) =====
+D noisych | Given an observation or evidence, select the most likely sequence that caused the observation: argmax P(word-sequence|evidence) = argmax P(evidence|word-sequence) P(word-sequence).
+X noisych | 噪声信道模型 (noisy channel model) 设想我们看到的东西 y 是原来的序列 x 经过一个有损「信道」得到的, 要从 y 倒推 x. 用贝叶斯定理 (Bayes) 把 P(x|y) 翻成 P(y|x)P(x)/P(y), 分母对所有候选都一样, 求 argmax 时去掉. 这样两个因子可以分开估计: P(y|x) 描述信道, P(x) 只描述原序列本身. 课件的例子: 通信、语音识别 (声学信号 → 词串)、OCR (黑点 → 字符)、词性标注 (词串 → 标记串), 以及机器翻译.
+S noisych | ncspeech | 语音识别 | Speech recognition | 声学信号是观察, 词串是要猜的序列.
+S noisych | ncocr | 光学字符识别 | Optical character recognition | 纸上的黑点是观察, 字符是要猜的.
+S noisych | ncpos | 词性标注 | Part-of-speech tagging | 词串是观察, 标记串是要猜的; 信道就是 HMM 的发射.
+
+D tmodel | Translation model: P(evidence|word-sequence) = P(f|e), the model of how humans generate French sentences from English sentences.
+X tmodel | 翻译模型 (translation model) 是噪声信道公式里的 P(f|e). 课件的方向是法译英: 看到法语 f, 要输出英语 e. 贝叶斯定理把条件倒过来, 所以模型描述的是「英语句子以多大概率变成这句法语」. 它只管忠实 (词能不能对上), 不管英语句子本身通不通顺, 后者交给语言模型.
+S tmodel | tmfidel | 忠实 |  | 翻译模型管英语词能不能对上法语词.
+S tmodel | tmdir | 条件方向 |  | 实际翻译法 → 英, 模型却是 P(f|e).
+
+D lmodel | Language models: probability models that distinguish more likely vs less likely word sequences.
+X lmodel | 语言模型 (language model) 是公式里的 P(e), 只看英语句子本身像不像英语. 经典例子: wreck a nice beach 和 recognize speech 念出来几乎一样, 信道模型分不出; 语言模型给后者高得多的概率, 于是选它. 翻译里也一样: 翻译模型给出几种词都对得上的候选, 语言模型挑出最通顺的. 大语言模型 (Large language models) 本质上也是语言模型, 只是条件换成了前面的整段文本.
+S lmodel | lmfluent | 通顺 |  | 语言模型管句子本身像不像英语.
+S lmodel | lmllm | 大语言模型 | Large language models | 同样给出下一个词的概率, 条件是前面整段文本.
+
+D wtprob | Word translation probabilities P(f|e), e.g. P(droits|fees), P(les|the), P(de|e₀).
+X wtprob | 词翻译概率 (word translation probability) 是翻译模型的参数: 每个英语词 (加上空概念 e₀) 对每个法语词有一个概率. 有了词对齐, 它就是数数: fees 和 droits 对齐的次数除以 fees 出现的次数. 课件把 P(de|e₀) 和 P(droits|e₀) 并列: 前者应该较大, 虚词 de 常常没有英语对应; 后者很小, 实词 droits 几乎总有一个英语词对应.
+S wtprob | wtfunc | 虚词来自空概念 |  | de 这类虚词常没有英语对应, P(de|e₀) 较大.
+S wtprob | wtcontent | 实词有英语对应 |  | droits 几乎总有英语对应, P(droits|e₀) 很小.
+
+D emptycept | The empty cept e₀ is an artificial English word that all unaligned French words are aligned with.
+X emptycept | 翻译模型是生成模型: 法语句子由英语句子生成, 每个法语词都由一个英语词「引起」(causation = alignment). 可很多法语词没有合理的英语对应词, 比如 de. 为了让规则仍然成立, 在英语句子第 0 位放一个人造的词 e₀, 即空概念 (empty cept), 所有没对齐的法语词都对齐到它. 后来的文献把它叫空词 (NULL word).
+S emptycept | ecpos | 第 0 位 |  | 对齐取值 a_j = 0 就表示对齐到空概念.
+S emptycept | ecnull | 空词 | NULL word | 后来的文献对空概念的叫法.
+
+D wordalign | Find a parallel corpus, compute a word alignment for it, and estimate a translation model from the word alignment.
+X wordalign | 构建翻译模型分三步: 找平行语料库 (parallel corpus), 即每句都有两种或更多语言版本的文本, IBM 用的是加拿大议会记录 Canadian Hansards; 给它计算词对齐 (word alignment); 再从对齐估计翻译概率. 难点在对齐: 语料只说哪两句互译, 不说哪个词对哪个词, 而且真实译文常按短语对应、大幅调换语序.
+S wordalign | wapar | 平行语料库 | Parallel corpus | 每个句子都有两种或更多语言的版本.
+S wordalign | wahans | Canadian Hansards | Canadian Hansards | 加拿大议会的会议记录, 有英、法两个版本.
+S wordalign | waest | 估计翻译模型 |  | 有了对齐, 按次数估计词翻译概率.
+S wordalign | wahard | 短语对齐 | Word/phrase alignment | 意义常按短语对应, 语序大幅调换.
+
+D basictm | P(f|e) ∝ Σ_{a₁=0}^{l} … Σ_{a_m=0}^{l} P(⟨a₁, …, a_m⟩) ∏_{j=1}^{m} P(f_j|e_{a_j}).
+X basictm | 英语句子有 l 个词 (加上第 0 位的 e₀), 法语句子有 m 个词. 对齐是一个函数, 每个法语位置 j 对齐一个英语位置 a_j (可以是 0). 固定一种对齐, 法语词各自由对齐的英语词译出, 概率连乘, 再乘对齐本身的概率; 真正的对齐不知道, 所以对全部 (l+1)^m 种对齐求和. 例: they descended / runter gingen sie 有 3³ = 27 种对齐, 正确的是 ⟨2, 2, 1⟩. 缺点: 每个法语词只由一个英语词独立译出, 习语、多对一和依赖上下文的词义都处理不了.
+S basictm | btfunc | 对齐函数 |  | 每个法语词恰好对齐一个英语位置 (可以是 0).
+S basictm | btsum | 对所有对齐求和 |  | 共 (l+1)^m 种对齐.
+S basictm | btweak | 局限 |  | 逐词独立翻译, 处理不了习语、多对一和上下文词义.
+
+D bigramlm | P(e) = P(w_{1,2,…,n}) = ∏_{i=1}^{n} P(w_i|w_{i−1}); P_ML(w₂|w₁) = C(w₁w₂)/C(w₁); P_L(w₂|w₁) = (C(w₁w₂) + 1)/(C(w₁) + |V|).
+X bigramlm | 二元语言模型 (bigram language model) 用链式法则展开句子概率, 每个词只以前一个词为条件. 参数用最大似然 (maximum likelihood) 即相对频率估计: P_ML(be|would) = 18454/83735 ≈ 0.22. 问题是数据稀疏 (sparseness): Dr. Cooper 从没出现, 概率为 0, 含它的译文永远不会被输出. 加一平滑 (Laplace) 给每个计数加 1、分母加 |V|, P_L(Cooper|Dr.) ≈ 0.0000037 > 0; 但它把太多概率分给没见过的词, would be 从 0.22 降到 0.05.
+S bigramlm | bgstart | 起始符号 |  | w₀ 让第一个词也有条件.
+S bigramlm | bgml | 最大似然估计 | Maximum likelihood | C(w₁w₂)/C(w₁); 没见过的二元组得 0.
+S bigramlm | bgsparse | 数据稀疏 | Sparseness | Dr. Cooper 没出现过, 含它的句子概率为 0.
+S bigramlm | bglaplace | 加一平滑 | Laplace smoothing | 分母加 |V|, 但给没见过的词分了太多概率.

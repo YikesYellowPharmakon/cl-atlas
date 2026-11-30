@@ -234,3 +234,9 @@ X SP:tfidf ~ DPNLP2:bm25 | BM25 是在 tf-idf 上加入词频饱和与文档长�
 X FS:fsmmorph ~ EICL:fsa | EICL 用有限状态自动机识别合法词形, FS 再用转换器做生成和分析.
 X FS:derivfsa ~ EICL:derivation | 同一个形态过程; FS 用自动机建模派生词缀的顺序.
 X FS:flexfsa ~ EICL:flexion | 屈折词尾在 FS 里是并列的词尾边.
+
+# EICL 11 · 机器翻译 (2026-11-30)
+X EICL:lmodel ~ DPNLP1:lm | 同一概念: 词序列上的概率分布; EICL 用二元模型, DPNLP 用神经网络.
+X EICL:bigramlm ~ SMIS:markov | 二元语言模型就是 1 阶马尔可夫模型.
+X EICL:bigramlm ~ SMIS:sparse | 同一问题: 没见过的 n-gram 概率为 0.
+X EICL:bigramlm ~ SP:ngram | SP 用 NLTK 数二元组, EICL 用它们估计语言模型.
