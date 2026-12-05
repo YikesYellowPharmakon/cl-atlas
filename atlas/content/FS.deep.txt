@@ -255,3 +255,52 @@ S spelling | intermed | 中间层 | intermediate level | 带语素边界.
 
 D einfueg | E-insertion: insert e after a stem ending in z, s or x when a morpheme boundary and s follow.
 X einfueg | cat^s# 一直留在 q0, 输出 cats. axle^s# 里 x 之后还有 l、e, 到 ^ 时已回到 q0, 不插 e, 输出 axles. fox^s# 在 x 之后紧接 ^ 和 s, 插入 e, 输出 foxes. 规则看的是紧挨边界的字母.
+
+# ===== FS 05 2026-12-05 =====
+D redef | Regular expressions are built from ∅, ε and single symbols s ∈ Σ, combined by union, concatenation and Kleene star.
+X redef | 递归定义: L(∅) = {}, L(ε) = {ε}, L(s) = {s}; L(α∪β) = L(α)∪L(β), L(αβ) = {xy}, L(α∗) 是 L(α) 的串拼接 0 次或多次. ∅ 和 ε 不同: 一个没有串, 一个只有空串. 并有三种写法 ∪、+、∣, 编程里用 |; 形式写法的 + 是「或」, 编程正则的 + 是「至少一次」.
+S redef | rebase | 三种基本表达式 |  | ∅、ε、单个符号.
+S redef | reops | 三种运算 |  | 并、连接、Kleene 星.
+
+D reauto | Regular expressions denote exactly the regular languages, the same class that DFAs describe; the two are equivalent.
+X reauto | DFA 用有限多的符号、状态和转移描述 (可以无限的) 串集合, 正则表达式是同一类集合的代数写法. 每个正则都能转成接受同一语言的自动机, 反过来也成立 (Kleene 定理). Python 的正则功能更多, 反向引用 (a+)b\1 描述 {aⁿbaⁿ}, 已经不是正则语言.
+
+D reprec | Star binds tightest, then concatenation, then union; parentheses change the grouping.
+X reprec | 和算术「乘方 > 乘 > 加」一样. L(01∪0) = {0, 01}, L(0(1∪0)) = {00, 01}. (0∪10)∗(ε∪1) 是没有两个相邻 1 的串: 前半段每个 1 后面都跟 0, 末尾再允许一个 1.
+
+D reequiv | Two regular expressions are equivalent if they denote the same language; union behaves like addition, concatenation like multiplication.
+X reequiv | 并: 交换、结合、幂等 (α∪α ≡ α), ∅ 是单位元. 连接: 结合, ε 是单位元, ∅ 是零元 (α∅ ≡ ∅), 对并分配, 不能交换. 星号: ∅∗ ≡ ε, (α∗)∗ ≡ α∗, α∗α∗ ≡ α∗, α⁺ ≡ αα∗. 只要 α、β 都能任意次任意顺序出现, 结果就是 (α∪β)∗.
+
+D retest | Regular expressions can be tested in the terminal with grep or in Python with the re module.
+X retest | echo "Look looook!" | grep "Look" 输出含匹配的整行. Python 里 re.compile("Look").findall(...) 返回所有匹配. 照抄命令要用直引号, 排版引号会出错.
+
+D charcls | A character class [...] matches any one listed character, [^...] any character not listed; the dot matches any character.
+X charcls | [Ww] = W 或 w, 范围写 [A-Z]、[0-9]. ^ 有三种身份: 方括号开头是取反, 方括号里其他位置是普通字符, 方括号外是串的开头. 简写 \d 数字、\w 单词字符、\s 空白, 大写是取反; Python 3 里 \w、\d 默认按 Unicode, 加 re.ASCII 才等于 [A-Za-z0-9_]. [0-9] 一次只吃一个字符.
+S charcls | negcls | 取反 | Negations | [^...] 不在括号里的字符.
+S charcls | shorthand | 简写 |  | \d、\w、\s.
+
+D redisj | The pipe | denotes union and has the lowest precedence.
+X redisj | party|ies 是「party 或 ies」, 要「party 或 parties」写 part(y|ies). a|b|c 和 [abc] 等价. 正则匹配子串: cat|dog 在 concatenate 里也找到 cat; 只要整词用 \bcat\b.
+
+D rerep | Quantifiers ? * + {n} {n,m} {n,} apply to the preceding item.
+X rerep | ? 0 或 1 次, * 0 次以上, + 1 次以上, {n} 恰好 n 次, {n,m} n 到 m 次, {n,} 至少 n 次. coo{3}l! 里 c 后面已有一个固定的 o, 所以恰好 4 个 o. child(ren)? 里问号作用于整个括号组.
+
+D anchor | Anchors match positions: ^ the beginning and $ the end of the string; special symbols are escaped with a backslash.
+X anchor | ^[^A-Za-z] 里第一个 ^ 是锚点, 第二个是取反. 要当普通字符找 . * + ? ^ $ | ( ) [ ] { } \ 时前面加反斜杠: \. 是句点, . 是任意字符. ^ 加 search 和 match 一样只在开头找.
+
+D pyre | In Python, re.compile(r'pattern') returns a Pattern object whose methods search, match, findall, split and sub operate on strings.
+X pyre | 模式写成原始字符串: 反斜杠不被 Python 解释, 原样交给 re; "\b" 是退格符, r"\b" 才是单词边界. 每个方法都有模块函数: pattern.sub(repl, s) 等于 re.sub(pattern, repl, s). 同一模式要用很多次时先 compile.
+
+D rematch | search returns the first match anywhere in the string, match only at its beginning; both return None if there is no match.
+X rematch | Match 对象的 start()、end() 是位置 (end 不含, 和切片一样), group() 是匹配的文字. Match 对象真值为 True, None 为 False, 所以能直接写 if pattern.search(...). 找不到时调用 group() 报 AttributeError. 正则默认区分大小写.
+
+D regroup | Parentheses define groups, numbered by their opening bracket; group(n) returns the n-th group, group(0) the whole match.
+X regroup | 地址例子 ([A-Z][a-z]+\.) ([0-9]+[a-z]?), ([0-9]{5}) ([A-Z][a-z]+) 抽出街道、门牌号、邮编、城市. groups() 返回元组. (?:…) 只组合不进结果. sub 的替换文字里 \1 引用第一组: re.sub(r"(\w+), (\w+)", r"\2 \1", "Turing, Alan") 得到 Alan Turing.
+
+D refindall | findall returns all non-overlapping matches as a list, split cuts the string at matches, sub replaces all matches.
+X refindall | findall 的规则: 没有分组返回整个匹配, 一个分组返回分组内容, 多个分组每个匹配返回一个元组. 所以 \s([A-Za-z]+s)[\.\s] 只返回词本身. split 丢掉匹配本身, sub 等于编辑器里的「全部替换」.
+
+D greedy | Quantifiers are greedy by default and match as much as possible; a following ? makes them lazy. Flags change how a pattern matches.
+X greedy | (Bla)+ 吃下四个 Bla, (Bla)+? 只吃一个. 从 <b>x</b> und <b>y</b> 抽内容时 <b>.*</b> 从第一个 <b> 吃到最后一个 </b>, .*? 才分别得到两个. 标志: re.IGNORECASE 不区分大小写, re.DOTALL 让点匹配换行, re.MULTILINE 让 ^ $ 匹配每一行.
+S greedy | lazy | 惰性匹配 | lazy | 量词后加 ?.
+S greedy | flags | 标志 | Flags | IGNORECASE、DOTALL、MULTILINE.

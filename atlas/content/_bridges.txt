@@ -240,3 +240,19 @@ X EICL:lmodel ~ DPNLP1:lm | 同一概念: 词序列上的概率分布; EICL 用�
 X EICL:bigramlm ~ SMIS:markov | 二元语言模型就是 1 阶马尔可夫模型.
 X EICL:bigramlm ~ SMIS:sparse | 同一问题: 没见过的 n-gram 概率为 0.
 X EICL:bigramlm ~ SP:ngram | SP 用 NLTK 数二元组, EICL 用它们估计语言模型.
+X FS:redef ~ SP:regdef | 同一概念: FS 讲正则表达式的形式定义, SP 讲 Python 写法.
+X FS:pyre ~ SP:remod | 同一工具: Python 的 re 模块.
+X FS:greedy ~ SP:regsyn | 贪婪量词在两门课都讲.
+X SP:wordnet ~ EICL:wordnet | 同一资源: EICL 讲 WordNet 的结构, SP 用 NLTK 查它.
+X SP:wsd ~ EICL:wsd | 同一任务: 词义消歧.
+X SP:lesk ~ EICL:lesk | 同一算法: Lesk 选释义和上下文重合最多的义项.
+X SP:simapps ~ IE:opie | 情感分析: SP 用 WordNet 把同义词归到同一意义, IE 把情感当成信息抽取.
+X IE:pmiso ~ SP:pathsim | 两种词义相似度: 语料共现 (PMI) 和 WordNet 层级路径.
+X DPNLP2:perplex ~ DPNLP1:ppl | 同一指标: 困惑度.
+X DPNLP2:sftgen ~ DPNLP1:sft | 同一方法: 有监督微调.
+X DPNLP2:bertstyle ~ DPNLP1:bertft | 同一方法: BERT 式微调.
+X DPNLP2:promptlearn ~ DPNLP1:prompt | 同一范式: 基于提示的学习.
+X DPNLP2:curation ~ DPNLP1:ptdata | 预训练数据的来源和清洗.
+X DPNLP2:qlora ~ DPNLP1:fp | QLoRA 用 4 位量化压缩冻结的主干.
+X DPNLP2:fullft ~ DPNLP1:memory | 全量微调的显存开销.
+X DPNLP2:ptobj ~ DPNLP1:lm | 预训练目标就是语言建模.

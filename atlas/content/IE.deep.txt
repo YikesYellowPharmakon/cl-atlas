@@ -400,3 +400,74 @@ D rxllm | Information extraction with LLMs uses prompting instead of training: i
 X rxllm | 上下文学习: 提示里给几个「句子 → 三元组」的例子, 模型照格式处理新句子; 例子都是 founder_of, 模型仍能按句意输出 CEO_of. 思维链: 先找实体, 再定类型, 再找表达关系的词, 最后映射到预定义的关系模式. 优点: 不要训练数据, 可零样本. 挑战: 幻觉 (编出句子里没有的关系), 输出是自由文本难以和金标准对齐, 一致性差.
 S rxllm | icl | 上下文学习 | in-context learning | 提示里给例子.
 S rxllm | cot | 思维链 | chain-of-thought | 一步步推理.
+
+# ===== IE 10 · Sentiment Analysis as IE 2026-12-05 =====
+D opie | Sentiment classification predicts a label; opinion extraction identifies structured opinion information from text.
+X opie | 传统 IE 从「Apple acquired Beats in 2014」填出 Acquisition 框架; 观点抽取从「I love the battery life of my ThinkPad but hate the keyboard」填出两个 Opinion 框架, 槽位是持有者、对象、方面、极性. 应用: 判断评论褒贬, 挖掘顾客喜欢产品的哪些特征, 追踪话题情绪随时间变化, 预测选举和市场.
+
+D opvs | NER extracts entities, relation extraction facts between entities, event extraction who did what, opinion extraction who feels what about what.
+X opvs | 同一句「I love the battery life of my ThinkPad, but the keyboard is disappointing」: NER 找出 ThinkPad, 关系抽取找出 battery life part-of ThinkPad, 事件抽取几乎没东西, 观点抽取找出 battery life 正面、keyboard 负面. 观点抽取有时叫主观信息抽取.
+
+D opdiff | Opinions depend on perspective (subjectivity), sentiment is composed from parts, and several answers can be true.
+X opdiff | 组合性: hardly helpful 里 helpful 是正面词, 整体负面; I expected better 一个情感词都没有. 多种真相: 不同标注者可能给出不同但都合理的答案, 这在偏好学习里又出现.
+
+D opframe | Opinion extraction fills the fields opinion holder, target entity, aspect, sentiment, intensity and time from unstructured text.
+X opframe | 步骤: 找表达观点的词语, 找持有者, 找对象, 找方面, 判断情感. 和槽填充、事件抽取同一种做法. 相关任务: 情感分析判断正面、负面还是中性; 有害言论分析判断对某个群体或人是否冒犯或仇恨; 两者都要先找到针对谁.
+S opframe | harmful | 有害言论分析 | Harmful Speech | 判断是否冒犯或仇恨.
+
+D sentlevel | Sentiment can be analyzed at the level of words, clauses, sentences and documents.
+X sentlevel | 词这一层有两个维度: red、metallic 客观; honest、harmful 主观有极性; curious、likely、predict 主观但不褒不贬. 小句层: not good at all 全盘否定, not all good 部分否定; convinced my watch had stopped 没有情感词却是负面. 文档层: 投影仪评论里画质好、噪音大、最后退货, 整篇难以只标一个.
+
+D sentissue | Special issues: whose opinion, opinion about what, which aspect; tasks include aspect-based sentiment, sentiment towards entities, emotion analysis and sarcasm.
+X sentissue | 观点有嵌套的来源: 作者转述 Xirao-Nima 说美国害怕, fears 的持有者是美国, 来源链是 作者 → Xirao-Nima → 美国 (MPQA 的标注方案). 笔记本评论整体满意, 唯独电池差: 先找出方面再分别判断极性. 情绪分析分出爱、喜悦、愤怒; 反讽字面正面实际负面.
+S sentissue | holderchain | 持有者的来源链 | Whose opinion? | 嵌套转述.
+S sentissue | emo | 情绪分析 | Emotion Analysis | 分出具体情绪.
+
+D twoappr | Bottom-up: assign sentiment to words and derive clause and document sentiment; top-down: learn models from labeled documents and derive word sentiment from them.
+X twoappr | 自底向上的核心是情感词典加组合规则; 自顶向下用文本分类方法训练模型, 再从特征权重读出词的情感.
+
+D seedlex | Choose a few seeds with known sentiment, mark synonyms of good seeds positive and of bad seeds negative, and iterate.
+X seedlex | 问题: 同义关系不保持极性, 迭代几轮后漂移: exceptional (正面) → unusual (中性) → weird (偏负面).
+
+D conjadj | Hatzivassiloglou & McKeown use conjoined adjectives: a classifier links adjectives with the same or different orientation, and clustering partitions the graph into two sets.
+X conjadj | and 连接的通常同向 (nice and comfortable), but 连接的通常反向. 先人工标注出现超过 20 次的形容词并检查一致性, 再学同向 / 反向分类器得到形容词图, 最后聚类成两组. expensive 和 nice、fun 之间是反向边, 被分到负面一组.
+
+D pmiso | Turney defines the semantic orientation of a phrase as its PMI with "excellent" minus its PMI with "poor", estimated from search-engine hits (PMI-IR).
+X pmiso | PMI 比较共现概率和独立时预期的共现概率, 大于 0 说明倾向于一起出现. 代入后 p(phrase) 约掉, 只需四次查询, 不需要标注数据. 用 excellent / poor 给评论分类的是 Turney 2002, 2001 提出的是 PMI-IR.
+S pmiso | pmiir | PMI-IR | PMI-IR | 用命中数估计 PMI.
+
+D priorctx | Prior polarity is a word's polarity out of context; contextual polarity is the polarity it expresses in a phrase (Wilson et al. 2005).
+X priorctx | Cheers to Timothy Whitfield for the wonderfully horrid visuals: horrid 先验负面, 这里是好评. 反过来, there is no reason at all to believe that the polluters are suddenly going to become reasonable 里的词大多先验正面, 整句却是负面.
+
+D polfeat | A two-step classifier first decides whether a lexicon word instance is neutral or polar, then determines the contextual polarity of polar instances, using features of the context.
+X polfeat | 特征: 词本身、先验极性、是否被否定 (not only good but amazing 里不算)、主语是否被否定、修饰和被修饰词的极性、并列词的极性、极性转换词 (little threat, lack of understanding, eliminates the damage). 自底向上容易理解、便于错误分析, 但词典覆盖不全、极性依赖领域, 反讽抓不到.
+
+D starlab | Online reviews with star ratings provide labeled data; Pang et al. (2002) used IMDb reviews with 4–5 stars as positive and 1–2 stars as negative.
+X starlab | 各 700 篇, 特征是约 1.6 万个单词、1.6 万个二元组和否定单词 (NOT_good), 3 折交叉验证, SVM、朴素贝叶斯、最大熵. 结果 80% 以上, SVM 略好, 二值特征就够, 二元组和词性没帮助. 比主题分类难.
+
+D topfeat | Many top features are unsurprising, others unexpected (tv negative, flaw positive); supervised models beat lexicon-based ones but transfer poorly across genres.
+X topfeat | 影评提到电视常是「像电视剧一样平庸」, 好评常说「唯一的缺点是……」. 这是人编词典想不到的线索, 但也说明模型依赖领域, 影评模型用在产品评论上效果差.
+
+D neutral | Ignoring neutral data makes the task easier but models trained this way fail in the real world, where many documents are neutral and do not lie near the positive/negative boundary.
+X neutral | Koppel 的电视剧评论 1974 篇: 去掉中性, 信息增益最高的 500 个单词加 SMO, 二分类只有 67.3%. 加回中性做三分类, 多类 SVM 56.4%, 线性回归 69.0%: 回归利用了负 < 中 < 正的顺序.
+
+D pairwise | The best way to combine pairwise classifiers uses only positive/neutral and negative/neutral models: positive > neutral > negative gives positive, the reverse negative, else neutral.
+X pairwise | 准确率 74.9%; 用留出的训练数据挑规则得 74.1%. 结论: 要区分正和负, 不如让它们各自和中性比; 扔掉中性数据是错的.
+
+D dlsent | Traditional methods use handcrafted features; deep learning extracts features automatically, needs little preprocessing and takes word order and context into account.
+X dlsent | 手工特征: 全大写词数、感叹号、正负词数; 社交媒体上还有表情、话题标签、拉长的词 (haaaapy). 常规预处理会抹掉这些信号. 深度学习的结构: 递归网络、卷积网络、循环网络、自注意力.
+
+D sentemb | Word embeddings capture syntactic and semantic regularities but no sentiment; good and bad are neighbors until embeddings are updated by back-propagation on the sentiment task.
+X sentemb | It is a good / bad product! 里两个词出现在同样的位置, 所以 GloVe 里是近邻. Kim 2014: 训练前 bad 最相似的是 good, 训练后变成 terrible、horrible、lousy、stupid.
+
+D recnn | Recursive networks compose vectors along the parse tree and predict sentiment at every node; recurrent networks read the words in order and classify with the last output.
+X recnn | Socher 2013 用 Stanford Sentiment Treebank, 每个短语都有人工标签; not very good 先组合 very good 再和 not 组合, 否定翻转由模型学出来. LSTM 读完整句后用 sigmoid 输出正面的概率.
+
+D attabsa | The attention-based LSTM learns an embedding per aspect, concatenates it to the hidden states (and optionally the input words) and computes attention weights, so each aspect attends to different words.
+X attabsa | r = Σ αᵢhᵢ 再接分类器. AT-LSTM 只拼到隐状态, ATAE-LSTM 还拼到输入词向量. 热力图: 问 service 时看 fastest delivery times, 问 food 时看 tasteless 和 too sweet. Angelidis & Lapata 把方面抽取和情感预测结合做观点摘要, 两者都只用弱监督.
+
+D llmabsa | Zero-shot or few-shot prompts let an LLM extract aspects and sentiments as JSON without task-specific training, sentiment lexicon or feature engineering.
+X llmabsa | 全靠模型理解指令的能力. 少样本先给两个「评论 → 输出」例子, 同时规定输出格式, 比零样本稳定. 实际系统要固定一种输出格式, 否则下游解析不了.
+
+D prefop | Several outputs can be plausible; instead of one gold answer, preference learning (RLHF, DPO) trains on rankings by humans or an LLM judge.
+X prefop | 「The battery lasts all day, although charging is somewhat slow」三个输出都说得通: 命名规范的, 粒度更粗带 slightly negative 的, 漏掉充电的. NER 的答案基本唯一, 金标准就够; 观点抽取的方面命名、粒度、强度都有多个合理答案, 偏好只要求「更好」.

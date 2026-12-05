@@ -1151,6 +1151,7 @@
   <a href="#b5">练习单 5 · SQL (一)</a>
   <a href="#b6">练习单 6 · SQL (二)</a>
   <a href="#b7">练习单 7 · 高级 SQL</a>
+  <a href="#b8">练习单 8 · 高级 SQL (二)</a>
     </nav>
 <main class="wrap">
 
@@ -2284,6 +2285,199 @@ SFO     | 2</pre>
 </article>
 </section>
 
+<section class="part" id="b8">
+<h2>练习单 8: 高级 SQL (二)<br><span class="de-title">Übungsblatt 8: Fortgeschrittenes SQL II</span><small><span class="rl">对应 <a href="DBS-06-高级SQL.html#pivot">DBS 06 · 透视</a>、<a href="DBS-06-高级SQL.html#cte">CTE 与视图</a>、<a href="DBS-06-高级SQL.html#rekursion">递归查询</a>、<a href="DBS-06-高级SQL.html#window">窗口函数</a>、<a href="DBS-06-高级SQL.html#partition">分区</a>;</span><span class="rl">源文件 DBS_Übung_8_.pdf;</span><span class="rl">讨论时间 14.12. bis 18.12.2026.</span></small></h2>
+
+<div class="zh">
+  <p>题目只给了模式, 没有数据, 也没有官方答案. 下面每条 SQL 都在 PostgreSQL 18 (PGlite) 和 DuckDB 2.0 上用自造的小数据跑过, 两边结果相同 (唯一差别见 c). 数据特意放进了各种边界情况: 7 个学员, 邮箱有 @lmu.de、@campus.lmu.de、@lmu.de.com 和别的域名, 有两对同姓; 7 门课分三个类别, 有的类别缺某个难度; 先修关系 100 → 101、103, 103 → 104 → 102 → 101, 还有一个环 104 → 100 和一条 VoraussetzungKID 为 NULL 的记录; 课程 100 有三条同一天的选课, 以及日期为 NULL、学员为 NULL 的选课; 提交里有同一学员对同一模块提交两次、学员为 NULL、模块不属于任何课程的情况, <span class="nb">以及总分相同的学员.</span></p>
+</div>
+
+<article id="b8-1">
+<h3>题 8-1 a)–c): 后缀匹配、CASE 透视、CTE 与 LEFT JOIN<br><span class="de-title"><span class="seg">Aufgabe 8-1 ·</span> <span class="seg">Online-Lernportal ·</span> <span class="seg">a)–c)</span></span></h3>
+<div class="card de">
+  <span class="folie">Übungsblatt 8 · Aufgabe 8-1</span>
+  <p><b>Fortgeschrittenes SQL: Online-Lernportal</b></p>
+  <p>Zur Verwaltung eines Online-Lernportals wird folgendes Datenbankschema <span class="nb">verwendet:</span></p>
+  <ul>
+    <li>Lernende (<u>LID</u>, Vorname, Nachname, Email, Stadt, <span class="nb">RegistriertAm)</span></li>
+    <li>Kurs (<u>KID</u>, Titel, Kategorie, Niveau, <span class="nb">Preis)</span></li>
+    <li>Einschreibung (<u>EID</u>, LernendeID → Lernende, KursID → Kurs, Einschreibedatum, <span class="nb">Status)</span></li>
+    <li>Bewertung (<u>BID</u>, LernendeID → Lernende, KursID → Kurs, Sterne, Kommentar, <span class="nb">BewertetAm)</span></li>
+    <li>Modul (<u>MID</u>, KursID → Kurs, Titel, <span class="nb">Minuten)</span></li>
+    <li>Abgabe (<u>AID</u>, LernendeID → Lernende, MID → Modul, Punkte, <span class="nb">AbgegebenAm)</span></li>
+    <li>Voraussetzung (<u>VKID</u>, KursID → Kurs, VoraussetzungKID → <span class="nb">Kurs)</span></li>
+  </ul>
+  <p>In Lernende werden die Nutzer:innen des Lernportals gespeichert. Die Relation Kurs enthält alle angebotenen Kurse. Die Relationen Einschreibung und Bewertung speichern die Einschreibungen und Bewertungen der Lernenden. Jeder Kurs besteht aus mehreren Modulen (Modul), zu denen Lernende Abgaben (Abgabe) einreichen können. Die Relation Voraussetzung beschreibt, welche Kurse als Voraussetzungen für andere Kurse benötigt <span class="nb">werden.</span></p>
+  <p>Es gelten folgende <span class="nb">Integritätsbedingungen:</span></p>
+  <ul>
+    <li>Alle ID-Attribute sind <span class="nb">ganzzahlig.</span></li>
+    <li>Preis und Punkte sind <span class="nb">Festkommazahlen.</span></li>
+    <li>Sterne ist eine natürliche Zahl zwischen 1 <span class="nb">und 5.</span></li>
+    <li>Vorname, Nachname, Email, Titel, Kategorie, Niveau und Punkte dürfen nicht NULL <span class="nb">sein.</span></li>
+    <li>Wird ein Eintrag aus Lernende gelöscht, werden die zugehörigen Einträge in Bewertung, Einschreibung und Abgabe automatisch <span class="nb">gelöscht.</span></li>
+  </ul>
+  <p>Für die folgenden Anfragen sei Einschreibedatum vom Typ DATE. Die unterstrichenen Attribute sind Primärschlüssel, die Pfeile kennzeichnen <span class="nb">Fremdschlüssel.</span></p>
+  <p>Formulieren Sie die folgenden Anfragen in SQL. Die Definition des Datenbankschemas ist nicht Teil der <span class="nb">Aufgabe.</span></p>
+  <ol type="a">
+    <li>Bestimmen Sie Vorname, Nachname und E-Mail-Adresse aller Lernenden, deren E-Mail-Adresse auf @lmu.de endet. Sortieren Sie die Ergebnisse aufsteigend nach Nachname und bei gleichen Nachnamen aufsteigend nach <span class="nb">Vorname.</span></li>
+    <li>Ermitteln Sie für jede in Kurs vorkommende Kategorie die Anzahl der Kurse je Niveau in den drei Spalten Anfaenger, Mittel und Fortgeschritten. Die entsprechenden Werte des Attributs Niveau lauten ebenfalls 'Anfaenger', 'Mittel' und 'Fortgeschritten'. Kommt ein Niveau in einer Kategorie nicht vor, soll der zugehörige Wert 0 sein. Geben Sie zusätzlich die Kategorie aus. Verwenden Sie eine Pivotierung mit CASE <span class="nb">WHEN.</span></li>
+    <li>Formulieren Sie eine Anfrage mit einer Common Table Expression (CTE), die für jede lernende Person die Summe aller erreichten Punkte aus ihren Abgaben berechnet. Lernende ohne Abgaben sollen mit 0 Gesamtpunkten berücksichtigt werden. Geben Sie anschließend die fünf Lernenden mit den höchsten Gesamtpunkten aus (LID, Vorname, Nachname, Gesamtpunkte). Sortieren Sie absteigend nach Gesamtpunkten und bei Punktgleichheit aufsteigend nach LID. Gibt es weniger als fünf Lernende, sollen alle ausgegeben <span class="nb">werden.</span></li>
+  </ol>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 一个在线学习平台的数据库模式: 学员 (Lernende)、课程 (Kurs)、选课 (Einschreibung)、评价 (Bewertung)、模块 (Modul, 每门课有若干模块)、提交 (Abgabe, 学员对模块的作业提交)、先修关系 (Voraussetzung: 课程 KursID 需要先修课程 VoraussetzungKID). 完整性条件: 所有 ID 都是整数; 价格和分数是定点数; 星级是 1 到 5 的自然数; 名、姓、邮箱、标题、类别、难度和分数不能为 NULL; 删除学员时, 其评价、选课和提交自动一并删除. 选课日期是 DATE 类型. 下划线是主键, 箭头是外键. 用 SQL 写出下面的查询, 不用写建表语句. a) 找出邮箱以 @lmu.de 结尾的学员的名、姓和邮箱, 按姓升序, 同姓按名升序. b) 对 Kurs 里出现的每个类别, 分三列 Anfaenger、Mittel、Fortgeschritten 统计各难度的课程数 (Niveau 的取值也正是这三个字符串); 某个难度在该类别里没有时值为 0; 同时输出类别. 要用 CASE WHEN 透视. c) 用 CTE 算出每个学员所有提交的总分, 没有提交的学员总分记 0; 然后输出总分最高的五个学员 (LID、名、姓、总分), 按总分降序, 同分按 LID 升序; <span class="nb">不足五人时全部输出.</span></p>
+  <p><b>思路:</b> a) 「以……结尾」就是 LIKE 模式只在<b>前面</b>放 %. b) 和练习单 7 d) 的 FILTER 透视同一个思路, 这次用 CASE: 每一列是一个带条件的计数, 条件不满足时记 0 再求和. c) 「没有提交的学员也要出现」是 LEFT JOIN 的标志; 没有提交时 SUM 得到 NULL, 要用 COALESCE 换成 0. 「前五名」用 ORDER BY ... <span class="nb">LIMIT 5.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>a)</b></p>
+<pre data-lang="sql"><span class="tk-k">SELECT </span>Vorname, Nachname, Email
+<span class="tk-k">FROM </span>Lernende
+<span class="tk-k">WHERE </span>Email <span class="tk-k">LIKE </span><span class="tk-s">'%@lmu.de'
+</span><span class="tk-k">ORDER BY </span>Nachname <span class="tk-k">ASC</span>, Vorname <span class="tk-k">ASC</span>;</pre>
+<pre data-lang="output">vorname | nachname | email
+Fiona | Albrecht | fiona@lmu.de
+Anna | Bauer | anna@lmu.de
+Ben | Bauer | ben@lmu.de</pre>
+  <p>Fiona Albrecht 排在 Bauer 前面 (按姓), 两个 Bauer 按名排. 测试数据里 dora@campus.lmu.de (以 lmu.de 结尾, 但不是 @lmu.de) 和 emil@lmu.de.com (包含 @lmu.de, 但不在末尾) 都正确地被排除. 易错: 写成 <code class="lc">LIKE '%@lmu.de%'</code> 会把后者也选进来; 写成 <span class="nb"><code>LIKE '%lmu.de'</code> 会把前者选进来.</span></p>
+  <p>LIKE 区分大小写, 所以 ANNA@LMU.DE 不会被选中. 要不区分大小写, PostgreSQL 用 <code>ILIKE</code>, 或者两个数据库都能用 <code class="lc">LOWER(Email) LIKE '%@lmu.de'</code>.</p>
+  <p><b>b)</b></p>
+<pre data-lang="sql"><span class="tk-k">SELECT </span>Kategorie,
+       <span class="tk-k">SUM</span>(<span class="tk-k">CASE WHEN </span>Niveau = <span class="tk-s">'Anfaenger'       </span><span class="tk-k">THEN </span><span class="tk-n">1 </span><span class="tk-k">ELSE </span><span class="tk-n">0 </span><span class="tk-k">END</span>) <span class="tk-k">AS </span>Anfaenger,
+       <span class="tk-k">SUM</span>(<span class="tk-k">CASE WHEN </span>Niveau = <span class="tk-s">'Mittel'          </span><span class="tk-k">THEN </span><span class="tk-n">1 </span><span class="tk-k">ELSE </span><span class="tk-n">0 </span><span class="tk-k">END</span>) <span class="tk-k">AS </span>Mittel,
+       <span class="tk-k">SUM</span>(<span class="tk-k">CASE WHEN </span>Niveau = <span class="tk-s">'Fortgeschritten' </span><span class="tk-k">THEN </span><span class="tk-n">1 </span><span class="tk-k">ELSE </span><span class="tk-n">0 </span><span class="tk-k">END</span>) <span class="tk-k">AS </span>Fortgeschritten
+<span class="tk-k">FROM </span>Kurs
+<span class="tk-k">GROUP BY </span>Kategorie
+<span class="tk-k">ORDER BY </span>Kategorie;</pre>
+<pre data-lang="output">kategorie | anfaenger | mittel | fortgeschritten
+Informatik | 2 | 1 | 1
+Mathematik | 1 | 1 | 0
+Sprachen | 0 | 1 | 0</pre>
+  <p>每一行是一个类别 (GROUP BY Kategorie), 每一列对每门课问一次「是不是这个难度」, 是记 1、不是记 0, 再求和. Mathematik 没有 Fortgeschritten 的课, 那一列自然是 0, 不需要额外处理. 也可以写 <code class="lc">COUNT(CASE WHEN Niveau = 'Mittel' THEN 1 END)</code>: 没有 ELSE 时不满足条件得 NULL, COUNT 不数 NULL, 结果相同. 用 FILTER 的写法是 <code class="lc">COUNT(*) FILTER (WHERE Niveau = 'Mittel')</code> (练习单 <span class="nb">7).</span></p>
+  <p>易错: 写成 <code class="lc">SUM(CASE WHEN ... THEN 1 END)</code> 而不写 ELSE 0 时, 某个难度在类别里一门都没有, 结果是 NULL 而不是题目<span class="nb">要求的 0.</span></p>
+  <p><b>c)</b></p>
+<pre data-lang="sql"><span class="tk-k">WITH </span>Gesamt <span class="tk-k">AS </span>(
+  <span class="tk-k">SELECT </span>l.LID, l.Vorname, l.Nachname,
+         <span class="tk-k">COALESCE</span>(<span class="tk-k">SUM</span>(a.Punkte), <span class="tk-n">0</span>) <span class="tk-k">AS </span>Gesamtpunkte
+  <span class="tk-k">FROM </span>Lernende l
+  <span class="tk-k">LEFT JOIN </span>Abgabe a <span class="tk-k">ON </span>a.LernendeID = l.LID
+  <span class="tk-k">GROUP BY </span>l.LID, l.Vorname, l.Nachname
+)
+<span class="tk-k">SELECT </span>LID, Vorname, Nachname, Gesamtpunkte
+<span class="tk-k">FROM </span>Gesamt
+<span class="tk-k">ORDER BY </span>Gesamtpunkte <span class="tk-k">DESC</span>, LID <span class="tk-k">ASC
+LIMIT </span><span class="tk-n">5</span>;</pre>
+<pre data-lang="output">lid | vorname | nachname | gesamtpunkte
+7 | Gero | Keller | 30.00
+1 | Anna | Bauer | 25.00
+2 | Ben | Bauer | 25.00
+3 | Cem | Yilmaz | 24.50
+4 | Dora | Albrecht | 12.50</pre>
+  <p>Anna 和 Ben 同为 25 分, 按 LID 升序. 第 6、7 名 (Fiona 5 分、Emil 没有提交) 被 LIMIT 截掉; 去掉 LIMIT 后可以看到 Emil 以 0 分出现在最后, 说明 LEFT JOIN 和 COALESCE 起了作用. 学员不足五人时 LIMIT 5 返回全部, <span class="nb">不会报错.</span></p>
+  <p>两点细节. ① GROUP BY 要列出 Vorname 和 Nachname. PostgreSQL 允许只按主键 LID 分组, 再直接选同一张表的其他列 (函数依赖); DuckDB 不允许, 实测报 <code class="lc">column "Vorname" must appear in the GROUP BY clause</code>, 所以把三列都写上最稳妥. ② PostgreSQL 里 <code class="lc">COALESCE(SUM(a.Punkte), 0)</code> 对没有提交的学员显示为 <code>0</code>, 其余显示为 <code>25.00</code>; DuckDB 统一显示 <code>0.00</code>. 值相同, 只是 numeric 的小数位不同; 想统一可以写 <code class="lc">COALESCE(SUM(a.Punkte), 0.00)</code>.</p>
+  <p>易错: 不能写 <code class="lc">FROM Abgabe a JOIN Lernende l</code> (内连接), 没有提交的学员会直接消失; 也不能把关于 Abgabe 的条件写进 WHERE (会把 LEFT JOIN 补出来的 NULL 行过滤掉), <span class="nb">要写进 ON.</span></p>
+</details>
+</article>
+
+<article id="b8-2">
+<h3>题 8-1 d)–f): 递归 CTE、ROW_NUMBER、DENSE_RANK<br><span class="de-title"><span class="seg">Aufgabe 8-1 ·</span> <span class="seg">d)–f)</span></span></h3>
+<div class="card de">
+  <span class="folie">Übungsblatt 8 · Aufgabe 8-1</span>
+  <ol type="a" start="4">
+    <li>Bestimmen Sie für den Kurs mit der ID 100 alle direkten und indirekten Voraussetzungen. Eine indirekte Voraussetzung ist ein Kurs, der selbst Voraussetzung eines direkt oder indirekt vorausgesetzten Kurses ist. Verwenden Sie eine rekursive CTE AlleVoraussetzungen. Geben Sie ausschließlich die IDs der vorausgesetzten Kurse (VoraussetzungKID) aufsteigend sortiert aus. Doppelte Ergebnisse, NULL und die ID des Ausgangskurses selbst sollen nicht ausgegeben werden. Die Anfrage muss auch bei zyklischen Voraussetzungen <span class="nb">terminieren.</span></li>
+    <li>Bestimmen Sie für jeden Kurs die drei neuesten Einschreibungen. Geben Sie hierzu KursID, LernendeID und Einschreibedatum aus. Berücksichtigen Sie nur Einschreibungen, bei denen Kurs, lernende Person und Einschreibedatum angegeben sind. Ordnen Sie die Einschreibungen innerhalb jedes Kurses absteigend nach Einschreibedatum und bei gleichem Datum absteigend nach EID. Gibt es für einen Kurs weniger als drei solche Einschreibungen, sollen alle ausgegeben werden. Verwenden Sie die Window-Funktion ROW NUMBER(). Sortieren Sie die Ausgabe aufsteigend nach Kurs-ID und innerhalb jedes Kurses gemäß der beschriebenen <span class="nb">Reihenfolge.</span></li>
+    <li><b>Vertiefung: Kursbezogene Bestenliste.</b> Bestimmen Sie für jeden Kurs die Lernenden auf den drei besten Rangplätzen anhand ihrer Gesamtpunktzahl aus den Abgaben zu den Modulen des jeweiligen Kurses. Berücksichtigen Sie nur Abgaben, die einer lernenden Person und einem Modul des jeweiligen Kurses zugeordnet sind. Jede dieser Abgaben zählt zur Gesamtpunktzahl, auch wenn eine Person mehrere Abgaben zu demselben Modul eingereicht hat. Lernende mit gleicher Gesamtpunktzahl erhalten denselben Rang. Der nächste Rang soll ohne Lücke vergeben werden. Rang 1 bezeichnet die höchste Gesamtpunktzahl. Geben Sie für jeden Kurs alle Lernenden mit einem Rang von 1 bis 3 aus; bei Punktgleichheit können dies auch mehr als drei Personen sein. Geben Sie KursID, LernendeID, Gesamtpunkte und Rang aus. Sortieren Sie aufsteigend nach Kurs-ID, Rang und Lernenden-ID. Verwenden Sie Common Table Expressions (CTEs) und eine geeignete <span class="nb">Window-Funktion.</span></li>
+  </ol>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> d) 求课程 100 的所有直接和间接先修课. 间接先修课是某门 (直接或间接) 先修课自己的先修课. 用名为 AlleVoraussetzungen 的递归 CTE, 只输出先修课的 ID, 升序; 不输出重复值、NULL 和起始课程 100 本身; 先修关系有环时查询也必须终止. e) 对每门课求最新的三条选课, 输出课程 ID、学员 ID 和选课日期; 只考虑课程、学员、日期都不为空的选课; 课内按日期降序, 同日按 EID 降序; 不足三条时全部输出. 用窗口函数 ROW_NUMBER(), 输出按课程 ID 升序, 课内按上述顺序. f) 进阶: 课程排行榜. 对每门课, 按学员在该课各模块上的提交总分排名, 求前三个名次上的学员. 只算有学员、且模块属于该课的提交; 同一学员对同一模块多次提交, 每次都算. 同分同名次, 下一个名次不跳号; 第 1 名是最高分. 输出每门课名次 1 到 3 的所有学员 (同分时可能多于三人). 输出 KursID、LernendeID、Gesamtpunkte、Rang, 按课程、名次、学员 ID 升序. 用 CTE <span class="nb">和合适的窗口函数.</span></p>
+  <p><b>思路:</b> d) 递归 CTE 两部分: 起点是课程 100 的直接先修课, 递归步是「已找到的课的先修课」. 有环时防止死循环的办法: 用 UNION (而不是 UNION ALL), 新一轮只产生已有结果里没有的行, 没有新行时递归停止. e) 「每组取前 n 条」是 ROW_NUMBER 的经典用法: 按课程分区、按要求的顺序编号, 外层取编号 ≤ 3. 窗口函数不能直接写在 WHERE 里, 所以要包一层 CTE 或子查询. f) 先用 CTE 求出 (课程, 学员, 总分), 再按课程分区排名. 「同分同名次、名次不跳号」对应 DENSE_RANK; RANK 会跳号, ROW_NUMBER <span class="nb">不给同名次.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>d)</b></p>
+<pre data-lang="sql"><span class="tk-k">WITH RECURSIVE </span>AlleVoraussetzungen(KID) <span class="tk-k">AS </span>(
+  <span class="tk-k">SELECT </span>VoraussetzungKID
+  <span class="tk-k">FROM </span>Voraussetzung
+  <span class="tk-k">WHERE </span>KursID = <span class="tk-n">100 </span><span class="tk-k">AND </span>VoraussetzungKID <span class="tk-k">IS NOT NULL
+  UNION
+  SELECT </span>v.VoraussetzungKID
+  <span class="tk-k">FROM </span>Voraussetzung v
+  <span class="tk-k">JOIN </span>AlleVoraussetzungen a <span class="tk-k">ON </span>v.KursID = a.KID
+  <span class="tk-k">WHERE </span>v.VoraussetzungKID <span class="tk-k">IS NOT NULL
+</span>)
+<span class="tk-k">SELECT </span>KID <span class="tk-k">AS </span>VoraussetzungKID
+<span class="tk-k">FROM </span>AlleVoraussetzungen
+<span class="tk-k">WHERE </span>KID &lt;&gt; <span class="tk-n">100
+</span><span class="tk-k">ORDER BY </span>KID;</pre>
+<pre data-lang="output">voraussetzungkid
+101
+102
+103
+104</pre>
+  <p>测试数据的先修图: 100 → 101、103; 103 → 104; 104 → 102 和 104 → 100 (环); 102 → 101; 101 → NULL. 结果 101、102、103、104: 102 是通过 103 → 104 → 102 两层间接得到的, 101 既是直接先修也是间接先修, <span class="nb">只出现一次.</span></p>
+  <p>每一个条件的作用: 两处 <code class="lc">VoraussetzungKID IS NOT NULL</code> 去掉 101 → NULL 那条; <code>UNION</code> 去重并保证终止 (第三轮从 104 走到 100, 第四轮从 100 又走到 101、103, 都已经在结果里, 没有新行, 递归结束); 外层 <code class="lc">WHERE KID &lt;&gt; 100</code> 去掉沿环绕回来的起始课程. 对照实验: 把 UNION 换成 UNION ALL 并加一个深度计数, 深度限制到 12 时已经产生 23 行, 没有深度限制就会<span class="nb">无限循环.</span></p>
+  <p>易错: 递归步要用<b>先修课</b>去匹配下一行的 KursID (<code class="lc">v.KursID = a.KID</code>); 写反成 <code class="lc">v.VoraussetzungKID = a.KID</code> 求的是「哪些课以它为先修」, 方向相反. 在递归 CTE 里直接写 <code class="lc">WHERE KID &lt;&gt; 100</code> 也能挡住环, 但题目要求的是「不输出」起始课程, <span class="nb">放在外层更清楚.</span></p>
+  <p><b>e)</b></p>
+<pre data-lang="sql"><span class="tk-k">WITH </span>Nummeriert <span class="tk-k">AS </span>(
+  <span class="tk-k">SELECT </span>KursID, LernendeID, Einschreibedatum,
+         ROW_NUMBER() OVER (PARTITION <span class="tk-k">BY </span>KursID
+                            <span class="tk-k">ORDER BY </span>Einschreibedatum <span class="tk-k">DESC</span>, EID <span class="tk-k">DESC</span>) <span class="tk-k">AS </span>rn
+  <span class="tk-k">FROM </span>Einschreibung
+  <span class="tk-k">WHERE </span>KursID <span class="tk-k">IS NOT NULL AND </span>LernendeID <span class="tk-k">IS NOT NULL
+    AND </span>Einschreibedatum <span class="tk-k">IS NOT NULL
+</span>)
+<span class="tk-k">SELECT </span>KursID, LernendeID, Einschreibedatum
+<span class="tk-k">FROM </span>Nummeriert
+<span class="tk-k">WHERE </span>rn &lt;= <span class="tk-n">3
+</span><span class="tk-k">ORDER BY </span>KursID, rn;</pre>
+<pre data-lang="output">kursid | lernendeid | einschreibedatum
+100 | 6 | 2026-10-05
+100 | 3 | 2026-10-05
+100 | 2 | 2026-10-05
+101 | 2 | 2026-08-03
+101 | 1 | 2026-08-01</pre>
+  <p>课程 100 有三条 2026-10-05 的选课 (EID 2、3、7), 同日按 EID 降序, 所以学员 6、3、2 排前三, 10 月 1 日和 9 月 20 日的被截掉. 日期为 NULL 的 (EID 5) 和学员为 NULL 的 (EID 6, 虽然日期最新) 被 WHERE 排除; 课程为 NULL 的 EID 10 也不出现. 课程 101 只有两条, <span class="nb">全部输出.</span></p>
+  <p>为什么用 ROW_NUMBER 而不是 RANK: 三条同日的选课在 RANK 下名次相同; 若第四条也同日, RANK 会让四条都 ≤ 3, 题目要求恰好三条, 并且用 EID 打破平局. 外层 <code class="lc">ORDER BY KursID, rn</code> 保证输出顺序和窗口里的顺序一致; 窗口里的 ORDER BY 只决定编号, <span class="nb">不决定结果的输出顺序.</span></p>
+  <p>易错: 不能写 <code class="lc">WHERE ROW_NUMBER() OVER (...) &lt;= 3</code>, 窗口函数在 WHERE 之后才计算, 两个数据库都会报错. (DuckDB 另外支持 QUALIFY 子句, 专门过滤窗口函数的结果, 可以省掉外层: <code class="lc">QUALIFY rn &lt;= 3</code>; PostgreSQL 不支持 <span class="nb">QUALIFY.)</span></p>
+  <p><b>f)</b></p>
+<pre data-lang="sql"><span class="tk-k">WITH </span>KursPunkte <span class="tk-k">AS </span>(
+  <span class="tk-k">SELECT </span>m.KursID, a.LernendeID, <span class="tk-k">SUM</span>(a.Punkte) <span class="tk-k">AS </span>Gesamtpunkte
+  <span class="tk-k">FROM </span>Abgabe a
+  <span class="tk-k">JOIN </span>Modul m <span class="tk-k">ON </span>a.MID = m.MID
+  <span class="tk-k">WHERE </span>a.LernendeID <span class="tk-k">IS NOT NULL AND </span>m.KursID <span class="tk-k">IS NOT NULL
+  GROUP BY </span>m.KursID, a.LernendeID
+),
+Rangliste <span class="tk-k">AS </span>(
+  <span class="tk-k">SELECT </span>KursID, LernendeID, Gesamtpunkte,
+         DENSE_RANK() OVER (PARTITION <span class="tk-k">BY </span>KursID <span class="tk-k">ORDER BY </span>Gesamtpunkte <span class="tk-k">DESC</span>) <span class="tk-k">AS </span>Rang
+  <span class="tk-k">FROM </span>KursPunkte
+)
+<span class="tk-k">SELECT </span>KursID, LernendeID, Gesamtpunkte, Rang
+<span class="tk-k">FROM </span>Rangliste
+<span class="tk-k">WHERE </span>Rang &lt;= <span class="tk-n">3
+</span><span class="tk-k">ORDER BY </span>KursID, Rang, LernendeID;</pre>
+<pre data-lang="output">kursid | lernendeid | gesamtpunkte | rang
+100 | 1 | 18.00 | 1
+100 | 2 | 18.00 | 1
+100 | 3 | 18.00 | 1
+100 | 4 | 12.50 | 2
+100 | 6 | 5.00 | 3
+101 | 1 | 7.00 | 1
+101 | 2 | 7.00 | 1
+101 | 3 | 6.50 | 2</pre>
+  <p>课程 100: Ben 对模块 1 提交了两次 (9 + 9), 两次都算, 总分 18, 和 Anna (10 + 8)、Cem (18) 并列第 1; Dora 12.5 分第 2, Fiona 5 分第 3. 名次 1 上有三个人, 一共输出五人, 正是题目说的「可能多于三人」. 学员为 NULL 的那条 20 分提交没有计入, 不属于任何课程的模块 4 上的 30 <span class="nb">分也没有计入.</span></p>
+  <p>三个排名函数在这组数据上的对比 (课程 100, <span class="nb">实测):</span></p>
+  <div class="tablewrap"><table>
+    <tr><th>学员</th><th>总分</th><th>RANK</th><th>DENSE_RANK</th><th>ROW_NUMBER</th></tr>
+    <tr><td>1, 2, 3</td><td>18</td><td>1, 1, 1</td><td>1, 1, 1</td><td class="wide">1, 2, 3 (顺序不确定)</td></tr>
+    <tr><td>4</td><td>12.5</td><td>4</td><td>2</td><td>4</td></tr>
+    <tr><td>6</td><td>5</td><td>5</td><td>3</td><td>5</td></tr>
+  </table></div>
+  <p>题目要求「同分同名次、下一个名次没有空缺」, 只有 DENSE_RANK 符合. 用 RANK 时 Dora 和 Fiona 的名次是 4、5, 会被 <span class="nb"><code>Rang &lt;= 3</code> 过滤掉.</span></p>
+  <p>易错: 第一个 CTE 只能按 (KursID, LernendeID) 分组; 如果按 (MID, LernendeID) 分组, 得到的是每个模块的分数, 不是每门课的总分. 连接要用内连接 JOIN Modul, 正好把 MID 为 NULL 或模块不存在的<span class="nb">提交去掉.</span></p>
+</details>
+<div class="warn"><p><b>原文笔误:</b> e) 里的「ROW NUMBER()」少了下划线, 函数名是 <code>ROW_NUMBER()</code>; <span class="nb">照题面写会报语法错误.</span></p></div>
+</article>
+</section>
 </main>
 <script id="glass-js">
 /* 视觉层 v7 (= 样例 v21): 点阵背景 + 渐变底色; 讲解 = 打孔卡 + 字符边, 补充 = 信号包, 纠错 = LED 校对, 答案 = 钥匙 + 翻牌, 表格 = 准星, 公式 = 字符边.

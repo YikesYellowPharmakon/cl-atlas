@@ -289,3 +289,68 @@ DROP FS 04: 归入 概念 faeq | äquivalent
 ZH 描述性名称 | NFA 的形式定义与接受; 自动机的并与连接; 自动机的等价; 屈折形态的自动机; 拼写变化与多层磁带
 ZH 描述性名称 | 屈折部件; 派生部件; 至少一条路径; 有限状态形态学
 DE 学科标准叫法 | E-insertion; subset construction; ε-closure
+
+# ===== FS 05 · 正则表达式 2026-12-05 =====
+B regex | 正则表达式 | Regular Expressions | 正则表达式用代数式子描述正则语言, 和自动机等价; 在 Python 里用 re 模块搜索、抽取和替换.
+
+N redef | regex | 正则表达式的递归定义 | Regular Expressions | 05:formal | 三种基本表达式 (∅、ε、单个符号) 用并、连接、Kleene 星组合起来. | ∅ 是空语言, ε 是只含空串的语言 ;; 形式写法的 + 是并, 编程里的 + 是至少一次 | L(α∗) = L(α) 拼接 0 次或多次
+N reauto | regex | 正则表达式与自动机 | Regular Expressions and Automata | 05:formal | 正则表达式定义的恰好是正则语言, 和 DFA 等价. | 每个正则都能转成接受同一语言的自动机, 反之亦然 ;; 编程正则的反向引用已超出正则语言
+N reprec | regex | 运算的优先级 | Precedence of Operators | 05:formal | 星号最高, 连接其次, 并最低; 括号改变分组. | 01∪0 = {0, 01}, 0(1∪0) = {00, 01} ;; ab∗ 是 a(b∗) | (0∪10)∗(ε∪1): 没有两个相邻 1
+N reequiv | regex | 正则表达式的等价 | Equivalent REs | 05:formal | 描述同一语言的两个正则表达式等价, 可以按运算律化简. | 并: 交换、结合、幂等, ∅ 是单位元 ;; 连接: 结合, ε 是单位元, ∅ 是零元, 不能交换 ;; ∅∗ ≡ ε | (α∗β∗)∗ ≡ (α∪β)∗
+N retest | regex | 测试正则表达式 | Testing Regular Expressions | 05:test | 在终端用 grep 过滤含匹配的行, 或在 Python 里用 re 模块. | grep 输出整行
+N charcls | regex | 字符类与取反 | Alternatives | 05:test | 方括号匹配括号里任意一个字符, 开头的 ^ 表示取反; 点匹配任意一个字符. | [A-Z]、[0-9] 用连字符写范围 ;; ^ 在括号开头取反, 在其他位置是普通字符 ;; 简写 \d、\w、\s, 大写取反
+N redisj | regex | 选择 | Disjunctions | 05:test | 竖线 | 是并, 优先级最低, 要限定范围必须加括号. | party|ies 不是 part(y|ies) ;; 正则匹配子串, 不管单词边界
+N rerep | regex | 重复 | Repetitions | 05:test | 量词 ? * + {n} {n,m} {n,} 只作用于前面一个元素. | coo{3}l! 恰好 4 个 o ;; + 等于 αα∗
+N anchor | regex | 锚点与转义 | Anchors | 05:test | ^ 和 $ 匹配串的开头和结尾这两个位置; 特殊字符前加反斜杠当普通字符. | \.$ 以句点结尾, .$ 任意最后一个字符
+N pyre | regex | Python 的 re 模块 | Regular Expressions in Python | 05:py | re.compile 编译出 Pattern 对象, 再用它的方法搜索、切分和替换. | 模式写成原始字符串 r'...' ;; 每个方法都有对应的模块函数, 模式作为第一个参数
+N rematch | regex | search 与 match | Method search() | 05:py | search 在任意位置找第一处匹配, match 只看串的开头; 找不到都返回 None. | Match 对象的 start()、end()、group() ;; 先判断 None 再取 group()
+N regroup | regex | 分组 | Groups | 05:py | 圆括号把匹配的一部分存起来, 按左括号顺序编号, 用 group(n) 取出. | group(0) 是整个匹配, groups() 返回元组 ;; (?:…) 是非捕获分组 ;; sub 里用 \1 引用
+N refindall | regex | findall、split 与 sub | Method findall() | 05:py | findall 返回所有匹配, split 按匹配切开, sub 把所有匹配换掉. | 没有分组返回整个匹配, 一个分组返回分组内容, 多个分组返回元组
+N greedy | regex | 贪婪匹配与标志 | Greedy Matching | 05:py | 量词默认尽量多吃, 后面加 ? 变成惰性; 标志改变匹配方式. | (Bla)+ 吃四个, (Bla)+? 吃一个 ;; re.IGNORECASE、re.DOTALL、re.MULTILINE
+
+E fsm > reauto | 正则表达式和自动机描述同一类语言.
+E lconc > redef | 正则的三种运算就是语言的并、连接和星闭包.
+E lpow > redef | Kleene 星由语言的幂定义.
+E redef > reauto | 正则表达式定义的恰好是正则语言.
+E redef > reprec | 先有运算, 再定优先级.
+E redef > reequiv | 按运算律化简正则.
+E prio ~ reprec | 语言运算和正则运算的优先级同一套规则.
+E redef > retest | 形式定义之后用工具测试.
+E retest > charcls | 编程正则的记号.
+E retest > redisj | 编程正则的记号.
+E retest > rerep | 编程正则的记号.
+E retest > anchor | 编程正则的记号.
+E reprec > redisj | 并的优先级最低, 要加括号.
+E charcls ~ redisj | [abc] 和 a|b|c 等价.
+E retest > pyre | 在 Python 里测试正则.
+E pyre > rematch | Pattern 对象的方法.
+E pyre > refindall | Pattern 对象的方法.
+E rematch > regroup | 从 Match 对象取分组.
+E regroup > refindall | 分组决定 findall 的返回值, sub 里用 \1.
+E rerep > greedy | 量词默认贪婪.
+E anchor ~ rematch | ^ 加 search 等于 match.
+
+T regular expression |  |  | 正则表达式 | regex | An algebraic notation for a set of strings, built from ∅, ε and single symbols with union, concatenation and Kleene star. | 描述字符串集合的代数记号, 由 ∅、ε、单个符号用并、连接、星号组合而成. | finite state automaton | 05:formal | Regular Expression
+T character class |  |  | 字符类 | regex | A bracket expression that matches any one of the listed characters. | 方括号, 匹配括号里任意一个字符. |  | 05:test | Zeichenklasse
+T anchor |  |  | 锚点 | regex | A symbol that matches a position rather than a character: ^ for the beginning, $ for the end of the string. | 只匹配位置不匹配字符: ^ 开头, $ 结尾. |  | 05:test | Anker
+T escaping |  |  | 转义 | regex | Putting a backslash before a special symbol so that it is matched as a character. | 在特殊字符前加反斜杠, 让它当普通字符匹配. |  | 05:test
+T quantifier |  |  | 量词 | regex | A repetition operator (? * + {n,m}) that applies to the preceding item. | 作用于前面一个元素的重复运算符. |  | 05:test
+T raw string |  |  | 原始字符串 | regex | A Python string literal prefixed with r in which backslashes are not interpreted. | 前缀 r 的 Python 字符串, 反斜杠不被解释. |  | 05:py
+T group |  |  | 分组 | regex | A parenthesized part of a pattern whose match can be retrieved with group(n). | 模式里用圆括号括起的部分, 用 group(n) 取出. | non-capturing group | 05:py
+T non-capturing group |  |  | 非捕获分组 | regex | A group written (?:…) that groups without being returned. | 写作 (?:…), 只组合不进结果. | group | 05:py
+T greedy matching |  |  | 贪婪匹配 | regex | Quantifiers match the longest possible string by default; a following ? makes them lazy. | 量词默认尽量多吃; 后面加 ? 变成惰性. | lazy matching | 05:py | gierig
+T flag |  |  | 标志 | regex | An option that changes how a pattern matches, e.g. re.IGNORECASE or re.DOTALL. | 改变匹配方式的选项. |  | 05:py | Flag
+M regular expression | redef
+M character class | charcls
+M anchor | anchor
+M escaping | anchor
+M quantifier | rerep
+M raw string | pyre
+M group | regroup
+M non-capturing group | regroup
+M greedy matching | greedy
+M flag | greedy
+SKIP FS 05: 阅读书目, 不是知识点 | 阅读
+ZH 描述性名称 | 正则表达式的递归定义; 正则表达式与自动机; 字符类与取反; 锚点与转义; 贪婪匹配与标志; findall、split 与 sub; search 与 match
+ZH 学科标准译名 | Kleene 星; 非捕获分组; 量词; 选择; 重复; 贪婪匹配; 惰性匹配
+DROP FS 05: 已收录为术语 regular language | reguläre Sprache

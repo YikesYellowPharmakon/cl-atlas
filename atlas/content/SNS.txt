@@ -771,3 +771,147 @@ DROP SNS 07: 记号, X-bar 一般模式里补足语的位置 (见 X-bar 理论) 
 ZH 描述性名称 | 简单句与复杂句; 母句、从句与主句; 并列的依存表示; 不定式结构与控制; 从属的成分结构; 并列的成分结构; Penn 树库里的复杂句
 DE 课件标题加区分说明 | Koordination (Konstituentenstruktur)
 ZH 学科标准译名 | 自由关系从句
+
+# ===== SNS 08 · 语法特征与特征结构 2026-12-05 =====
+B merk | 语法特征与特征结构 | Grammatische Merkmale und Merkmalstrukturen | 屈折范畴是特征, 用特征结构表示; 约束规则要求合一, 从而拦住 CFG 的过度生成; 再在类型层级上做包含和合一.
+
+N fmotiv | merk | 特征建模的动机 | Motivation für Feature-Modellierung | 08:motiv | CFG 不管格支配、一致和次范畴化, 所以过度生成; 基于特征的文法用特征结构和合一约束来限制. | *das Kinder: 数不一致 ;; 拆细类别会让规则成倍增加 ;; 也可用 PCFG 让错句概率很低
+N unieins | merk | 合一的应用领域 | Einsatzbereiche von Unifikation | 08:motiv | Prolog 求解、函数式语言的模式匹配和类型推断, 以及特征结构的处理都靠合一. | 共同点: 两个带空位的描述能否拼成一个不矛盾的描述
+N flexkat | merk | 德语的屈折范畴 | Morphosyntaktische Flexionskategorien des Deutschen | 08:flex | 名词性: 格、性、数、人称; 动词性: 人称和数; 一致 AGR 是复杂特征, 值本身是一组特征. | 名词短语内 AGR = {CASE, GEN, NUM} ;; 主谓 AGR = {PERSON, NUM}
+N kodtyp | merk | 句法功能的编码 | Kodierung syntaktischer Funktionen | 08:kod | 语法关系靠结构 (语序) 或形态 (格标记、一致标记) 标出. | 形态手段就是语法特征 ;; UD 的特征表是通用标注集
+N sprtyp | merk | 语言类型学 | Sprachtypologische Einteilungen | 08:kod | 孤立型靠语序, 分析型靠独立的功能词, 综合型靠黏着语素; 综合型再分黏着和屈折. | 越南语、德语、拉丁语 ;; 从属语标记 vs 中心语标记 ;; 宾格型 vs 作格型, 话题突出 vs 主语突出
+N flexion | merk | 屈折 | Flexion | 08:fk | 形态学里和句法有关的部分: 通过改变词形编码词与词之间的句法功能. | 实体编码 (标记) 与结构编码 (语序) 相对 ;; 名词性屈折叫变格, 动词性屈折叫变位
+N merkwert | merk | 屈折范畴是特征–值对 | Flexionskategorien as Merkmal-Wert-Paare | 08:fk | 一个屈折范畴是一个特征, 取值由语素表达; 语素是最小的有意义单位. | 数 = {sg, pl} ;; 英语复数 -s, 单数是零语素
+N kodform | merk | 特征值的表达手段 | Kodierungsformen | 08:fk | 加词缀、功能词、元音交替和重叠. | sag-t-e、war gegangen ;; hänge → hing ;; pe-pend-i
+N formfunk | merk | 形式与功能的对应 | Unterscheidung nach Form-Funktionsverhältnis | 08:fk | 1:1 黏着, 1:n 屈折 (融合), n:1 语素变体. | sag-t-e 的 -t- 只表过去 ;; sag-e 的 -e 同时表人称和数 ;; Kind-er, Tier-e, Essen-Ø
+N nullmorph | merk | 零语素与无标记 | Nullmorphem | 08:fk | 默认值通常没有词尾, 分析时补一个零形式 Ø. | Hund-Ø 主格, Hund-es 属格
+N deklkonj | merk | 变格与变位 | Deklination | 08:fk | 变格是名词性词的屈折 (格、性、数、人称、定指), 变位是动词的屈折 (人称、数、时、式、态). | 性是固有特征 ;; 名词短语内冠词、形容词与名词在性数格上一致 ;; 形容词分强弱变化
+N kasagr | merk | 格与一致 | Kasus und Agreement | 08:kasagr | 格把功能标在依附词上 (dependent-marking), 一致把功能标在中心语上 (head-marking). | 格是依存特征, 由句法功能决定 ;; 核心格由支配决定, 斜格来自修饰 ;; 多人称一致与代词脱落
+N fsgrund | merk | 特征结构 | Merkmalstrukturen: Grundlagen | 08:fs | 特征–值对的集合, 写成属性–值矩阵; 类别也可以当成特征 CAT. | 同一个特征只出现一次, 次序无关 ;; 把特征塞进类别名, 文法看不出 N_Sg 和 N_Pl 有关
+N unigram | merk | 合一文法 | Unifikationsgrammatiken | 08:fs | 句法类别本身是特征结构, 推导靠合一来控制. | PATR-II、GPSG、LFG、HPSG
+N unterspez | merk | 不完全指定 | Unterspezifikation | 08:fs | 结构里的特征越少, 描述的对象越多; 留空的特征能和任何值合一. | Hund 不写格 ;; die 不写格: 阴性单数主宾格同形
+N koref | merk | 共指与复杂值 | Koreferenz | 08:fs | 两个特征的值是同一个对象 (同一个方框数字); 值也可以是特征结构, 用路径访问嵌套的值. | AGR 装数、性、格 ;; 路径 AGR|CASE ;; 特征结构可以画成有向图
+N constr | merk | 约束规则 | Constraintregeln | 08:constr | 只把类别符号换成特征结构不能限制过度生成; 约束规则要求成分的特征共指, 意思是对它们做合一. | NP → DET N 加 <DET AGR> = <N AGR> ;; NLTK: Det[AGR=?x] N[AGR=?x] ;; die Hund 合一失败
+N unif | merk | 合一 | Unifikation | 08:unisub | 合并两个特征结构的信息, 像集合的并; 有冲突的特征–值对时不存在. | 不是取交集 ;; NLTK 失败时返回 None
+N subsum | merk | 包含 | Subsumption | 08:unisub | 信息量的偏序: F₀ ⊑ F₁ 当 F₀ 的全部信息都在 F₁ 里, F₀ 更一般. | 不是全序, 很多结构不可比 ;; 合一的结果是最小上界
+N typhier | merk | 类型层级 | Typhierarchie | 08:typ | 给值定一个按包含排序的类型层级后, 不同的值也能合一; 层级是有最一般类型 ⊥ 的偏序. | 一致层级: 1-sing 继承 1st 和 sing ;; 格层级按同形设计: nicht-Genitiv、Nom-Akk
+N fsformal | merk | 特征结构的形式定义 | Merkmalstruktur | 08:typ | 结点集合、根、给结点类型的全函数 θ、沿特征走的偏函数 δ; 可以画成带标签的图. | 两条路径走到同一结点就是结构共享 ;; 再入: 同一变量绑定到同一结点
+N typuni | merk | 带类型的包含与合一 | Subsumption und Unifikation getypter Merkmalsstrukturen | 08:typuni | 类型的合一是层级里的最小上界; 特征结构的合一先找对应结点, 再合一它们的类型. | 1st ⊔ plu = 1-plu ;; Nom-Akk ⊔ Dativ 不存在 ;; nicht-Gen ⊔ Nom = Nom
+N desc | merk | 描述与满足 | Bedingungen | 08:bed | 描述由类型、「路径 : 描述」、变量和合取组成; 结构满足类型描述当且仅当根的类型同样或更具体. | 描述可以比实际值更一般 ;; 路径是特征的序列
+N mgsat | merk | 最一般满足者 | MGSat (allgemeinster Erfüller) | 08:bed | 每个不矛盾的描述都有一个最一般的特征结构, 满足描述等于被它包含; 所以检查约束归结为合一. | 合取 → 两边的 MGSat 做合一 ;; NLTK 的 FCFG 分析器就这样检查规则条件
+
+E ueber > fmotiv | CFG 过度生成的三个原因.
+E kasus > fmotiv | 格支配是三个核心约束之一.
+E kongr > fmotiv | 一致是三个核心约束之一.
+E fmotiv > unieins | 合一检查相容性.
+E morphsyn > flexkat | 形态句法的范畴.
+E mittel > kodtyp | 句法表达手段的两大类.
+E kodtyp > sprtyp | 按编码方式给语言分类.
+E kodtyp > flexion | 形态编码就是屈折.
+E flexion > merkwert | 屈折范畴是特征.
+E merkwert > kodform | 特征值怎样表达.
+E kodform > formfunk | 语素和功能的对应.
+E sprtyp ~ formfunk | 黏着型和屈折型.
+E merkwert > nullmorph | 默认值的零形式.
+E flexion > deklkonj | 名词性和动词性屈折.
+E flexkat > deklkonj | 各范畴的取值.
+E deklkonj > kasagr | 格和一致标记语法关系.
+E grrel > kasagr | 主语、宾语靠格和一致标出.
+E flexkat > fsgrund | 用特征结构表示语法特征.
+E fsgrund > unigram | 类别本身是特征结构.
+E fsgrund > unterspez | 少写特征描述更大的类.
+E fsgrund > koref | 共指和复杂值.
+E flexkat > koref | AGR 是复杂特征.
+E koref > constr | 用共指写一致约束.
+E fmotiv > constr | 约束规则拦住过度生成.
+E constr > unif | 约束等式的意思是合一.
+E unterspez > unif | 留空的特征能和任何值合一.
+E unif > subsum | 合一是包含关系中的最小上界.
+E subsum > typhier | 值的类型也按包含排序.
+E typhier > fsformal | 每个结点带一个类型.
+E koref > fsformal | 结构共享是两条路径走到同一结点.
+E fsformal > typuni | 形式化的包含与合一.
+E typhier > typuni | 类型的合一是最小上界.
+E unif > typuni | 推广到带类型的结构.
+E fsformal > desc | 描述用路径和变量写约束.
+E desc > mgsat | 描述对应最一般的结构.
+E typuni > mgsat | 合取由合一实现.
+E mgsat ~ constr | 约束检查归结为合一.
+
+T Flexion | die | Flexionen | 屈折 | merk | Syntaktisch relevanter Teil der Morphologie: Kodierung syntaktischer Funktionen durch Formveränderung. | 形态学里和句法有关的部分, 通过改变词形编码句法功能. |  | 08:fk
+T Merkmal | das | Merkmale | 特征 | merk | Grammatische Eigenschaft wie eine Flexionskategorie, z. B. NUM. | 语法属性, 如一个屈折范畴. | Merkmalsausprägung | 08:fk
+T Merkmalsausprägung | die | Merkmalsausprägungen | 特征值 | merk | Wert eines Merkmals, z. B. sg oder pl für NUM. | 特征的取值, 如数的 sg、pl. | Merkmal | 08:fk
+T Morphem | das | Morpheme | 语素 | merk | Kleinste bedeutungstragende Einheit der Sprache. | 语言里最小的有意义单位. |  | 08:fk
+T Affigierung | die | Affigierungen | 加词缀 | merk | Kodierung durch Suffixe, Präfixe oder Infixe. | 用后缀、前缀或中缀表达. |  | 08:fk
+T Ablaut | der | Ablaute | 元音交替 | merk | Stammveränderung durch Vokalwechsel, z. B. hänge > hing. | 改变词干元音. |  | 08:fk
+T Reduplikation | die | Reduplikationen | 重叠 | merk | Kodierung durch Wiederholung eines Wortteils, z. B. lat. pe-pend-i. | 重复词的一部分. |  | 08:fk
+T Allomorphie | die |  | 语素变体 | merk | Eine Funktion wird durch unterschiedliche Morpheme realisiert. | 同一个功能由不同语素实现. |  | 08:fk
+T Nullmorphem | das | Nullmorpheme | 零语素 | merk | Fehlen einer substantiellen Form für den unmarkierten Wert. | 无标记值没有实际形式. | unmarkiert | 08:fk
+T unmarkiert |  |  | 无标记 | merk | Form, die die default-Funktion eines Merkmals anzeigt, oft ohne substantielle Form. | 表示默认值的形式, 往往没有词尾. | Nullmorphem | 08:fk
+T agglutinierend |  |  | 黏着的 | merk | Eine Form kodiert eine Funktion (1:1). | 一个形式表达一个功能. | flektierend | 08:fk
+T flektierend |  |  | 屈折的 | merk | Eine Form kodiert mehrere Funktionen (1:n). | 一个形式融合几个功能. | agglutinierend | 08:fk
+T isolierend |  |  | 孤立型 | merk | Syntaktische Relationen werden primär durch Wortstellung kodiert. | 主要靠语序编码句法关系. | analytisch | 08:kod
+T analytisch |  |  | 分析型 | merk | Kodierung primär durch freie Morpheme (Funktionswörter). | 主要靠独立的功能词编码. | synthetisch | 08:kod
+T synthetisch |  |  | 综合型 | merk | Kodierung primär durch gebundene Morpheme. | 主要靠黏着语素编码. | analytisch | 08:kod
+T Sprachtypologie | die |  | 语言类型学 | merk | Sprachvergleich bezogen auf grammatische Struktur und die Varianz ihrer Kodierung. | 按语法结构和编码方式比较语言. |  | 08:kod
+T Deklination | die | Deklinationen | 变格 | merk | Nominale Flexion von Nomen, Adjektiv, Pronomen und Determinierer. | 名词性词的屈折. | Konjugation | 08:fk
+T Konjugation | die | Konjugationen | 变位 | merk | Verbale Flexion in Person, Numerus, Tempus, Modus und Genus verbi. | 动词的屈折. | Deklination | 08:fk
+T abhängiges Merkmal | das | abhängige Merkmale | 依存特征 | merk | Merkmal, dessen Wert vom syntaktischen Kontext abhängt, z. B. Kasus. | 取值由句法环境决定的特征, 如格. |  | 08:kasagr
+T Subkategorisierung | die | Subkategorisierungen | 次范畴化 | merk | Art und Anzahl der Argumente, die ein Verb verlangt. | 动词要求的论元种类和数目. |  | 08:motiv
+T komplexes Merkmal | das | komplexe Merkmale | 复杂特征 | merk | Merkmal mit anderen Merkmalen als Wertausprägungen, z. B. AGR. | 值本身是一组特征的特征, 如 AGR. | komplexer Wert | 08:flex
+T komplexer Wert | der | komplexe Werte | 复杂值 | merk | Merkmalstruktur als Wert in einer Merkmalstruktur. | 作为值出现的特征结构. | atomarer Wert | 08:fs
+T Unifikationsgrammatik | die | Unifikationsgrammatiken | 合一文法 | merk | Grammatik, deren Kategorien Merkmalstrukturen sind und die Ableitung über Unifikation steuert. | 类别是特征结构、推导靠合一控制的文法. |  | 08:fs
+T Unterspezifikation | die | Unterspezifikationen | 不完全指定 | merk | Je weniger Merkmale, desto allgemeinere Klasse von Objekten ist repräsentiert. | 特征越少, 表示的对象类越大. |  | 08:fs
+T Koreferenz | die | Koreferenzen | 共指 | merk | Merkmale einer Merkmalstruktur beschreiben dieselbe Einheit (Strukturteilung). | 两个特征的值是同一个对象. | Reentrance | 08:fs
+T Pfad | der | Pfade | 路径 | merk | Sequenz von Merkmalen, z. B. AGR–NUM. | 特征的序列. |  | 08:bed
+T Unifikation | die | Unifikationen | 合一 | merk | Informationskombination zweier vereinbarer Merkmalstrukturen. | 合并两个相容的特征结构的信息. | Subsumption | 08:unisub
+T Subsumption | die | Subsumptionen | 包含 | merk | Informationsordnung: F₀ ⊑ F₁, wenn alle Informationen von F₀ in F₁ enthalten sind. | 信息量的偏序. | Unifikation | 08:unisub
+T kleinste obere Schranke | die | kleinste obere Schranken | 最小上界 | merk | Kleinste Struktur, die von beiden Strukturen subsumiert wird; Ergebnis der Unifikation. | 同时被两者包含的最小结构, 即合一的结果. |  | 08:unisub
+T Typhierarchie | die | Typhierarchien | 类型层级 | merk | Vererbungshierarchie über Typen, partiell geordnet durch ⊑. | 按包含排序的类型继承层级. |  | 08:typ
+T partielle Ordnung | die | partielle Ordnungen | 偏序 | merk | Reflexive, transitive und antisymmetrische Relation; nicht alle Elemente müssen vergleichbar sein. | 自反、传递、反对称的关系. |  | 08:typ
+T Reentrance |  |  | 再入 | merk | Variablen an verschiedenen Stellen einer Merkmalstruktur sind an denselben Knoten gebunden. | 结构里几处绑定到同一个结点. | Koreferenz | 08:typ | Wiedereintritt
+T Beschreibung | die | Beschreibungen | 描述 | merk | Formel aus Typen, Pfaden, Variablen und Konjunktion, die Merkmalstrukturen beschreibt. | 由类型、路径、变量和合取组成的公式. | Erfülltheit | 08:bed
+T Erfülltheit | die |  | 满足 | merk | Relation zwischen Merkmalstrukturen und Beschreibungen. | 特征结构和描述之间的关系. | Beschreibung | 08:bed
+T allgemeinster Erfüller | der | allgemeinste Erfüller | 最一般满足者 | merk | Merkmalstruktur MGSat(d), die genau die Strukturen subsumiert, die d erfüllen. | 满足描述的结构恰好被它包含. |  | 08:bed | MGSat
+M Flexion | flexion
+M Merkmal | merkwert
+M Merkmalsausprägung | merkwert
+M Morphem | merkwert
+M Affigierung | kodform
+M Ablaut | kodform
+M Reduplikation | kodform
+M Allomorphie | formfunk
+M agglutinierend | formfunk
+M flektierend | formfunk
+M Nullmorphem | nullmorph
+M unmarkiert | nullmorph
+M isolierend | sprtyp
+M analytisch | sprtyp
+M synthetisch | sprtyp
+M Sprachtypologie | sprtyp
+M Deklination | deklkonj
+M Konjugation | deklkonj
+M abhängiges Merkmal | kasagr
+M Subkategorisierung | fmotiv
+M komplexes Merkmal | flexkat
+M komplexer Wert | koref
+M Unifikationsgrammatik | unigram
+M Unterspezifikation | unterspez
+M Koreferenz | koref
+M Pfad | desc
+M Unifikation | unif
+M Subsumption | subsum
+M kleinste obere Schranke | subsum
+M Typhierarchie | typhier
+M partielle Ordnung | typhier
+M Reentrance | fsformal
+M Beschreibung | desc
+M Erfülltheit | desc
+M allgemeinster Erfüller | mgsat
+DROP SNS 08: 已收录为术语 Rektion / Kongruenz | Kasusrektion
+DROP SNS 08: 归入概念 constr | Constraint
+DROP SNS 08: 已收录为概念 grrel | grammatische Relation
+ZH 描述性名称 | 特征建模的动机; 合一的应用领域; 德语的屈折范畴; 句法功能的编码; 屈折范畴是特征–值对; 特征值的表达手段; 形式与功能的对应; 零语素与无标记; 变格与变位; 格与一致; 共指与复杂值; 约束规则; 特征结构的形式定义; 带类型的包含与合一; 描述与满足; 语法特征与特征结构
+ZH 学科标准译名 | 合一文法; 不完全指定; 类型层级; 最一般满足者; 屈折; 包含; 合一; 语言类型学; 特征; 特征值; 语素; 加词缀; 元音交替; 重叠; 语素变体; 零语素; 无标记; 黏着的; 屈折的; 孤立型; 分析型; 综合型; 变格; 变位; 依存特征; 次范畴化; 复杂特征; 复杂值; 共指; 路径; 最小上界; 偏序; 再入; 描述; 满足
+DE 课件标题 (SNS 08 的总标题) | Grammatische Merkmale und Merkmalstrukturen
+ZH 描述性名称 | 拆分原子类别

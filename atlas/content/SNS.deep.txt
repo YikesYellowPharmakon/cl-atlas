@@ -549,3 +549,81 @@ S ptbkompl | leerkat | 空范畴 | leere Kategorie | 没说出的位置.
 
 D koordkonst | Koordination: Xⁿ → Xⁿ … (CONJ) Xⁿ; mehrere Konstituenten gleicher Kategorie und gleicher Ebene ergeben eine Konstituente derselben Kategorie und Ebene.
 X koordkonst | 连词可以省 (Damen, Herren und Kinder). die netten [Damen und Herren] 是 N 层并列, 形容词修饰两者; die [netten Damen und netten Herren] 是 N′ 层并列. 层级不同意思不同: die alten Männer und Frauen 有两种读法. Penn 树库的句子并列是扁平的.
+
+# ===== SNS 08 · Grammatische Merkmale und Merkmalstrukturen 2026-12-05 =====
+D fmotiv | CFGs übergenerieren, weil sie morphosyntaktische Constraints (Kasusrektion, Kongruenz, Subkategorisierung) nicht berücksichtigen; Feature-based Grammars modellieren sie über Merkmalstrukturen und Unifikation.
+X fmotiv | *der Mann sieht des Kindes 违反格支配, *das Kinder 违反一致, *der Hund geht die Katze 违反次范畴化; X-bar 文法同样拦不住. 三种对策: 把类别拆细 (规则成倍增加); 把特征放进词典, 用特征结构和合一约束检查; 用 PCFG 让错句概率很低.
+S fmotiv | splitcat | 拆分原子类别 | Splitting atomarer Kategorien | SgNP、PlNP, 规则成倍增加.
+
+D unieins | Unifikation wird in der Logik-Programmierung, beim Pattern Matching, bei der Typinferenz und bei der Verarbeitung von Merkmalstrukturen eingesetzt.
+X unieins | 共同点是「两个带空位的描述能否拼成一个不矛盾的描述, 拼出来是什么」. Haskell 从 x + 1 推出 x 是数, 也是合一. 句法里被拼的是特征结构.
+
+D flexkat | Nominale Flexionskategorien sind CASE, GEN, NUM und PERSON; verbales Agreement umfasst PERSON und NUM; AGR ist ein komplexes Merkmal mit anderen Merkmalen als Wertausprägungen.
+X flexkat | 名词短语内部的一致用 AGR = {CASE, GEN, NUM}, 主谓一致用 AGR = {PERSON, NUM}. 名词内部一致不涉及人称, 主谓一致不涉及格和性. 一致检查只要比较一个 AGR.
+
+D kodtyp | Grammatische Relationen werden strukturell (Wortstellung) oder morphologisch (Kasus- und Agreement-Markierung) kodiert.
+X kodtyp | 英语靠语序, 主语在动词前; 德语 den Hund 是宾格, 放在哪里都是宾语, 动词跟主语一致也能认出主语. 形态手段就是语法特征, UD 的 Case=Acc、Number=Sing 是通用标注集.
+
+D sprtyp | Sprachtypologie ist ein auf grammatische Struktur und die Varianz ihrer Kodierung bezogener Sprachvergleich: isolierender, analytischer und synthetischer Sprachbau.
+X sprtyp | 越南语、粤语是孤立型, 德语相对拉丁语算分析型 (其实是分析-屈折混合), 拉丁语 amavisset 一个词装了时、式、人称、数. 进一步的维度: 黏着 vs 屈折, 从属语标记 vs 中心语标记, 宾格型 vs 作格型 vs 主动型, 话题突出 vs 主语突出.
+S sprtyp | headdep | 从属语标记与中心语标记 | dependent-marking vs. head-marking | 格 vs 一致.
+
+D flexion | Flexion ist der syntaktisch relevante Teil der Morphologie: Kodierung syntaktischer Funktionen zwischen den Wörtern im Satz durch Formveränderung.
+X flexion | 「改变词形」包括接上语素和加功能词. 它是实体编码 (宾格就是宾语标记), 与靠线性顺序的结构编码相对.
+
+D merkwert | Eine Flexionskategorie ist ein grammatisches Merkmal; seine Merkmalsausprägungen werden durch Morpheme kodiert, die kleinsten bedeutungstragenden Einheiten der Sprache.
+X merkwert | 数有 sg、pl 两个值; 英语复数用 -s, 单数没有词尾, 记作零语素 Ø. 语素是不能再切分的「形式–功能」对.
+
+D kodform | Merkmalsausprägungen werden durch Affigierung, Funktionswörter (freie Morpheme), Ablaut und Reduplikation kodiert.
+X kodform | sag-t-e 是串接形态; war gegangen 用助动词; hänge → hing 改词干元音 (不及物的「悬挂着」); 拉丁语 pe-pend-i 重复词首音节. 德语是分析和屈折混合: 功能词本身也屈折.
+
+D formfunk | 1:1 (eine Form, eine Funktion) ist agglutinierend, 1:n (eine Form, n Funktionen) flektierend, n:1 (eine Funktion, mehrere Morpheme) ist Allomorphie.
+X formfunk | sag-t-e 里 -t- 只表过去; sag-e 的 -e 同时表第一人称和单数, 切不开; 复数有 Kind-er、Tier-e、Essen-Ø. 德语两种都有, 类型划分只是倾向.
+
+D nullmorph | Die Form, die die default-Funktion eines Merkmals anzeigt, ist unmarkiert und oft ohne substantielle Form; man setzt eine Nullform (Ø) an.
+X nullmorph | 德语主格 Hund-Ø 没有词尾, 属格 Hund-es 有. 补一个零形式, 让每个特征值都有对应的语素.
+
+D deklkonj | Deklination ist nominale Flexion (Kasus, Genus, Numerus, Person, Definitheit), Konjugation verbale Flexion (Person, Numerus, Tempus, Modus, Genus verbi).
+X deklkonj | 格标句子里的语法关系和名词短语内的修饰关系; 性是名词固有的, 和意义只部分相关 (das Mädchen); 名词总是第三人称. 名词短语里冠词、形容词与名词在性数格上一致, 德语的格往往只看冠词或形容词; 形容词没有冠词时强变化 (guter Wein), 有带格标记的冠词时弱变化. 动词的时、式、态是自己的特征, 人称和数跟主语走.
+
+D kasagr | Kasus markiert die syntaktische Funktion eines verbalen Dependenten am Dependenten (dependent-marking), Agreement am Kopf über Kongruenz in Merkmalen (head-marking).
+X kasagr | 格是依存特征, 取值由句法功能决定: 支配得到核心格 (sehen 要宾格), 修饰得到斜格 (den ganzen Tag). 德语格主要靠冠词标, 日语用后置词. 德语只有主谓一致; 巴斯克语助动词 d-i-a-t 同时和三个论元一致, 所以代词可以省略 (代词脱落).
+S kasagr | prodrop | 代词脱落 | Pro-Drop | 动词一致标出论元, 代词可省.
+
+D fsgrund | Eine Merkmalstruktur (Attribut-Wert-Matrix) ist eine formale Repräsentation komplexer Objekte durch Merkmal-Wert-Paare; die Kategorie kann als Merkmal CAT dargestellt werden.
+X fsgrund | 同一个特征只出现一次, 次序无关. 把特征塞进类别名 (N_Sg、N_Pl) 会让规则成倍增加, 而且对文法来说两者毫无关系; 用特征结构时它们共享 CAT N, 只在 NUM 上不同.
+S fsgrund | avm | 属性–值矩阵 | Attribut-Wert-Matrix (AVM) | 特征结构的矩阵写法.
+
+D unigram | Unifikationsgrammatiken sind Modelle, deren syntaktische Kategorien Merkmalstrukturen sind und die die Merkmalsunifikation zur Steuerung des Ableitungsprozesses verwenden.
+X unigram | 特征结构在语言学里早就用来描述音系和语义特征; 句法里先用于描述动词的次范畴化, 1980 年起出现合一文法.
+
+D unterspez | Je weniger Merkmale eine Merkmalstruktur enthält, desto allgemeiner ist die repräsentierte Klasse linguistischer Objekte (Unterspezifikation).
+X unterspez | 写满四个特征的 Hunden 只指一个词形; CAT N, GEN MASK 指所有阳性名词; CAT N 指所有名词. 词典里 Hund、Katze、die 不写格, 就能和任何格合一, 省掉重复的词条.
+
+D koref | Koreferente Merkmale beschreiben dieselbe linguistische Einheit; Werte können atomar oder selbst Merkmalstrukturen sein und werden über Pfade erreicht.
+X koref | 规则里要求 DET 和 N 的 AGR 共指 (同一个方框数字), 就表达了「冠词和名词必须一致」; 要求 NP 的特征和成分的特征共指, 就把名词的格传给 NP. 路径写作 AGR|CASE 或 <N AGR CASE> = ACC. 特征结构也能画成有向图: 特征是边, 原子值是终点.
+
+D constr | Constraintregeln verlangen Koreferenz von Merkmalen der Konstituenten und sind Anweisungen zur Unifikation dieser Merkmalstrukturen.
+X constr | NP → DET N 加路径等式 <DET AGR> = <N AGR>, NLTK 写成 NP -> Det[AGR=?x] N[AGR=?x]. der 和 Hund 的 AGR 合一成功并带上 NOM; die Hund 的 GEN 一边 FEM 一边 MASK, 合一失败, 被拒绝. der Katze 其实合法 (阴性属格、与格), 被拒只因小词典缺词条.
+
+D unif | Zwei Merkmalstrukturen unifizieren, wenn sie vereinbar sind; das Ergebnis enthält alle Merkmal-Wert-Paare beider Strukturen.
+X unif | [A 1, B 2] ⊔ [A 1, C 3] = [A 1, B 2, C 3], 共有的和独有的都进结果, 不是交集. [A 1, B 2] ⊔ [A 1, B 3] 不存在, NLTK 的 unify() 返回 None.
+
+D subsum | F₀ subsumiert F₁ (F₀ ⊑ F₁), wenn alle Informationen der allgemeineren Struktur F₀ in der spezifischeren F₁ enthalten sind; die Unifikation ist die kleinste obere Schranke.
+X subsum | 像子集关系, 但不是全序: [A 1, B 2] 和 [A 1, C 3] 互不包含. 符号小的一边信息少, 描述的对象多. 合一是同时被两者包含的最小结构: 比两者都具体, 但不多加没有根据的信息.
+
+D typhier | Eine Typhierarchie ordnet Werte bzgl. Subsumption, sodass auch nicht-identische Typen unifizieren; sie ist eine partielle Ordnung mit einem eindeutigen allgemeinsten Typ ⊥.
+X typhier | AGR 1 ⊔ AGR 1sg = AGR 1sg. A ⊑ B 读作 B 继承 A、A 是上位类型、A 更一般. 偏序要求自反、传递、反对称 (没有继承环), 允许不可比. 一致层级里 1-sing 有两个父亲 1st 和 sing, 是图不是树. 格层级按同形设计: 名词只需标 nicht-Genitiv, das 标 Nom-Akk.
+S typhier | bottom | 最一般类型 | ⊥ | 什么信息都没有.
+
+D fsformal | Eine Merkmalstruktur über Type und Feat ist ein Tupel (Q, q̄, θ, δ) aus Knoten, Wurzelknoten, totaler Typisierungsfunktion und partieller Merkmal-Wert-Funktion.
+X fsformal | δ(f, q) 是从结点 q 沿特征 f 走到的结点. 两条路径走到同一结点就是结构共享. 变量由赋值 α 绑定到结点; 同一变量出现两次就是再入: folgt 的句法主语和语义施事共享 1, 一处填 Hund, 另一处也是 Hund.
+
+D typuni | Die Unifikation zweier Typen ist ihre kleinste obere Schranke in Type; Merkmalstrukturen werden unifiziert, indem korrespondierende Knoten identifiziert und deren Typen unifiziert werden.
+X typuni | 1st ⊔ plu = 1-plu; sing ⊔ 3-s-mask = 3-s-mask (若 A ⊑ B 则 A ⊔ B = B); Nom-Akk ⊔ Dativ 没有公共上界, 失败. 特征结构: 两个根对应, 对应结点沿同一特征走到的结点也对应; 每个等价类的类型合一, 任何一类失败整个就失败. 形式包含: 存在映射 h, 根映到根, 类型变得同样或更具体, 路径保持.
+
+D desc | Beschreibungen bestehen aus Typen, Pfad : Beschreibung, Variablen und Konjunktion; die Erfülltheitsrelation verbindet Merkmalstrukturen und Beschreibungen.
+X desc | 路径是特征的序列, F@p 是沿路径走到的结点, 空路径停在根上. 结构满足类型 A 当且仅当根的类型同样或更具体; 满足 p:d 当且仅当路径终点满足 d. 例: 根类型 fs 不满足 N, 但满足 CAT : N; AGR–CAS 的值 Nominativ 满足 nicht-Genitiv.
+
+D mgsat | Zu jeder konsistenten Beschreibung d gibt es einen allgemeinsten Erfüller MGSat(d): F erfüllt d genau dann, wenn MGSat(d) ⊑ F.
+X mgsat | 构造按描述的四种形式递归, 合取由两边的 MGSat 合一. 所以约束检查归结为合一: NP[CAS=?y] → DET[GEN=?x, CAS=?y] N[GEN=?x] 的每个成分条件写成描述, 转成特征结构, 再和词条合一; 共享的标记把冠词的格传给 NP. 这正是 NLTK 的 FCFG 分析器做的事.

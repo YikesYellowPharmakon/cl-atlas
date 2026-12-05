@@ -566,3 +566,134 @@ ZH 学科标准译名 | 11 点插值精确率; 倒数排名; 点击率; Cranfiel
 ZH 学科标准译名 | 前 k 名精确率; 平均倒数排名; 平均精确率均值
 ZH 描述性名称 | 稀有词更重要; 词频越高越相关
 DE 学科标准叫法 | unit vector
+
+# ===== SP 09 · WordNet 与词义消歧 2026-12-05 =====
+B lexsem | WordNet 与词义消歧 | Lexical Semantics: WordNet and Word Sense Disambiguation | 用 WordNet 查词义和词义关系, 按层级算语义相似度, 再用 Lesk 算法根据上下文选义项.
+
+N lexsemm | lexsem | 词汇语义学 | Lexical semantics | 09:motiv | 研究词义之间怎样相互联系; 知识来自人工整理的词典、同义词词典、本体和词源. | 向量空间里拼写不同就是两个无关维度, 人工资源告诉程序它们同义
+N synonym | lexsem | 同义词 | Senses and Synonyms | 09:syn | 在句子里互换而意思基本不变的词是同义词. | motorcar 和 automobile ;; 完全同义的词极少
+N wordnet | lexsem | WordNet | WordNet | 09:wnres | 人工建的英语词汇关系数据库, NLTK 自带 3.0 版; 许多语言有自己的版本. | 117,659 个 synset ;; 一个拼写可有多个义项, 如 bass 有 8 个名词义项 | from nltk.corpus import wordnet as wn
+N synsetn | lexsem | 同义词集 | WordNet: Synsets | 09:synset | WordNet 的节点是意义, 用一组同义词表示; 名字是 词.词性.编号. | 名字里的词只是代表词 ;; wn.synsets("bank") 返回所有义项 ;; definition()、examples()
+N lemmaobj | lexsem | Synset 与 Lemma | Senses and Synonyms | 09:lemma | Synset 是一个意义, Lemma 是某个词在某个意义上; 释义叫 gloss. | lemma_names()、lemmas() ;; wn.synsets 按词查, wn.synset 按名字取一个
+N ambig | lexsem | 歧义的词 | Senses and Synonyms | 09:carsenses | 只属于一个 synset 的词没有歧义, 属于多个的有歧义. | motorcar 1 个, car 5 个
+N antonym | lexsem | 反义词 | Semantic Relations in WordNet: Antonyms | 09:ant | 反义是词和词之间的关系, 所以 antonyms() 是 Lemma 的方法. | 对 synset 调用 antonyms() 报错
+N hyperhypo | lexsem | 上位词与下位词 | The WordNet Hierarchy: Hypernyms & Hyponyms | 09:hyper | is-a 关系: 上位词更一般, 下位词更具体; 所有名词最终通到 entity.n.01. | hypernym_paths() 列出到根的所有路径 ;; 一个节点可以有多个上位, 是有向无环图
+N meroholo | lexsem | 部分词与整体词 | Meronyms & Holonyms | 09:mero | 部分词表示部分, 整体词表示整体; 分组成部件、材料、成员三种, 每种两个方向. | tree.part_meronyms() 是树的部件 ;; mint.n.04 的部分整体是 mint.n.02
+N lexrels | lexsem | 基本词汇关系 | Basic Lexical Relations | 09:recap | 同义对反义, 上位对下位, 整体对部分; 有同一直接上位的词互为同位下位词. | red 和 blue 都是 color 的下位 ;; 一个节点可以同时挂在几种关系上
+N verbrel | lexsem | 动词之间的关系 | Lexical Relations between Verbs | 09:verbrel | 动词没有部分–整体, 而有蕴含: 做了 A 就必然做了 B; 动词和形容词也有反义. | walk 蕴含 step ;; eat 蕴含 swallow 和 chew ;; rush ↔ linger
+N dirrel | lexsem | 用 dir() 查关系 | More Lexical Relations | 09:dir | dir() 列出 synset 的所有属性和方法, 下划线开头的是内部的. | lowest_common_hypernyms、max_depth、*_similarity
+N lch | lexsem | 最低公共上位词 | Semantic Similarity | 09:lch | 两个 synset 共有的最具体的上位词; 它越低, 两个概念越接近. | right whale 和 minke: baleen_whale ;; right whale 和 novel: entity
+N depth | lexsem | 深度 | Semantic Similarity | 09:depth | 从根到这个 synset 要走几条边; 越深越具体. | min_depth() 取最短路径 ;; entity 的深度是 0
+N pathsim | lexsem | 路径相似度 | Word semantic similarity with paths | 09:path | 上位词层级中最短路径的边数加 1 再取倒数, 分数在 (0, 1] 之间. | 能比较没有直接关系的词 ;; 没有路径时返回 None | sim_path(c1, c2) = 1 / (edges + 1)
+N wordsim | lexsem | 两个词的相似度 | Similarity between Nouns | 09:nounsim | 相似度定义在 synset 之间; 比较两个词时两两组合它们的 synset, 常取最高分. | car 和 automobile 共享 car.n.01, 得 1.0
+N wup | lexsem | Wu-Palmer 相似度 | Wu-Palmer Similarity | 09:wupdef | 用最低公共上位的深度和两个概念的深度比较, 深度从 1 数起. | 边的语义距离不等, 路径长相同不说明关系相同 | sim_wup = 2 depth(LCS) / (depth(c1) + depth(c2))
+N linsim | lexsem | Lin 相似度 | Lin Similarity | 09:lin | 把深度换成语料统计的信息量 IC(c) = −log P(c). | 需要 IC 表, 如 ic-brown.dat ;; 稀有词 IC 接近无穷, 结果不可信 | sim_lin = 2 IC(LCS) / (IC(c1) + IC(c2))
+N simapps | lexsem | 语义相似度的应用 | Applications of Semantic Similarity | 09:apps | 共指消解要知道 orca 是 whale 的下位; 情感分析把 movie 和 film 映射到同一意义. | 只看词形的模型会把只出现在负面评论里的 film 学成负面词
+N polysemy | lexsem | 多义 | Polysemy | 09:polydef | 一个词的多义度是它的义项数; WordNet 不区分多义和同形异义. | 多义: 相关的意义 ;; 同形异义: 毫不相干、碰巧同形 ;; dog 有 7 个名词义项
+N avgpoly | lexsem | 平均多义度 | Polysemy of nouns | 09:avgpoly | 所有名词 lemma 的义项数之和除以 lemma 数, 约 1.26. | 大多数名词只有一个意义 ;; head 有 33 个名词义项
+N wsd | lexsem | 词义消歧 | Word Sense Disambiguation | 09:wsddef | 根据上下文决定词在这里是哪个义项; 最省事的基线是取最常见的义项. | 对很多任务有用, 但做好很难
+N lesk | lexsem | Lesk 算法 | WSD: Lesk Algorithm | 09:lesk | 选释义和上下文共有实词最多的义项. | 释义代表意义, 同一段文字的词话题相同 ;; NLTK: lesk(句子, 词, 词性) | lesk(sent1, "bank", "n")
+N lesklim | lexsem | Lesk 的局限 | Lesk Algorithm: Limitations | 09:lesklim | 只靠词典释义不够, 准确率 50%–70%; 重合词少时常打平, 容易被不关键的词带偏. | 改进: 把上下文的词扩展成同义词
+N wnpipe | lexsem | 完整流程 | Sample Task with Full Pipeline | 09:taskdef | 读入、分句、分词、词性标注、词形还原、查 synset、在文本里匹配 lemma. | 只取名词 ;; 只匹配 synset 本身的 lemma 会漏掉下位词
+N pipeimp | lexsem | 改进流程 | How can we improve this pipeline? | 09:improve | 沿下位词展开, 先消歧, 或改用相似度阈值. | relative.closure(lambda s: s.hyponyms())
+
+E lexres > lexsemm | WordNet 是一种词汇资源.
+E cosine ~ lexsemm | 向量空间只看拼写, 人工资源知道同义.
+E lexsemm > synonym | 词义之间的第一种关系.
+E lexsemm > wordnet | 最常用的人工资源.
+E synonym > synsetn | 同义词组成同义词集.
+E wordnet > synsetn | WordNet 的节点是意义.
+E synsetn > lemmaobj | 意义和词在意义上的两个层次.
+E synsetn > ambig | 一个词属于几个 synset.
+E lemmaobj > antonym | 反义是 Lemma 之间的关系.
+E synsetn > hyperhypo | synset 之间的 is-a 关系.
+E synsetn > meroholo | 部分–整体关系.
+E antonym > lexrels | 三对关系.
+E hyperhypo > lexrels | 三对关系.
+E meroholo > lexrels | 三对关系.
+E lexrels > verbrel | 动词的关系.
+E lexrels > dirrel | 查所有关系的方法.
+E hyperhypo > lch | 沿上位词找公共祖先.
+E lch > depth | 用深度量化具体程度.
+E hyperhypo > pathsim | 在上位词层级里数边.
+E pathsim > wordsim | 从 synset 到词.
+E pathsim > wup | 改用深度.
+E depth > wup | LCS 的深度.
+E lch > wup | 先找最低公共上位.
+E wup > linsim | 把深度换成信息量.
+E wordsim > simapps | 相似度的用途.
+E ambig > polysemy | 义项数就是多义度.
+E polysemy > avgpoly | 对所有名词求平均.
+E polysemy > wsd | 多义词要消歧.
+E wsd > lesk | 经典的基于词典的方法.
+E lesk > lesklim | 只数重合词的问题.
+E norm > wnpipe | 词形还原后才能和 lemma 比较.
+E posdef > wnpipe | 只取名词.
+E tok > wnpipe | 分句分词.
+E synsetn > wnpipe | 取目标 synset 的 lemma.
+E wnpipe > pipeimp | 漏掉下位词.
+E hyperhypo > pipeimp | 沿下位词展开.
+E wsd > pipeimp | 先消歧.
+
+T lexical semantics |  |  | 词汇语义学 | lexsem | How the meanings of words connect to one another. | 词义之间怎样相互联系. |  | 09:motiv
+T thesaurus |  |  | 同义词词典 | lexsem | A dictionary with words arranged by meaning, e.g. a synonym dictionary. | 按意义排列词的词典. | lexicon | 09:motiv
+T ontology |  |  | 本体 | lexsem | A set of concepts and properties and their relations in a domain. | 一个领域里的概念、属性和它们的关系. |  | 09:motiv
+T etymology |  |  | 词源 | lexsem | A word's semantic origin and evolution across time. | 词义从哪来、怎么演变. |  | 09:motiv
+T synonym |  |  | 同义词 | lexsem | Words that can replace each other in a sentence without changing its meaning much. | 在句子里互换而意思基本不变的词. | antonym | 09:syn
+T WordNet |  |  | WordNet | lexsem | A hand-built database of lexical relations whose nodes are synsets. | 人工建的词汇关系数据库, 节点是同义词集. |  | 09:wnres
+T synset |  |  | 同义词集 | lexsem | A set of synonyms representing one meaning; the nodes of WordNet. | 表示一个意义的一组同义词. | lemma | 09:synset
+T lemma |  |  | 词元 | lexsem | A word in one particular sense, i.e. a member of a synset. | 某个词在某个意义上, 即 synset 的一员. | synset | 09:lemma
+T gloss |  |  | 释义 | lexsem | A dictionary-style definition of a synset. | synset 的词典式定义. |  | 09:lemma
+T ambiguous |  |  | 歧义的 | lexsem | Having more than one synset. | 属于不止一个 synset. |  | 09:carsenses | ambig
+T antonym |  |  | 反义词 | lexsem | Words with opposite or complementary meanings. | 意义相反或互补的词. | synonym | 09:ant
+T hypernym |  |  | 上位词 | lexsem | A more general concept in the is-a relation. | is-a 关系里更一般的概念. | hyponym | 09:hyper
+T hyponym |  |  | 下位词 | lexsem | A more specific subtype in the is-a relation. | is-a 关系里更具体的子类. | hypernym | 09:hyper
+T meronym |  |  | 部分词 | lexsem | A word denoting a part of a whole. | 表示部分的词. | holonym | 09:mero
+T holonym |  |  | 整体词 | lexsem | A word denoting the whole. | 表示整体的词. | meronym | 09:mero
+T co-hyponym |  |  | 同位下位词 | lexsem | Words that are hyponyms of the same concept. | 有同一上位的词. |  | 09:recap | Co-Hyponym
+T entailment |  |  | 蕴含 | lexsem | Verb A entails verb B if doing A necessarily involves doing B. | 做了 A 就必然做了 B. |  | 09:verbrel
+T lowest common hypernym |  |  | 最低公共上位词 | lexsem | The most specific hypernym shared by two synsets. | 两个 synset 共有的最具体的上位词. |  | 09:lch | LCS; lowest common subsumer
+T depth |  |  | 深度 | lexsem | The number of edges from the root to a synset. | 从根到 synset 的边数. |  | 09:depth
+T path similarity |  |  | 路径相似度 | lexsem | 1 divided by the number of edges on the shortest hypernym path plus 1. | 最短路径边数加 1 的倒数. | Wu-Palmer similarity | 09:path
+T Wu-Palmer similarity |  |  | Wu-Palmer 相似度 | lexsem | Twice the depth of the LCS divided by the sum of the depths of both concepts. | LCS 深度的两倍除以两者深度之和. | Lin similarity | 09:wupdef
+T information content |  |  | 信息量 | lexsem | IC(c) = −log P(c), the self-information of a concept from corpus statistics. | 概念在语料中概率的负对数. |  | 09:lin
+T Lin similarity |  |  | Lin 相似度 | lexsem | Twice the information content of the LCS divided by the sum of the information content of both concepts. | LCS 信息量的两倍除以两者信息量之和. | Wu-Palmer similarity | 09:lin
+T polysemy |  |  | 多义 | lexsem | The number of senses a word has; related meaning nuances. | 一个词的义项数; 相关的意义. | homonymy | 09:polydef | Polysemie
+T homonymy |  |  | 同形异义 | lexsem | Entirely unrelated meanings that happen to be pronounced or written the same way. | 毫不相干、碰巧同形的意义. | polysemy | 09:polydef | Homonymie
+T word sense disambiguation |  |  | 词义消歧 | lexsem | Choosing the correct sense of a word in context from a fixed sense inventory. | 根据上下文从固定义项清单中选出正确义项. |  | 09:wsddef | WSD; Word Sense Disambiguation
+T Lesk algorithm |  |  | Lesk 算法 | lexsem | Choose the sense whose definition shares the most content words with the context. | 选释义和上下文共有实词最多的义项. |  | 09:lesk
+T coreference resolution |  |  | 共指消解 | lexsem | Determining which expressions refer to the same entity. | 判断哪些表达指同一个实体. |  | 09:apps | Koreferenzauflösung
+M lexical semantics | lexsemm
+M thesaurus | lexsemm
+M ontology | lexsemm
+M etymology | lexsemm
+M synonym | synonym
+M WordNet | wordnet
+M synset | synsetn
+M lemma | lemmaobj
+M gloss | lemmaobj
+M ambiguous | ambig
+M antonym | antonym
+M hypernym | hyperhypo
+M hyponym | hyperhypo
+M meronym | meroholo
+M holonym | meroholo
+M co-hyponym | lexrels
+M entailment | verbrel
+M lowest common hypernym | lch
+M depth | depth
+M path similarity | pathsim
+M Wu-Palmer similarity | wup
+M information content | linsim
+M Lin similarity | linsim
+M polysemy | polysemy
+M homonymy | polysemy
+M word sense disambiguation | wsd
+M Lesk algorithm | lesk
+M coreference resolution | simapps
+DROP SP 09: 已收录为术语 polysemy / lowest common hypernym / coreference resolution | Polysemie / polysemy; LCS; Koreferenzauflösung / coreference resolution
+DROP SP 09: 已收录于 IE 10 的术语 sentiment analysis | sentiment analysis
+SKIP SP 09: 预告、致谢与参考资料 | 结尾
+ZH 描述性名称 | 词汇语义学; Synset 与 Lemma; 歧义的词; 基本词汇关系; 动词之间的关系; 用 dir() 查关系; 两个词的相似度; 语义相似度的应用; 平均多义度; Lesk 的局限; 完整流程; 改进流程; WordNet 与词义消歧
+ZH 学科标准译名 | 同义词; 同义词集; 反义词; 上位词与下位词; 部分词与整体词; 最低公共上位词; 深度; 路径相似度; 多义; 词义消歧; 同义词词典; 本体; 词源; 词元; 释义; 歧义的; 上位词; 下位词; 部分词; 整体词; 同位下位词; 蕴含; 信息量; 同形异义; 共指消解
+ZH 描述性名称 | 上位路径; 材料关系; 部件关系; 成员关系

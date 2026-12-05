@@ -510,3 +510,114 @@ SKIP IE 09: 文献与大纲, 不是知识点 | 文献与大纲
 ZH 描述性名称 | 关系抽取与关系分类; 知识库中的关系; 各领域的关系抽取; 手写规则做关系抽取; 有监督关系抽取; 无监督关系抽取; 基于 Transformer 的关系抽取; 用 LLM 做信息抽取
 ZH 描述性名称 | 两步分类; 实体类型限制
 DE 学科标准叫法 | Hearst patterns; hyponymy; meronymy; scene graph
+
+# ===== IE 10 · 情感分析与观点抽取 2026-12-05 =====
+B senti | 情感分析与观点抽取 | Sentiment/Hate Speech Analysis as IE | 把观点当成结构抽出来: 持有者、对象、方面、极性; 自底向上靠词典, 自顶向下靠有监督分类, 再到深度学习和 LLM.
+
+N opie | senti | 观点抽取与信息抽取 | Opinion Extraction as Information Extraction | 10:opinion | 情感分类给整段文字一个标签, 观点抽取找出结构化的观点信息, 才是严格意义上的 IE. | 应用: 评论分类、产品特征挖掘、追踪话题情绪、预测选举和市场 ;; 一句话里可以有两个极性相反的观点
+N opvs | senti | 观点抽取与其他 IE 任务 | NER/Relation/Event Extraction vs. Opinion Extraction | 10:opinion | NER 抽实体, 关系抽取抽实体间的事实, 事件抽取抽谁做了什么, 观点抽取抽谁对什么有什么感受. | 前三者抽事实信息, 观点抽取抽主观信息
+N opdiff | senti | 观点抽取的难点 | What Makes Opinion Extraction Different? | 10:opinion | 主观性、情感的组合性和多种真相. | not bad 整体偏正面 ;; I expected better 没有情感词也表达失望
+N opframe | senti | 观点框架 | What Information Are We Extracting? | 10:opinion | 从文本里填观点的槽: 持有者、对象、方面、情感、强度、时间. | 和槽填充、事件抽取是同一种做法 ;; 有害言论分析结构相同, 只是标签不同
+N sentlevel | senti | 分析层次 | Level of Analysis | 10:levels | 情感可以在词、小句、句子、文档四个层次上分析, 层次越高越可能有多种情感. | 词: 主观 / 客观与正面 / 负面是两个维度 ;; 小句: 否定翻转情感, 位置要紧 ;; 没有情感词也能表达情感
+N sentissue | senti | 特殊问题 | Some Special Issues | 10:levels | 谁的观点 (持有者的来源链)、关于什么、哪个方面; 由此有基于方面的情感、情绪分析和反讽. | 整体正面、某方面负面的评论要按方面分开 ;; 反讽: 字面正面、实际负面
+N twoappr | senti | 两条路线 | Two Approaches to Classifying Sentiment | 10:lexicon | 自底向上从词的情感组合出小句和文档的情感; 自顶向下用带标签的文档训练分类器. | 自底向上的核心是情感词典加组合规则
+N seedlex | senti | 从种子词扩展词典 | Lexicon-based Sentiment | 10:lexicon | 选几个已知极性的种子词, 把同义词标成同样的极性, 反复迭代. | 同义关系不保持极性: exceptional → unusual → weird
+N conjadj | senti | 用连词判断形容词极性 | Hatzivassiloglou & McKeown 1997 | 10:lexicon | and 连接的形容词通常同向, but 连接的通常反向; 学分类器建图, 再聚类分成两组. | 训练集: 出现超过 20 次的形容词
+N pmiso | senti | PMI 与语义倾向 | Semantic Orientation | 10:lexicon | 短语的语义倾向是它和 excellent 的 PMI 减去和 poor 的 PMI, 用搜索引擎命中数估计. | 不用任何标注数据 ;; PMI > 0 说明倾向于一起出现 | SO(phrase) = PMI(phrase, "excellent") − PMI(phrase, "poor")
+N priorctx | senti | 先验极性与语境极性 | Prior Polarity versus Contextual Polarity | 10:context | 先验极性是词脱离语境时的极性, 语境极性是它在具体短语里实际表达的极性. | wonderfully horrid visuals 是正面 ;; 先验大多正面的句子整体可能是负面
+N polfeat | senti | 语境极性的两步分类 | Simple Sequential & Traditional Approach | 10:context | 先判断词典词的出现是中性还是有极性, 再判断语境极性; 用否定、修饰、并列和极性转换词等特征. | 特征不是规则, 由分类器学怎样影响结果 ;; 自底向上便于解释, 但词典覆盖不全、极性依赖领域
+N starlab | senti | 带星级的评论做训练数据 | Finding Labeled Data | 10:topdown | 网络评论的星级本身就是标签; Pang 等用 IMDb 影评, 4–5 星正面, 1–2 星负面. | 二值特征就够, 二元组和词性没有帮助 ;; 准确率 80% 以上成为基准
+N topfeat | senti | 数据驱动的特征 | Looking at Useful Features | 10:topdown | 权重大的特征有的意料之中 (boring), 有的意外 (tv 负面, flaw 正面). | 比基于词典的方法好 ;; 换领域效果差
+N neutral | senti | 不能扔掉中性类 | Cheating (Ignoring Neutrals) | 10:neutral | 只用正负数据训练的模型在大部分文档是中性的真实世界里用不了; 中性文档不会落在分界线附近. | 三分类: 多类 SVM 56.4%, 线性回归 69.0%
+N pairwise | senti | 组合两两分类器 | pairwise classifiers | 10:neutral | 正对中、负对中两个分类器组合起来最好 (74.9%), 根本不用正对负的模型. | 区分正负时让它们各自和中性比 ;; 用测试数据挑规则是作弊, 留出训练数据得 74.1%
+N dlsent | senti | 深度学习做情感分类 | Text Categorization: Deep Learning | 10:deep | 传统方法靠手工特征, 深度学习自动学特征、几乎不需预处理、考虑词序和上下文. | 社交媒体: 常规预处理会抹掉表情、拉长词等信号
+N sentemb | senti | 词向量与情感 | Word embeddings | 10:deep | 预训练词向量不编码情感, good 和 bad 是近邻; 在情感任务上反向传播微调后才分开. | Kim 2014: 训练后 bad 的近邻里没有了 good
+N recnn | senti | 递归网络与循环网络 | Recursive Neural Networks | 10:deep | 递归网络沿句法树组合并在每个结点预测情感, 能学到否定翻转; 循环网络按词序读, 用最后一步的输出分类. | Stanford Sentiment Treebank 每个短语都有标签
+N attabsa | senti | 基于注意力的方面情感 | Attention-Based LSTM Model | 10:deep | 给每个方面学一个向量, 拼到隐状态上算注意力, 同一句话换方面就看不同的词. | AT-LSTM 与 ATAE-LSTM ;; 观点摘要: 方面抽取加情感预测, 弱监督
+N llmabsa | senti | 用 LLM 做方面情感 | LLM Prompting for Aspect-Based Sentiment | 10:llm | 零样本或少样本提示让 LLM 抽出方面和情感并输出 JSON, 不需要训练、词典和特征工程. | 少样本的例子同时规定输出格式
+N prefop | senti | 偏好学习与观点抽取 | RLHF/DPO Finetuning | 10:llm | 观点抽取常有几个都合理的答案, 用排序 (A > B > C) 训练比只有一个金标准更合适. | NER 的答案基本唯一, 观点抽取有多种真相
+
+E iedef > opie | 观点抽取是一种信息抽取.
+E opie > opvs | 和其他 IE 任务对照.
+E rxtask ~ opvs | 关系抽取抽事实, 观点抽取抽主观信息.
+E opie > opdiff | 观点抽取特有的难点.
+E opdiff > opframe | 抽哪些字段.
+E slotcrf ~ opframe | 观点抽取和槽填充是同一种做法.
+E opframe > sentlevel | 在哪个层次上分析.
+E sentlevel > sentissue | 句子和文档里有多种情感, 要按方面分开.
+E opframe > sentissue | 持有者、对象、方面.
+E sentlevel > twoappr | 从词到文档, 或从文档到词.
+E twoappr > seedlex | 自底向上先要词典.
+E seedlex > conjadj | 用连词代替同义词.
+E conjadj > pmiso | 用共现统计代替人工标注.
+E pmiso > priorctx | 词典给的是先验极性.
+E priorctx > polfeat | 判断语境极性.
+E sentlevel > polfeat | 否定翻转情感.
+E twoappr > starlab | 自顶向下需要标注数据.
+E dtree > starlab | 用文本分类方法学模型.
+E starlab > topfeat | 看模型学到的特征.
+E starlab > neutral | 只取正负两类的后果.
+E neutral > pairwise | 怎样利用中性类.
+E asm > neutral | 用信息增益选特征.
+E starlab > dlsent | 从手工特征到自动学特征.
+E staticemb > sentemb | 预训练词向量不编码情感.
+E dlsent > sentemb | 词向量要在情感任务上微调.
+E dlsent > recnn | 两种网络结构.
+E birnnner ~ recnn | 循环网络也用于序列标注.
+E sentissue > attabsa | 基于方面的情感需要细粒度方法.
+E recnn > attabsa | 在 LSTM 上加注意力.
+E rxllm ~ llmabsa | 用提示做抽取.
+E opframe > llmabsa | 让 LLM 直接填方面和情感.
+E opdiff > prefop | 多种真相.
+E llmabsa > prefop | 用偏好微调 LLM.
+
+T sentiment analysis |  |  | 情感分析 | senti | Determining whether a text expresses positive, negative or neutral sentiment towards some object. | 判断文字对某个对象是正面、负面还是中性. | opinion extraction | 10:opinion | Sentiment Analysis
+T opinion extraction |  |  | 观点抽取 | senti | Identifying structured opinion information (who feels what about what) from text. | 从文本里找出结构化的观点信息: 谁对什么有什么感受. | sentiment analysis | 10:opinion | Opinion Extraction
+T opinion holder |  |  | 观点持有者 | senti | The person or group whose opinion is expressed. | 观点是谁的. | target | 10:opinion | Opinion Holder
+T target |  |  | 对象 | senti | The entity the opinion is about. | 观点针对的实体. | aspect | 10:opinion | Target
+T aspect |  |  | 方面 | senti | The feature of the target entity that is evaluated, e.g. battery life. | 被评价的实体属性, 如电池续航. | target | 10:opinion | Aspect
+T intensity |  |  | 强度 | senti | How strong the expressed sentiment is. | 情感有多强. |  | 10:opinion | Intensity
+T harmful speech analysis |  |  | 有害言论分析 | senti | Determining whether a text expresses offensiveness or hatefulness towards some target group or people. | 判断文字对某个群体或人是否带有冒犯或仇恨. | sentiment analysis | 10:opinion | Harmful Speech
+T subjectivity |  |  | 主观性 | senti | Opinions depend on perspective, whereas facts can often be verified. | 观点取决于视角, 事实可以核实. |  | 10:opinion | Subjektivität
+T emotion analysis |  |  | 情绪分析 | senti | Identifying emotions such as love, joy or anger in text. | 识别爱、喜悦、愤怒等具体情绪. |  | 10:levels | Emotionsanalyse
+T sarcasm |  |  | 反讽 | senti | Literally positive wording that expresses a negative opinion. | 字面正面、实际负面. |  | 10:levels | Sarkasmus
+T bottom-up sentiment analysis |  |  | 自底向上的情感分析 | senti | Assign sentiment to words, then derive clause and document sentiment from them. | 先给词定情感, 再组合出小句和文档的情感. | top-down sentiment analysis | 10:lexicon | Bottom-up
+T top-down sentiment analysis |  |  | 自顶向下的情感分析 | senti | Learn models from labeled documents with text categorization methods and derive word or clause sentiment from them. | 用带标签的文档训练分类模型, 再从模型里读出词和小句的情感. | bottom-up sentiment analysis | 10:lexicon | Top-down
+T seed word |  |  | 种子词 | senti | A word with known sentiment from which a lexicon is expanded. | 已知极性、用来扩展词典的词. |  | 10:lexicon | Seed
+T PMI |  |  | 点互信息 | senti | Pointwise mutual information: log₂ of p(w1 ∧ w2) / (p(w1) p(w2)). | 共现概率与独立时预期概率之比的对数. |  | 10:lexicon | Pointwise Mutual Information
+T semantic orientation |  |  | 语义倾向 | senti | PMI of a phrase with "excellent" minus its PMI with "poor". | 短语和 excellent 的 PMI 减去和 poor 的 PMI. |  | 10:lexicon | Semantic Orientation
+T prior polarity |  |  | 先验极性 | senti | The polarity of a word out of context. | 词脱离语境时的极性. | contextual polarity | 10:context | Prior Polarity
+T contextual polarity |  |  | 语境极性 | senti | The polarity a word expresses in a particular phrase. | 词在具体短语里实际表达的极性. | prior polarity | 10:context | Contextual Polarity
+T polarity shifter |  |  | 极性转换词 | senti | A word that weakens, flips or sets the polarity of another word, e.g. little threat, lack of understanding. | 削弱、翻转或改变另一个词极性的词. |  | 10:context
+T recursive neural network |  |  | 递归神经网络 | senti | A network that composes vectors bottom-up along a parse tree and predicts sentiment at each node. | 沿句法树自下而上组合向量, 在每个结点预测情感. | recurrent neural network | 10:deep | Rekursives Netz
+T recurrent neural network |  |  | 循环神经网络 | senti | A network that reads words in order, carrying state from earlier to later words. | 按词序读, 把前面的信息带到后面. | recursive neural network | 10:deep | Rekurrentes Netz
+T zero-shot prompting |  |  | 零样本提示 | senti | A prompt with only the task description and the input, without examples. | 只写任务说明和输入, 不给例子. | few-shot prompting | 10:llm | Zero-shot
+T few-shot prompting |  |  | 少样本提示 | senti | A prompt with a few input-output examples before the actual input. | 先给几个输入输出例子, 再给要处理的输入. | zero-shot prompting | 10:llm
+T preference learning |  |  | 偏好学习 | senti | Training with rankings of outputs (A > B > C) by humans or an LLM judge instead of a single gold answer. | 用人或 LLM 给出的输出排序训练, 而不是唯一的标准答案. | gold standard | 10:llm
+M sentiment analysis | opie
+M opinion extraction | opie
+M opinion holder | opframe
+M target | opframe
+M aspect | opframe
+M intensity | opframe
+M harmful speech analysis | opframe
+M subjectivity | opdiff
+M emotion analysis | sentissue
+M sarcasm | sentissue
+M aspect-based sentiment analysis | sentissue
+M bottom-up sentiment analysis | twoappr
+M top-down sentiment analysis | twoappr
+M seed word | seedlex
+M PMI | pmiso
+M semantic orientation | pmiso
+M prior polarity | priorctx
+M contextual polarity | priorctx
+M polarity shifter | polfeat
+M recursive neural network | recnn
+M recurrent neural network | recnn
+M zero-shot prompting | llmabsa
+M few-shot prompting | llmabsa
+M preference learning | prefop
+SKIP IE 10: 致谢与参考资料, 不是知识点 | 参考资料
+ZH 描述性名称 | 观点抽取与信息抽取; 观点抽取与其他 IE 任务; 观点抽取的难点; 观点框架; 分析层次; 特殊问题; 两条路线; 从种子词扩展词典; 用连词判断形容词极性; 语境极性的两步分类; 带星级的评论做训练数据; 数据驱动的特征; 不能扔掉中性类; 组合两两分类器; 深度学习做情感分类; 词向量与情感; 递归网络与循环网络; 基于注意力的方面情感; 用 LLM 做方面情感; 偏好学习与观点抽取; 情感分析与观点抽取; 自底向上的情感分析; 自顶向下的情感分析
+ZH 学科标准译名 | PMI 与语义倾向; 先验极性与语境极性; 观点持有者; 对象; 方面; 强度; 有害言论分析; 主观性; 情绪分析; 反讽; 种子词; 点互信息; 语义倾向; 极性转换词; 偏好学习

@@ -451,3 +451,87 @@ X bsoup | BeautifulSoup(html_doc, 'html.parser') 建出解析树. soup.title 取
 
 D binfmt | Binary formats such as PDF need a dedicated library to extract text, e.g. PyPDF2.
 X binfmt | PDF 要以 rb 方式打开, 再用 PyPDF2 / pypdf 逐页取文本. 课件里的 PdfFileReader 是旧接口, 新版本叫 PdfReader. 取出的文本常有断行和连字符问题.
+
+# ===== SP 09 · Lexical Semantics: WordNet and WSD 2026-12-05 =====
+D lexsemm | Lexical semantics studies how the meanings of words connect to one another; manually constructed resources include lexicons, thesauri, ontologies and etymologies.
+X lexsemm | 词典是一门语言的词汇表, 同义词词典按意义排, 本体描述一个领域的概念、属性和关系 (WordNet 算一种), 词源讲意义的来历和演变. 和向量空间模型对比: 那里 motorcar 和 automobile 是两个无关的维度, 人工资源能告诉程序它们是一回事.
+
+D synonym | Two words are synonyms if replacing one by the other in a sentence leaves the meaning pretty much the same.
+X synonym | Benz is credited with the invention of the motorcar / automobile 意思基本不变. 「pretty much」留有余地: 完全同义的词极少, 语体、搭配常有差别 (motorcar 比较老派).
+
+D wordnet | WordNet is a hand-built database of lexical relations, the most commonly used resource for sense relations in English and many other languages.
+X wordnet | NLTK 自带 WordNet 3.0: 155,287 个词形, 117,659 个 synset. wordnet_app.wnb() 在浏览器里查. 各语言版本收集在 Global WordNet Association, 德语的是 GermaNet. bass 一个拼写有 8 个名词义项, 有音乐也有鱼.
+
+D synsetn | The nodes of WordNet are not words but meanings, represented by sets of synonyms (synsets) and interlinked by semantic and lexical relations.
+X synsetn | 名字是 词.词性.编号: bank.n.01 是 bank 的第 1 个名词义项. 名字里的词只是代表词: 查 bank 得到 depository_financial_institution.n.01. wn.synsets("bank") 返回 10 个名词和 8 个动词义项, .definition() 是释义.
+
+D lemmaobj | A synset is a collection of synonymous lemmas and is described by a gloss and example sentences; a Lemma is a word in one sense.
+X lemmaobj | car.n.01 有 5 个 lemma: car、auto、automobile、machine、motorcar. Synset 的方法: lemma_names()、lemmas()、definition()、examples(); Lemma 写成 car.n.01.automobile, 方法 synset()、name()、antonyms(). wn.synsets("词") 按词查所有意义, wn.synset("名字") 按名字取一个.
+
+D ambig | A word with one synset is unambiguous; a word with several synsets is ambiguous.
+X ambig | automobile、motorcar 只有一个名词 synset, car 有 5 个: 汽车、火车车厢、吊篮、电梯轿厢、缆车 (cable_car.n.01). 多义和词义消歧都从这里出发.
+
+D antonym | Antonymy is a relation between lemmas: wn.lemmas("brother")[0].antonyms() returns sister.
+X antonym | 反义是词和词之间的关系, 同一个 synset 里的不同词不一定有同样的反义词, 所以 antonyms() 是 Lemma 的方法; 对 synset 调用会报 AttributeError.
+
+D hyperhypo | Hypernyms lead from concepts to superordinates and hyponyms to subtypes (is-a relation); all nouns lead to entity.n.01.
+X hyperhypo | compact is a motorcar, motorcar is a motor vehicle. hyponyms() 返回直接下位 (顺序没有保证, 想稳定先排序), hypernyms() 往上一层, hypernym_paths() 列出从根到它的所有路径. car 有两条: 一条经 container, 一条经 conveyance → vehicle; 所以名词层级是有向无环图, 不是严格的树.
+S hyperhypo | hpaths | 上位路径 | hypernym_paths() | 从根到 synset 的所有路径.
+
+D meroholo | Meronymy relates a meronym denoting a part to a holonym denoting a whole; WordNet distinguishes part, substance and member relations.
+X meroholo | tree 的部件是 trunk、limb、crown、stump、burl, 材料是 heartwood、sapwood, tree 是 forest 的成员. 方法成对: part_meronyms() / part_holonyms() 等. 方向容易反: 名字指返回结果的身份. mint.n.04 (薄荷叶) 的部件整体是 mint.n.02 (薄荷植物), 材料整体是 mint.n.05 (薄荷糖).
+S meroholo | partm | 部件关系 | part | 组成部件.
+S meroholo | substm | 材料关系 | substance | 由什么构成.
+S meroholo | memberm | 成员关系 | member | 成员和集体.
+
+D lexrels | Basic lexical relations come in opposite pairs: synonyms vs. antonyms, hypernyms vs. hyponyms, holonyms vs. meronyms; co-hyponyms share a hypernym.
+X lexrels | red 和 blue 都是 color 的下位, 互为同位下位词; WordNet 里没有单独的方法, 要先取上位再取下位. 关系可以跨类: family 是 group 的下位, relative 是 person 的下位; flesh 和 bone 既是 organic substance 的下位, 又是 body 的部分.
+
+D verbrel | Verbs are related by entailment (walking entails stepping) and antonymy; some verbs have multiple entailments.
+X verbrel | 判断: 「他在 A」为真时「他在 B」一定为真. eat 蕴含 swallow 和 chew. 反义: rush ↔ linger, horizontal 有两个反义词 vertical 和 inclined; supply / demand 其实是名词.
+
+D dirrel | dir() lists all lexical relations and methods defined on a synset.
+X dirrel | 以下划线开头的是内部的. 能看到 hypernyms、entailments, 也有 lowest_common_hypernyms、max_depth、lch_similarity、lin_similarity 等.
+
+D lch | The lowest common hypernym of two synsets is their most specific shared hypernym; the lower it is, the more closely related they are.
+X lch | 所有名词都通到 entity, 所以总有公共上位词. right whale 和 minke 在 baleen_whale 汇合, 和 orca 在 whale 汇合, 和 tortoise 在 vertebrate, 和 novel 只在 entity: 正好排出相似度顺序. 也叫 LCS (lowest common subsumer).
+
+D depth | The depth of a synset is the number of edges from the root; min_depth() uses the shortest path.
+X depth | entity 的深度是 0, right whale 是 15, whale 是 13, vertebrate 是 8. 越深越具体, 所以 LCS 的深度衡量两个概念在多具体的层次上还相同. 表里的编号从下往上数, 深度从根往下数.
+
+D pathsim | path_similarity() assigns a score in (0, 1] based on the shortest path connecting the concepts in the hypernym hierarchy: 1 / (edges + 1).
+X pathsim | 加 1 让自己和自己得 1. nickel 到 coin 1 条边, 1/2; 到 money 5 条, 1/6. right whale 到 novel 先上 15 条再下 7 条, 1/23; 到 mammal 6 条, 1/7. money 和 coin 不是上下位, 也能比较. 没有路径时返回 None.
+
+D wordsim | Similarity is defined between synsets; to compare two words, compute the score for all combinations of their synsets.
+X wordsim | car 有 5 个 synset, automobile 有 2 个, 共 10 对, 按分数排序, 常取最高分: 共享 car.n.01 得 1.0. 名词对动词也有分, 因为 NLTK 默认给动词加一个假想的共同根.
+
+D wup | Wu-Palmer similarity compares the depth of the lowest common subsumer with the depths of the two concepts: 2 depth(LCS) / (depth(c1) + depth(c2)), with 1-indexed depths.
+X wup | 路径相似度的两个问题: 层级顶端一步跳得远, 底部一步很近, 却都算 1; 路径长 3 可能是祖孙也可能是兄弟. right–mammal 2·10/26 ≈ 0.769, right–tortoise 2·9/30 = 0.6, right–novel 2·1/24 ≈ 0.083. 比路径相似度更符合直觉.
+
+D linsim | Lin similarity uses corpus statistics: 2 IC(LCS) / (IC(c1) + IC(c2)) with information content IC(c) = −log P(c).
+X linsim | 深度还是在数边, 而 WordNet 各部分细致程度不同. 越罕见的概念信息量越大. mammal–tortoise: 2·5.22 / (5.41 + 13.08) ≈ 0.565, 要传入 IC 表 (ic-brown.dat、ic-semcor.dat). 弱点: Brown 语料里没有 right whale, IC 是 1e+300, whale 和 right whale 的相似度几乎为 0.
+
+D simapps | Semantic similarity helps coreference resolution and sentiment analysis, e.g. by mapping words to WordNet senses.
+X simapps | 「I saw an orca. This whale was huge.」要知道 orca 是 whale 的下位. 训练数据里 film 只出现在负面评论中, 只看词形的模型把它学成负面词; 把 movie 和 film 映射到同一 synset 就解决了. 今天常用词向量做同样的事.
+
+D polysemy | The polysemy of a word is the number of senses it has; WordNet conflates polysemy (related meanings) and homonymy (unrelated meanings).
+X polysemy | len(wn.synsets("dog", "n")) 是 7. 多义: 银行这个机构和银行的楼; 同形异义: 银行和河岸. 词典给同形异义词分立词条, WordNet 一律列成几个 synset. bank 的名词义项是 10 个, 18 是名词加动词.
+S polysemy | homonymy | 同形异义 | homonymy | 毫不相干、碰巧同形.
+
+D avgpoly | The average polysemy of nouns is the sum of the number of senses of all noun lemmas divided by the number of lemmas.
+X avgpoly | 117,798 个名词 lemma, 平均约 1.26; 101,165 个只有 1 个义项. head 有 33 个名词义项, 包括头部、头脑、负责人、河源、语法里的中心语.
+
+D wsd | Word sense disambiguation takes a word in context and a fixed inventory of senses and outputs the correct sense in context.
+X wsd | 最省事的做法是取最常见的义项 (WordNet 的第一个 synset), 这个基线出奇地强. 好的 WSD 对翻译、检索等很多任务有用, 但很难, 实际常被忽略, 仍是研究课题.
+
+D lesk | The Lesk algorithm chooses the sense whose dictionary definition shares the most (stemmed) content words with the context.
+X lesk | 依据: 释义代表意义, 同一段文字的词话题相同. ash: 「This cigar burns slowly and creates a stiff ash」和灰烬的释义共有 burn, 「The ash is one of the last trees」和白蜡树共有 tree. NLTK 的 lesk(词列表, 目标词, 词性) 是简化版, 不去虚词、不做词干化.
+
+D lesklim | Dictionary information is insufficient for high-quality WSD; Lesk reports accuracies between 50% and 70%, and overlap-based metrics can be misleading.
+X lesklim | 释义很短, 和上下文重合的词少, 常常打平. 去掉 financial 后, 「银行」和 savings_bank.n.02 (存钱罐) 都只重合 a、money, 旧版 NLTK 选了存钱罐. 改进: 把上下文的每个词扩展成同义词.
+
+D wnpipe | The full pipeline: read the text, split sentences, tokenize, POS-tag, lemmatize the nouns, find the target synsets and match their lemma names in the text.
+X wnpipe | 任务: 在 Ada Lovelace 的维基词条里数指亲属、科学、疾病的词. 只取标签以 N 开头的词, 用 WordNetLemmatizer 还原后才能和 lemma 名比较. relative.n.01 的 lemma 只有 relative、relation, 所以 mother、father 这些下位词找不到.
+
+D pipeimp | The pipeline can be improved by expanding along hyponyms, disambiguating first, or using a similarity threshold.
+X pipeimp | relative.closure(lambda s: s.hyponyms()) 把 mother、cousin 算进亲属; 先用 Lesk 确定义项, 避免把「关系」意义的 relation 当亲属; 或者算 Wu-Palmer 相似度, 超过阈值就算. 人名用 NNP 标签或命名实体识别排除.

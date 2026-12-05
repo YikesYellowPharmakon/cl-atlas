@@ -436,3 +436,65 @@ X spinperf | 快的情况: 等锁的线程在另一个核上转几圈就拿到, 
 
 D yieldlock | Yield statt Spinning: while (lock->turn != myturn) yield(); vergeudete Zeit sinkt von O(threads * time_slice) auf O(threads * context_switch).
 X yieldlock | 拿不到锁就主动让出 CPU, 线程回到就绪态. 上下文切换比时间片短得多, 浪费大大减少. 但线程很多时仍然慢: 每个等待者都要被切进来、检查、再让出. 下一步是阻塞, 把线程放进等待队列 (下一讲).
+
+# ===== BS 08 · Synchronisation 2026-12-05 =====
+D blocklock | Anstatt das Lock zu prüfen und yield() aufzurufen, blockiert ein Thread, bis das Lock frei wird: er wird aus der Ready-Queue entfernt (park) und beim Freigeben mit unpark wieder hineinverschoben.
+X blocklock | yield 仍要让每个等待者被调度一次才能让出, 线程多时上下文切换开销大, 而且谁先拿到锁全看调度, 可能饿死. 阻塞时等待者睡在锁的等待队列里, 调度器只从就绪队列里挑线程, 所以它们完全不占 CPU. 动画里 B、D 拿锁失败后只剩 A 和 C 轮流运行; A 释放锁时把最早的 B 放回就绪队列, 按先来后到唤醒.
+S blocklock | readyq | 就绪队列 | Ready-Queue | 调度器只从这里挑线程.
+
+D parkimpl | Das blockierende Lock besteht aus lock, einem guard, der lock und die Warteschlange schützt, und einer Warteschlange; release übergibt das Lock direkt an den geweckten Thread.
+X parkimpl | 「看 lock、入队、改 lock」本身是临界区, 所以用 guard 保护. guard 每次只持有几条指令, 在它上面自旋的时间很短, 可以接受. release 时若队列非空就 unpark 一个线程, 而不把 lock 设成 false: 被唤醒的线程从 park 返回后默认自己已拿到锁, 若 lock 被清掉, 第三个线程可能趁机进来, 互斥被破坏.
+S parkimpl | guard | guard | guard | 保护锁状态和队列的自旋锁.
+
+D wakeup | Hält Thread 1 guard beim Aufruf von park() nicht, kann Thread 2 unpark() vorher aufrufen und Thread 1 wird nicht mehr geweckt; setpark() kündigt das Blockieren an, sodass park() dann keinen Effekt hat.
+X wakeup | 线程 1 已入队并放开 guard, 还没 park 就被切走; 线程 2 释放锁, 把它出队并 unpark, 可它还没睡, 唤醒落空. 线程 1 回来后 park 睡下, 已不在队列里, 再也没人叫醒. 不能持有 guard 去 park, 否则释放锁的线程永远拿不到 guard. setpark 让内核记下随后的 unpark; Linux 的 futex_wait(addr, val) 在内核里原子地检查值, 解决同样的问题.
+
+D spinblock | Auf dem Uniprozessor sollte ein wartender Thread immer die CPU freigeben; auf dem Multiprozessor ist Spinning besser, wenn das Lock schneller freigegeben wird als ein Kontextwechsel dauert (t < c).
+X spinblock | 单核上等待者在跑时持锁者一定没在跑, 自旋只是白等一个时间片, 所以每把锁都该配等待队列. 多核上持锁者可能正在另一个核上跑. 自旋要等 t, 阻塞要付一次上下文切换 c: t < c 自旋, t > c 阻塞.
+
+D twophase | Two-Phase Waiting: zunächst Spin-wait für eine Zeit c, danach blockieren; das Verhältnis tatsächlich / optimal ist höchstens 2.
+X twophase | 持锁时间事先不知道. t < c 时自旋期间锁就放了, 花费 t, 正好最优; t > c 时最优是立刻阻塞花 c, 两阶段花 2c. 纯自旋在 t ≫ c 时比值可以任意大. 这是「租还是买」的论证. Linux futex 就这样做: 先在用户态用原子指令尝试, 不行再让内核把线程挂到等待队列上.
+
+D syncgoal | Ziele von Synchronisation sind wechselseitiger Ausschluss (implementiert mit Locks) und Ordnung (implementiert mit Condition Variables und Semaphoren).
+X syncgoal | 互斥只要求两个线程不同时在临界区里, 谁先谁后无所谓. 顺序要求 B 等 A 做完某件事, 例如 main 用 pthread_join 等两个线程都结束再打印结果; 锁做不到这一点.
+
+D condvar | Eine Condition Variable ist eine Warteschlange blockierter Threads; cond_wait blockiert und gibt das Lock atomar frei, cond_signal weckt einen wartenden Thread, sonst passiert nichts.
+X condvar | 调用 cond_wait 时必须持有锁. 「睡下 + 放锁」必须原子, 否则两步之间别人可能已经发了信号. 被唤醒后返回之前重新拿锁, 返回时一定持有锁. cond_signal 没有记忆: 没人在等时发的信号直接作废.
+S condvar | cvwait | cond_wait | cond_wait | 原子地睡下并放锁.
+S condvar | cvsignal | cond_signal | cond_signal | 叫醒一个等待者.
+
+D cvjoin | Zusätzlich zu den Condition Variables muss der Zustand des Programms verwaltet werden; ist der gewünschte Zustand bereits eingetreten, muss ein Thread nicht warten.
+X cvjoin | 第一条经验法则: CV 只负责睡和叫醒, 条件本身要用共享变量记下来; 等待前先查, 已经满足就不用等. 子线程先结束时 done = 1, 父线程查到后直接跳过. 锁让「查 done 再睡」和「改 done 再发信号」互斥, 否则父线程查完 done == 0 还没睡下, 信号又会丢.
+
+D prodcons | Ein gemeinsamer Buffer endlicher Größe hat schreibende (Producer) und lesende (Consumer) Threads; ist er voll, warten die Producer, ist er leer, warten die Consumer.
+X prodcons | 例: UNIX 管道 ls | wc 是内核里的有界缓冲区; Web 服务器把请求放进队列, 工作线程处理. 环形缓冲区里 start 指向下一个要读的位置, end 指向下一个要写的位置; 空和满时指针都重合, 所以要另外记录元素个数 numfull. 实现需要锁保护缓冲区, 条件变量让线程在满或空时等待.
+
+D pconecv | Mit einer CV und if ist die Implementierung nur für 1 Producer und 1 Consumer korrekt; bei zwei Consumern kann ein Consumer den anderen wecken und ungültige Daten lesen.
+X pconecv | 两个消费者都在 cond 上等, 生产者填一格后再来一轮也在同一个 cond 上等. 消费者 2 取走数据后发信号, 叫醒的可能是消费者 1: 用 if 时它不再检查, 直接取空缓冲区; 改用 while 则三个线程全睡着. cond_broadcast 叫醒所有等待者, 正确但浪费, 一大群线程醒来又睡下.
+S pconecv | broadcast | cond_broadcast | Signal Broadcast | 全部叫醒, 代价大.
+
+D mesa | Wird ein Lock erhalten, müssen Annahmen über den Zustand erneut überprüft werden (while statt if); signal setzt einen Thread nach Mesa-Semantik nur auf ready.
+X mesa | 两个 CV 时消费者的信号只会叫醒生产者. 但生产者叫醒消费者 1 后, 新来的消费者 2 可能先拿到锁取走数据; 消费者 1 用 if 就读到无效数据. 第二条法则: 重新拿到锁后再检查条件. Mesa 语义 (pthread、Java) 下 signal 只把线程放进就绪队列; Hoare 语义下 signal 立即交出锁和 CPU, 理论上漂亮但难实现. 还有虚假唤醒. 锁 + 状态变量 + while 里的 cond_wait 是标准写法.
+S mesa | hoare | Hoare 语义 | Hoare-Semantik | signal 立即交出锁和 CPU.
+S mesa | spurious | 虚假唤醒 | spurious wakeup | 没有 signal 也醒来.
+
+D semaphor | Ein Semaphor hat eine ganze Zahl als Zustand; sem_wait wartet, bis der Wert größer 0 ist, und dekrementiert, sem_post erhöht den Wert und weckt einen wartenden Thread; beide sind atomar.
+X semaphor | 和 CV 最大的区别是有记忆: 没人等待时的 post 不作废, 而是留给以后的 wait. Dijkstra 记作 P (prolaag) 和 V (verhoog). sem_init 的第二个参数 0 表示在同一进程的线程之间共享. 初值决定信号量的用途.
+S semaphor | semp | P 操作 | sem_wait | 等值大于 0 再减一.
+S semaphor | semv | V 操作 | sem_post | 加一并叫醒一个.
+
+D semjoin | Join mit einem auf 0 initialisierten Semaphor: der Parent ruft sem_wait, der Child beim Beenden sem_post.
+X semjoin | 父线程先到: 值为 0, 阻塞, 等子线程 post 叫醒. 子线程先到: 值变成 1, 父线程 wait 时直接减到 0 通过. CV 版本需要的 done 和锁, 信号量的值都替它记住了. 课件的 CV 版本用 if (done == 0), 按第二条法则应写 while.
+
+D semequiv | Semaphore sind äquivalent zu Locks + Condition Variables: sie können jeweils auseinander konstruiert werden.
+X semequiv | 初值为 1 的信号量就是锁 (二元信号量). 用锁和 CV 造信号量是标准模板: value 是状态, sem_wait 在 while 里等 value 变正, sem_post 改值后发信号. 反方向难: 放锁和 sem_wait 不是原子的, 而且信号量会存下没人等时的 signal, CV 不能.
+S semequiv | binsem | 二元信号量 | binärer Semaphor | 初值 1, 当锁用.
+
+D pcsem | Producer/Consumer mit zwei Semaphoren: emptyBuffer auf N initialisiert zählt freie Plätze, fullBuffer auf 0 initialisiert zählt volle.
+X pcsem | 生产者先 wait(empty) 占一个空格, 填完 post(full); 消费者反过来. 满时 empty = 0 生产者阻塞, 空时 full = 0 消费者阻塞; 不需要 numfull, 也不需要 while. 只有一个生产者和一个消费者时不需要互斥: i 和 j 各只被一方修改, 两者不会操作同一格.
+
+D pcmutex | Bei mehreren Producern und Consumern braucht die Suche nach einem Index wechselseitigen Ausschluss; der Mutex muss innerhalb der zählenden Semaphore liegen und nur die Suche schützen.
+X pcmutex | 方案 1 把 mutex 放在最外层: 消费者拿着 mutex 在 fullBuffer 上睡着, 生产者进不来, 死锁. 方案 2 把 mutex 放到计数信号量里面, 正确但填写和使用数据也在锁里, 并发度差. 方案 3 只把找格子放进锁里, 前提是找到的格子在锁内就标记为占用. 原则: 锁里只做必须原子的最小一步.
+
+D seminit | Die Initialisierung hängt von der Verwendung ab: 1 für Mutex / Lock, 0 für Join, N für die Anzahl verfügbarer Ressourcen.
+X seminit | 信号量既能用于互斥也能用于顺序. 整讲的线索: 锁的等待方式 (自旋、阻塞、两阶段), 条件变量的两条法则, 信号量的计数.

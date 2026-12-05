@@ -1133,7 +1133,8 @@
       <a href="#u4">练习 4 · NLTK 预处理</a>
       <a href="#u5">练习 5 · 词性标注</a>
       <a href="#u6">练习 6 · 文本检索</a>
-    </nav>
+          <a href="#u7">练习 7 · WordNet</a>
+</nav>
   </div>
 </header>
 <main class="wrap">
@@ -4393,6 +4394,455 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 </article>
 </section>
 
+
+<section class="part" id="u7">
+<h2>练习 7: WordNet<br><span class="de-title">WordNet: Senses, relations, and word sense disambiguation</span><small><span class="rl">对应 <a href="SP-09-WordNet与词义消歧.html#synset">SP 09 · Synset</a>、<a href="SP-09-WordNet与词义消歧.html#rel">词汇关系</a>、<a href="SP-09-WordNet与词义消歧.html#path">路径相似度</a>、<a href="SP-09-WordNet与词义消歧.html#lesk">Lesk 算法</a>;</span><span class="rl">源文件 Exercise 8.pdf;</span><span class="rl">原标题为 Exercise 8;</span><span class="rl">练习课幻灯片 (Riedler, Garcés Arias), 题目后面紧跟着官方答案页, 全部代码已在 NLTK 3.10 + WordNet 3.0 上实际运行核对.</span></small></h2>
+
+<article id="u7-1">
+<h3>bank 的两个意义与本次主题<br><span class="de-title"><span class="seg">Two meanings of bank ·</span> <span class="seg">Topics ·</span> <span class="seg">WordNet</span></span></h3>
+<div class="card orig">
+  <span class="slide">Exercise 8 · Slide 2–4</span>
+  <p>She deposited money at the <span class="nb"><b>bank</b>.</span></p>
+  <p>She sat on the <b>bank</b> of the <span class="nb">river.</span></p>
+  <p>The spelling is the same, but the intended senses <span class="nb">differ.</span></p>
+  <p>Which words help us distinguish the <span class="nb">senses?</span></p>
+  <p><b>Topics</b></p>
+  <ol>
+    <li>Word senses and <span class="nb">synsets</span></li>
+    <li>Relations between <span class="nb">senses</span></li>
+    <li>Similarity in the noun <span class="nb">taxonomy</span></li>
+    <li>Word sense disambiguation with <span class="nb">Lesk</span></li>
+  </ol>
+  <p>Examples in Python and by <span class="nb">hand.</span></p>
+  <p>WordNet is a lexical database of <span class="nb">English.</span></p>
+  <ul>
+    <li>It groups synonymous word senses into <span class="nb"><b>synsets</b>.</span></li>
+    <li>Each synset has a definition, called a <span class="nb"><b>gloss</b>.</span></li>
+    <li>Relations connect synsets and individual word <span class="nb">senses.</span></li>
+  </ul>
+  <p>It covers nouns, verbs, adjectives, <span class="nb">and adverbs.</span></p>
+  <p>Remark: Related wordnets and multilingual mappings cover other <span class="nb">languages.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 「她把钱存进了银行」「她坐在河岸上」: 拼写一样, 意义不同. 哪些词帮我们区分这两个意义? 本次练习四个主题: 词义和 synset、义项之间的关系、名词分类体系里的相似度、用 Lesk 做词义消歧; 都用 Python 和手算各做一遍. WordNet 是英语的词汇数据库: 把同义的词义归成 synset, 每个 synset 有一条释义 (gloss), 关系连接 synset 或具体的词义; 覆盖名、动、形、副四种词性. 别的语言有相关的 wordnet <span class="nb">和多语言映射.</span></p>
+  <p><b>思路:</b> 看句子里除了 bank 以外的词, 哪些和「金钱」有关, 哪些和「河」有关. 这正是后面 Lesk <span class="nb">算法的出发点.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p>第一句靠 <b>deposited</b> 和 <b>money</b>: 存钱只能在金融机构. 第二句靠 <b>river</b> (还有 sat on: 人能坐在河岸上, 不能坐在银行上). she、the、at 这类虚词两句都有, <span class="nb">不帮忙.</span></p>
+</details>
+</article>
+
+<article id="u7-2">
+<h3>词形、义项、synset 与 lemma<br><span class="de-title"><span class="seg">Words, senses, and synsets ·</span> <span class="seg">A synset identifier ·</span> <span class="seg">Looking up senses ·</span> <span class="seg">Inspecting one sense ·</span> <span class="seg">Synonyms within a sense ·</span> <span class="seg">Synsets and lemmas in NLTK</span></span></h3>
+<div class="card orig">
+  <span class="slide">Exercise 8 · Slide 5–10</span>
+  <p><b>Word form</b> <span class="nb">bank →</span></p>
+  <ul>
+    <li><b>Synset 1 (river-bank sense)</b> ID: bank.n.01 · Lemmas: bank · Gloss: sloping land (especially the slope beside a body of <span class="nb">water)</span></li>
+    <li><b>Synset 2 (financial sense)</b> ID: depository_financial_institution.n.01 · Lemmas: depository financial institution, bank, banking concern, banking company · Gloss: a financial institution that accepts deposits and channels the money into lending <span class="nb">activities</span></li>
+  </ul>
+  <p><b>Polysemy:</b> a word form has several <span class="nb">senses.</span></p>
+  <p>A synset represents one sense and can contain several synonymous <span class="nb">expressions.</span></p>
+  <p><b>A synset identifier</b> bank.n.<span class="nb">01</span></p>
+  <div class="tablewrap"><table>
+    <tr><td>bank</td><td class="wide">a representative lemma</td></tr>
+    <tr><td>n</td><td>noun</td></tr>
+    <tr><td>01</td><td class="wide">sense number for that lemma and part of speech</td></tr>
+  </table></div>
+  <p>The number identifies a dictionary sense, independently of sentence <span class="nb">context.</span></p>
+<pre data-lang="python"><span class="tk-k">from </span>nltk.corpus <span class="tk-k">import </span>wordnet <span class="tk-k">as </span>wn
+senses = wn.synsets(<span class="tk-s">"bank"</span>, pos=wn.NOUN)
+<span class="tk-b">print</span>(<span class="tk-b">len</span>(senses))
+<span class="tk-b">print</span>([s.name() <span class="tk-k">for </span>s <span class="tk-k">in </span>senses[:<span class="tk-n">2</span>]])</pre>
+<pre data-lang="output">10
+['bank.n.01',
+ 'depository_financial_institution.n.01']</pre>
+  <p>Here, <code>synsets()</code> returns a list of noun senses (of which only the first two are <span class="nb">displayed).</span></p>
+<pre data-lang="python">river_bank = wn.synset(<span class="tk-s">"bank.n.01"</span>)
+<span class="tk-b">print</span>(river_bank.definition())
+<span class="tk-b">print</span>(river_bank.examples()[<span class="tk-n">0</span>])</pre>
+<pre data-lang="output">sloping land (especially the slope beside a body of water)
+they pulled the canoe up on the bank</pre>
+<pre data-lang="python">financial_bank = wn.synset(
+    <span class="tk-s">"depository_financial_institution.n.01"
+</span>)
+<span class="tk-b">print</span>(financial_bank.lemma_names())</pre>
+<pre data-lang="output">['depository_financial_institution', 'bank',
+ 'banking_concern', 'banking_company']</pre>
+  <p>These expressions belong to the same synset and are synonymous in this <span class="nb">sense.</span></p>
+  <p>A synset can also contain just one lemma, as in bank.n.<span class="nb">01.</span></p>
+  <div class="tablewrap"><table>
+    <tr><th>Object</th><th class="wide">What it represents</th></tr>
+    <tr><td>Synset</td><td class="wide">A sense shared by one or more expressions.</td></tr>
+    <tr><td>Lemma</td><td class="wide">A particular expression in a particular synset.</td></tr>
+  </table></div>
+  <p><code>brother.n.01</code> identifies a synset, while <code>brother.n.01.brother</code> identifies its lemma <span class="nb"><i>brother</i>.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 一个词形 bank 对应几个 synset: 河岸义 bank.n.01 只有一个 lemma; 金融义的 ID 是 depository_financial_institution.n.01, 里面有四个同义说法. 多义 = 一个词形有几个意义; 一个 synset 代表一个意义, 可以包含几个同义表达. ID 三段: 代表 lemma、词性 (n 名词)、该 lemma 在该词性下的义项号; 号码指词典里的义项, 和句子上下文无关. <code class="lc">wn.synsets("bank", pos=wn.NOUN)</code> 返回 10 个名词义项 (只打印了前两个). 定义、例句、同义词集分别用 <code>definition()</code>、<code>examples()</code>、<code>lemma_names()</code> 取. Synset 是一个意义, Lemma 是「某个表达在某个 synset <span class="nb">里」.</span></p>
+  <p><b>思路:</b> 和讲座 <a href="SP-09-WordNet与词义消歧.html#lemma">SP 09</a> 同一套方法, 这里多了 <code>pos=wn.NOUN</code> 这个关键字参数 (等价于讲座里的 <code>"n"</code>). 四段输出实测完全一致. 易错: ID 里的 01 不是「在句子里的意义」, 只是词典编号; 选哪个义项要靠后<span class="nb">面的消歧.</span></p>
+</div>
+</article>
+
+<article id="u7-3">
+<h3>义项之间的关系<br><span class="de-title"><span class="seg">Hypernyms and hyponyms ·</span> <span class="seg">Immediate parents and ancestors ·</span> <span class="seg">Multiple parents ·</span> <span class="seg">Co-hyponyms ·</span> <span class="seg">Meronyms and holonyms ·</span> <span class="seg">Antonyms in NLTK ·</span> <span class="seg">Verb entailment</span></span></h3>
+<div class="card orig">
+  <span class="slide">Exercise 8 · Slide 11–19</span>
+  <p class="src">(示意图: canine 在上, dog 在下; 向上的箭头 has hypernym (more general), 向下 has hyponym (more <span class="nb">specific).)</span></p>
+  <p>A dog is a kind of <span class="nb">canine.</span></p>
+  <p>Canine is a hypernym of dog, while dog is a hyponym of <span class="nb">canine.</span></p>
+  <p>Remark: The diagram uses the animal senses of these <span class="nb">nouns.</span></p>
+<pre data-lang="python">canine = wn.synset(<span class="tk-s">"canine.n.02"</span>)
+<span class="tk-b">print</span>([s.name() <span class="tk-k">for </span>s <span class="tk-k">in </span>canine.hypernyms()])</pre>
+<pre data-lang="output">['carnivore.n.01']</pre>
+  <p class="src">(示意图: dog —is a→ canine —is a→ <span class="nb">carnivore)</span></p>
+  <p><code>hypernyms()</code> returns immediate parents, while more distant ancestors require further <span class="nb">traversal.</span></p>
+  <p class="src">(示意图: dog —is a→ canine, dog —is a→ domestic <span class="nb">animal)</span></p>
+<pre data-lang="python">dog = wn.synset(<span class="tk-s">"dog.n.01"</span>)
+<span class="tk-b">print</span>(<span class="tk-b">sorted</span>(s.name() <span class="tk-k">for </span>s <span class="tk-k">in </span>dog.hypernyms()))</pre>
+<pre data-lang="output">['canine.n.02', 'domestic_animal.n.01']</pre>
+  <p>The noun taxonomy is a directed acyclic graph (DAG), rather than a tree, because synsets can have multiple parents. Its root, entity.n.01, is the most general noun concept in <span class="nb">WordNet.</span></p>
+  <p class="src">(示意图: canine —is a→ carnivore ←is a— <span class="nb">feline)</span></p>
+  <p>Canine and feline are <b>co-hyponyms</b> because they share the immediate hypernym <span class="nb">carnivore.</span></p>
+  <p class="src">(示意图: trunk —has part holonym (is part of)→ tree; tree —has part meronym (has a component)→ <span class="nb">trunk)</span></p>
+<pre data-lang="python">trunk = wn.synset(<span class="tk-s">"trunk.n.01"</span>)
+<span class="tk-b">print</span>([s.name() <span class="tk-k">for </span>s <span class="tk-k">in </span>trunk.part_holonyms()])</pre>
+<pre data-lang="output">['tree.n.01']</pre>
+  <p>A trunk is a component of a <span class="nb">tree.</span></p>
+  <div class="tablewrap"><table>
+    <tr><th>Relation</th><th>Example</th><th>Interpretation</th></tr>
+    <tr><td>Part</td><td>trunk / tree</td><td class="wide">a component of a whole</td></tr>
+    <tr><td>Substance</td><td class="wide">heartwood / tree</td><td class="wide">material making up a whole</td></tr>
+    <tr><td>Member</td><td>tree / forest</td><td class="wide">a member of a collection</td></tr>
+  </table></div>
+  <p>Oak and beech are kinds of tree, whereas heartwood and sapwood are substances found in a <span class="nb">tree.</span></p>
+<pre data-lang="python">tree = wn.synset(<span class="tk-s">"tree.n.01"</span>)
+<span class="tk-b">print</span>(<span class="tk-b">sorted</span>(s.name()
+             <span class="tk-k">for </span>s <span class="tk-k">in </span>tree.substance_meronyms()))
+<span class="tk-b">print</span>([s.name() <span class="tk-k">for </span>s <span class="tk-k">in </span>tree.member_holonyms()])</pre>
+<pre data-lang="output">['heartwood.n.01', 'sapwood.n.01']
+['forest.n.01']</pre>
+  <p>Remark: The method name specifies both the relation and its <span class="nb">direction.</span></p>
+<pre data-lang="python">brother = wn.lemma(<span class="tk-s">"brother.n.01.brother"</span>)
+<span class="tk-b">print</span>(brother.antonyms())</pre>
+<pre data-lang="output">[Lemma('sister.n.01.sister')]</pre>
+  <p>In NLTK, antonym relations link particular <code>Lemma</code> objects and are accessed through <span class="nb"><code>antonyms()</code>.</span></p>
+  <p>Remark: If no antonym is recorded, the method returns an empty <span class="nb">list.</span></p>
+  <p class="src">(示意图: snore —entails→ <span class="nb">sleep)</span></p>
+<pre data-lang="python">snore = wn.synset(<span class="tk-s">"snore.v.01"</span>)
+<span class="tk-b">print</span>([s.name() <span class="tk-k">for </span>s <span class="tk-k">in </span>snore.entailments()])</pre>
+<pre data-lang="output">['sleep.v.01']</pre>
+  <p>For these senses, snoring entails <span class="nb">sleeping.</span></p>
+  <p>Does sleeping entail <span class="nb">snoring?</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 狗是一种犬科动物: canine 是 dog 的上位词, dog 是 canine 的下位词 (图里用的是这两个词的动物义). <code>hypernyms()</code> 只给直接的父节点, 更远的祖先要继续往上走. dog 有两个父节点 (canine、domestic animal), 所以名词分类体系是有向无环图 (DAG) 而不是树, 根是 entity.n.01. canine 和 feline 共享直接上位 carnivore, 互为同位下位词. 树干是树的部件 (part); 心材是构成树的材料 (substance); 树是森林的成员 (member); 橡树、山毛榉是「树的一种」, 心材、边材是「树里的物质」. 方法名同时说明了关系和方向. NLTK 的反义关系连在 Lemma 上, 没有记录反义时返回空列表. snore.v.01 蕴含 sleep.v.01: 打鼾就一定在睡觉. 反过来, <span class="nb">睡觉蕴含打鼾吗?</span></p>
+  <p><b>思路:</b> 蕴含的判断: 「A 为真时 B 一定为真」. 把 A、B 对调再问一次, 并用 <code>entailments()</code> <span class="nb">查一下反方向.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p>不蕴含. 睡觉的人不一定打鼾, 所以「他在睡觉」推不出「他在打鼾」. 实测 <code class="lc">wn.synset("sleep.v.01").entailments()</code> 返回空列表 <code>[]</code>. 蕴含是单向的: 打鼾 ⇒ 睡觉, 睡觉 ⇏ 打鼾, 和 walk ⇒ step <span class="nb">一样.</span></p>
+  <p>其余六段代码的输出实测全部一致. 易错: 上位链要分清「直接」和「全部」: <code>canine.hypernyms()</code> 只有 carnivore, 想要 dog 的全部祖先要用 <code>hypernym_paths()</code> 或 <code class="lc">closure(lambda s: s.hypernyms())</code>.</p>
+</details>
+</article>
+
+<article id="u7-4">
+<h3>练习: 关系与方向<br><span class="de-title">Exercise: Relations and direction</span></h3>
+<div class="card orig">
+  <span class="slide">Exercise 8 · Slide 20</span>
+  <p>State the relation of the first sense to the <span class="nb">second.</span></p>
+  <ol>
+    <li>dog → <span class="nb">canine</span></li>
+    <li>trunk → <span class="nb">tree</span></li>
+    <li>forest → <span class="nb">tree</span></li>
+    <li>snore → <span class="nb">sleep</span></li>
+  </ol>
+  <p>Which pair expresses “is a <span class="nb">kind of”?</span></p>
+  <p>For the first three pairs, also name the reverse <span class="nb">relation.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 说出每对里第一个义项相对第二个是什么关系. 哪一对表达「是……的一种」? 前三对再说出反方<span class="nb">向的关系.</span></p>
+  <p><b>思路:</b> 把第一个词放进句子当主语: 「X 是 Y 的一种 / 一部分 / 由 Y 组成的集体 / 做 X 就是在做 Y」. 名称的规则: 关系名说的是<b>第一个词的身份</b>. 反方向就是把上位↔下位、<span class="nb">部分↔整体对调.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <div class="tablewrap"><table>
+    <tr><th>Pair</th><th>Relation</th><th>Reverse</th></tr>
+    <tr><td>dog / canine</td><td>hyponym 下位词</td><td>hypernym 上位词</td></tr>
+    <tr><td>trunk / tree</td><td class="wide">part meronym 部件</td><td class="wide">part holonym 整体</td></tr>
+    <tr><td>forest / tree</td><td class="wide">member holonym 集体</td><td class="wide">member meronym 成员</td></tr>
+    <tr><td>snore / sleep</td><td>entails 蕴含</td><td class="wide">不蕴含 (not implied)</td></tr>
+  </table></div>
+  <p>表达「是……的一种」的是 dog / canine. 第 3 对最容易弄反: 第一个是 forest, 森林是由树组成的集体, 所以 forest 是 tree 的 member holonym; 反过来 tree 是 forest 的 member meronym. 用 NLTK 核对时方向也对得上: <code class="lc">wn.synset("tree.n.01").member_holonyms()</code> 返回 forest.n.01, 意思是「tree 的集体是 <span class="nb">forest」.</span></p>
+</details>
+</article>
+
+<article id="u7-5">
+<h3>相似度与路径<br><span class="de-title"><span class="seg">Similarity and association ·</span> <span class="seg">A shortest path ·</span> <span class="seg">Path similarity in Python ·</span> <span class="seg">Interpreting a similarity score</span></span></h3>
+<div class="card orig">
+  <span class="slide">Exercise 8 · Slide 22–25</span>
+  <div class="tablewrap"><table>
+    <tr><td>cat and dog</td><td class="wide">Both are kinds of animal.</td></tr>
+    <tr><td class="wide">doctor and hospital</td><td class="wide">One may work at the other.</td></tr>
+  </table></div>
+  <p>A taxonomic similarity measure uses “is a” <span class="nb">links.</span></p>
+  <p class="src">(示意图: dog →<sub>1</sub> canine →<sub>2</sub> carnivore ←<sub>3</sub> feline <span class="nb">←<sub>4</sub> cat)</span></p>
+  <p>Arrows point to hypernyms, but the connecting path can follow either <span class="nb">direction.</span></p>
+  <p>This path contains four <span class="nb">edges.</span></p>
+  <p><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">d</span><span class="mopen">(</span><span class="mord text"><span class="mord">dog</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">cat</span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.954em;vertical-align:-0.2861em;"></span><span class="mord">4</span><span class="mspace" style="margin-right:2em;"></span><span class="mord"><span class="mord text"><span class="mord">sim</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">path</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.2484em;vertical-align:-0.4033em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">d</span><span class="mbin mtight">+</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4033em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.1901em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">5</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.2</span></span></span></span></p>
+  <p>Distance is measured in <span class="nb">edges.</span></p>
+<pre data-lang="python">dog = wn.synset(<span class="tk-s">"dog.n.01"</span>)
+cat = wn.synset(<span class="tk-s">"cat.n.01"</span>)
+<span class="tk-b">print</span>(dog.shortest_path_distance(cat))
+<span class="tk-b">print</span>(dog.path_similarity(cat))
+<span class="tk-b">print</span>(dog.path_similarity(dog))</pre>
+<pre data-lang="output">4
+0.2
+1.0</pre>
+  <p>The inputs are selected <span class="nb">synsets.</span></p>
+  <p>Comparing a synset with itself gives distance 0 and <span class="nb">similarity 1.</span></p>
+  <ul>
+    <li>A shorter taxonomic path gives a higher path-similarity <span class="nb">score.</span></li>
+    <li>The score depends on the selected senses and the database <span class="nb">structure.</span></li>
+  </ul>
+  <p>How should we choose the sense of an ambiguous word before <span class="nb">comparing it?</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 相似 (similarity) 和关联 (association) 不同: 猫和狗都是动物, 是相似; 医生和医院是一个在另一个里工作, 是关联. 分类体系上的相似度只用「is a」链接, 量的是前者. 狗到猫的最短路径: 先往上 dog → canine → carnivore, 再往下到 feline、cat, 共 4 条边 (箭头指向上位, 路径两个方向都能走), 路径相似度 1/(4+1) = 0.2. 输入是选定的 synset; 和自己比距离 0、相似度 1. 路径越短分数越高; 分数取决于选了哪个义项和数据库的结构. 问题: 比较之前, <span class="nb">怎样为多义词选定义项?</span></p>
+  <p><b>思路:</b> 想一想讲座里比较 car 和 automobile 时是怎么做的, 以及「根据上下文」能<span class="nb">不能用上.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p>两种做法. 没有上下文时, 常见的是把两个词的所有义项两两组合, 取最高分 (讲座 <a href="SP-09-WordNet与词义消歧.html#nounsim">Slide 37</a> 就是这样做的), 或者简单地取第一个 (最常见的) 义项. 有上下文时, 先做<b>词义消歧</b>, 选出上下文里的那个义项再比较: 这就是下一部分 Lesk <span class="nb">要解决的问题.</span></p>
+  <p>三个输出实测一致. 注意 <code>wn.synset("cat.n.01")</code> 是「猫科动物 / 家猫」那个义项, 写 <code>wn.synsets("cat")[0]</code> 也一样; cat 一共有 8 个名词义项, 还包括「家伙」(guy)、九尾鞭、履带推土机 (caterpillar)、<span class="nb">CT 扫描等.</span></p>
+</details>
+</article>
+
+<article id="u7-6">
+<h3>词义消歧与简化 Lesk<br><span class="de-title"><span class="seg">Word sense disambiguation ·</span> <span class="seg">Lesk algorithm ·</span> <span class="seg">Worked example: Ash ·</span> <span class="seg">Preprocessing the example ·</span> <span class="seg">Tokens after preprocessing ·</span> <span class="seg">The overlap calculation ·</span> <span class="seg">Computing the overlap in Python</span></span></h3>
+<div class="card orig">
+  <span class="slide">Exercise 8 · Slide 26–32</span>
+  <p><b>Input:</b> a word together with its context. <b>Output:</b> a selected sense from a sense <span class="nb">inventory.</span></p>
+  <ul>
+    <li>She deposited money at the bank. Intended sense: financial <span class="nb">institution.</span></li>
+    <li>She sat on the bank of the river. Intended sense: land beside <span class="nb">water.</span></li>
+  </ul>
+  <p><b>Lesk algorithm</b> Compare the context with the definition of each candidate <span class="nb">sense.</span></p>
+  <ol>
+    <li>Collect the candidate <span class="nb">senses.</span></li>
+    <li>Represent the context and definitions as token <span class="nb">sets.</span></li>
+    <li>Count the shared tokens for each <span class="nb">sense.</span></li>
+    <li>Select a sense with the highest <span class="nb">score.</span></li>
+  </ol>
+  <p><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">score</span></span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">∩</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">s</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">∣</span></span></span></span></p>
+  <p><span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>:</span><!--/mt--> context tokens. <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">s</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>:</span><!--/mt--> tokens in the definition of <span class="nb">sense <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span></span></span></span>.</span><!--/mt--></span></p>
+  <p>Remark: This is the simplified version of Lesk. The original algorithm (1986) compares dictionary definitions of words occurring together, rather than comparing definitions directly with context <span class="nb">tokens.</span></p>
+  <p><b>Worked example: Ash</b> The cigar burns slowly and creates <span class="nb">stiff ash.</span></p>
+  <ul>
+    <li>Candidate 1: tree — a tree of the olive <span class="nb">family</span></li>
+    <li>Candidate 2: combustion residue — the solid residue left when combustible material is <span class="nb">burned</span></li>
+  </ul>
+  <p>Apply the same operations to the context and both <span class="nb">definitions.</span></p>
+  <div class="tablewrap"><table>
+    <tr><td class="wide">Lowercase and tokenize</td><td class="wide"><i>The</i> becomes <i>the</i></td></tr>
+    <tr><td class="wide">Remove stopwords</td><td class="wide">omit <i>the</i>, <i>a</i>, <i>of</i>, …</td></tr>
+    <tr><td class="wide">Apply Porter stemming</td><td class="wide"><i>burns</i>, <i>burned</i> become <i>burn</i></td></tr>
+    <tr><td class="wide">Convert to a set</td><td class="wide">count each token at most once</td></tr>
+  </table></div>
+  <ul>
+    <li>Context: {ash, burn, cigar, creat, slowli, <span class="nb">stiff}</span></li>
+    <li>Tree definition: {famili, oliv, <span class="nb">tree}</span></li>
+    <li>Residue definition: {burn, combust, left, materi, residu, <span class="nb">solid}</span></li>
+  </ul>
+  <p>Which tokens occur in both the context and a <span class="nb">definition?</span></p>
+  <div class="tablewrap"><table>
+    <tr><th>Candidate</th><th>Shared tokens</th><th>Score</th></tr>
+    <tr><td>tree</td><td>∅</td><td>0</td></tr>
+    <tr><td class="wide">combustion residue</td><td>{burn}</td><td>1</td></tr>
+  </table></div>
+  <p>The residue sense has the higher <span class="nb">score.</span></p>
+  <p>Remark: Without stopword removal, lowercasing and stemming give scores 1 and 2: both definitions also <span class="nb">share <i>the</i>.</span></p>
+<pre data-lang="python">context = normalise(sentence)
+<span class="tk-k">for </span>label, gloss <span class="tk-k">in </span>candidates.items():
+    shared = context &amp; normalise(gloss)
+    <span class="tk-b">print</span>(label, <span class="tk-b">sorted</span>(shared), <span class="tk-b">len</span>(shared))</pre>
+<pre data-lang="output">tree [] 0
+residue ['burn'] 1</pre>
+  <p><code>&amp;</code> computes the intersection of two <span class="nb">sets.</span></p>
+  <p><code>normalise()</code> applies the preprocessing from the previous <span class="nb">slides.</span></p>
+  <p>The full example is included in <span class="nb"><code>wordnet_examples.py</code>.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 词义消歧的输入是带上下文的词, 输出是义项清单里的一个义项. Lesk 把上下文和每个候选义项的释义比较: 收集候选义项; 把上下文和释义都表示成词的集合; 数每个义项共有几个词; 选分数最高的. 分数是上下文集合 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span> 和释义集合 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">s</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 交集的大小. 这是简化版 Lesk; 1986 年的原版比较的是<b>同时出现的几个词各自的释义</b>, 不是拿释义直接和上下文比. 例子「雪茄烧得慢, 留下硬硬的烟灰」: 两个候选 (白蜡树、燃烧残留物). 对上下文和释义做同样的预处理: 小写并切词、去停用词、Porter 词干化、转成集合 (每个词最多算一次). 处理后上下文和残留物释义共有 burn, 得 1; 和树的释义没有共同词, 得 0, 选残留物. 注: 如果不去停用词 (但仍小写化、词干化), 两个释义都还和上下文共有 the, <span class="nb">分数变成 1 和 2.</span></p>
+  <p><b>思路:</b> 关键是<b>两边用同一个预处理</b>: 只对上下文做词干化而释义不做, burn 和 burned 仍然对不上. Porter 词干不一定是真词 (creat、slowli、famili), <span class="nb">只要两边一致就行.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p>按附录的 <code>normalise()</code> 实测, 三个集合和两个分数都和幻灯片一致: 上下文 <code class="lc">['ash', 'burn', 'cigar', 'creat', 'slowli', 'stiff']</code>, 树 <code class="lc">['famili', 'oliv', 'tree']</code>, 残留物 <code class="lc">['burn', 'combust', 'left', 'materi', 'residu', 'solid']</code>. 停用词表里有 and、the、of, 所以它们被去掉; is、<span class="nb">when 也在表里.</span></p>
+  <p>注释里的「1 和 2」也对: 上下文的 The 小写后是 the, 树的释义 (a tree of <b>the</b> olive family) 和残留物的释义 (<b>the</b> solid residue …) 各多共有一个 the. 这正是去停用词的理由: the 什么话题都不说明, <span class="nb">却能决定胜负.</span></p>
+</details>
+</article>
+
+<article id="u7-7">
+<h3>NLTK 的 lesk 函数与打平<br><span class="de-title"><span class="seg">The NLTK Lesk function ·</span> <span class="seg">Example: Overlap scoring in NLTK ·</span> <span class="seg">Example: Three tied candidates ·</span> <span class="seg">Equal overlap scores ·</span> <span class="seg">Ties and zero scores ·</span> <span class="seg">The effect of preprocessing</span></span></h3>
+<div class="card orig">
+  <span class="slide">Exercise 8 · Slide 33–38</span>
+<pre data-lang="python"><span class="tk-k">from </span>nltk.wsd <span class="tk-k">import </span>lesk
+tokens = [<span class="tk-s">"I"</span>, <span class="tk-s">"went"</span>, <span class="tk-s">"to"</span>, <span class="tk-s">"the"</span>, <span class="tk-s">"bank"</span>,
+          <span class="tk-s">"to"</span>, <span class="tk-s">"deposit"</span>, <span class="tk-s">"money"</span>, <span class="tk-s">"."</span>]
+sense = lesk(tokens, <span class="tk-s">"bank"</span>, pos=wn.NOUN)
+<span class="tk-b">print</span>(sense.name())</pre>
+<pre data-lang="output">depository_financial_institution.n.01</pre>
+  <p>Remark: Several candidate senses may have the same overlap <span class="nb">score.</span></p>
+  <p>The returned sense may differ across NLTK versions when scores are <span class="nb">tied.</span></p>
+<pre data-lang="python">context = <span class="tk-b">set</span>(tokens)
+<span class="tk-k">for </span>s <span class="tk-k">in </span>wn.synsets(<span class="tk-s">"bank"</span>, pos=wn.NOUN):
+    gloss_tokens = <span class="tk-b">set</span>(s.definition().split())
+    shared = context &amp; gloss_tokens
+    <span class="tk-b">print</span>(s.name(), <span class="tk-b">len</span>(shared))</pre>
+  <p>The function compares context tokens with whitespace-split definitions, without automatically lowercasing, removing stopwords, <span class="nb">or stemming.</span></p>
+  <p>I went to the bank to deposit <span class="nb">money.</span></p>
+  <ul>
+    <li><b>Financial institution</b> — a financial institution that accepts deposits and channels the money into lending <span class="nb">activities</span></li>
+    <li><b>Slope on a road bend</b> — a slope in the turn of a road or track; the outside is higher than the inside in order to reduce the effects of centrifugal <span class="nb">force</span></li>
+    <li><b>Money box</b> — a container (usually with a slot in the top) for keeping money at <span class="nb">home</span></li>
+  </ul>
+  <div class="tablewrap"><table>
+    <tr><th>Candidate</th><th>Shared tokens</th><th>Score</th></tr>
+    <tr><td class="wide">financial institution</td><td>the, money</td><td>2</td></tr>
+    <tr><td class="wide">slope on a road bend</td><td>the, to</td><td>2</td></tr>
+    <tr><td>money box</td><td>the, money</td><td>2</td></tr>
+  </table></div>
+  <ul>
+    <li>This implementation selects the first sense with the highest score, so candidate order can affect the <span class="nb">result.</span></li>
+    <li>A zero score means no tokens <span class="nb">overlap.</span></li>
+  </ul>
+  <p>Options include returning all tied senses or choosing one using an explicit tie-breaking <span class="nb">rule.</span></p>
+  <p>Using the same normalisation as in the ash <span class="nb">example:</span></p>
+  <div class="tablewrap"><table>
+    <tr><th>Candidate</th><th>Shared stems</th><th>Score</th></tr>
+    <tr><td class="wide">financial institution</td><td>deposit, money</td><td>2</td></tr>
+    <tr><td class="wide">slope on a road bend</td><td>∅</td><td>0</td></tr>
+    <tr><td>money box</td><td>money</td><td>1</td></tr>
+  </table></div>
+  <p><i>deposit</i> now matches <span class="nb"><i>deposits</i>.</span></p>
+  <p>The financial institution sense has the highest score here, but other contexts may produce ties or <span class="nb">errors.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> NLTK 的 <code>lesk</code> 对这句话选了金融义. 几个候选可能同分, 同分时不同 NLTK 版本可能返回不同的义项. 第二段代码复现 NLTK 的计分: 上下文集合和按空格切开的释义求交集; 它不自动小写、不去停用词、不词干化. 「我去银行存钱」有三个候选同为 2 分: 金融机构 (the、money)、弯道的倾斜路面 (the、to)、存钱罐 (the、money). 这个实现选第一个最高分的义项, 所以候选的顺序会影响结果; 0 分表示没有共同词. 可以返回所有并列的义项, 或者定一条明确的打平规则. 换用 ash 例子里的预处理后: 金融机构 2 分 (deposit 现在能匹配 deposits, 加上 money), 倾斜路面 0 分, 存钱罐 1 分, 金融义胜出, 但别的上下文仍可能打<span class="nb">平或出错.</span></p>
+  <p><b>思路:</b> 自己跑第二段代码, 把 10 个名词义项的分数都列出来, 看看幻灯片只挑了哪三个、为什么 NLTK <span class="nb">最后选的是金融义.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p>第二段代码在 NLTK 3.10 上的输出 <span class="nb">(幻灯片没有印出来):</span></p>
+<pre data-lang="output">bank.n.01 1
+depository_financial_institution.n.01 2
+bank.n.03 0
+bank.n.04 0
+bank.n.05 0
+bank.n.06 1
+bank.n.07 2
+savings_bank.n.02 2
+bank.n.09 1
+bank.n.10 0</pre>
+  <p>最高分 2 有三个: depository_financial_institution.n.01 (the、money)、bank.n.07 (the、to)、savings_bank.n.02 (the、money), 正是幻灯片的三个候选. <code class="lc">max(synsets, key=…)</code> 遇到相等取先出现的, 金融义排第 2 个, 所以被选中: 选对是因为排序碰巧有利, 不是因为它更匹配. 讲座 <a href="SP-09-WordNet与词义消歧.html#lesklim">Slide 57</a> 里旧版 NLTK 在同样的打平中选<span class="nb">了存钱罐.</span></p>
+  <p>预处理后的表也实测一致; 另外 bank.n.09 (a building in which the business of banking transacted) 也得 1 分, 因为 banking 的词干是 bank, 和上下文的 bank 重合: 目标词本身出现在释义里时会白白加分, 这是另一个要排<span class="nb">除的情况.</span></p>
+</details>
+</article>
+
+<article id="u7-8">
+<h3>练习: crane 的两个意义<br><span class="de-title">Exercise: Crane</span></h3>
+<div class="card orig">
+  <span class="slide">Exercise 8 · Slide 39</span>
+  <p>Sentence: The crane lifted a heavy <span class="nb">load.</span></p>
+  <p>Definitions <span class="nb">(illustrative):</span></p>
+  <ul>
+    <li><b>Bird:</b> a large bird with long <span class="nb">legs</span></li>
+    <li><b>Machine:</b> a machine used to lift heavy <span class="nb">loads</span></li>
+  </ul>
+  <p>Use the same normalisation and calculate both overlap <span class="nb">scores.</span></p>
+  <p>Calculate the scores again for “We saw a <span class="nb">crane”.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 句子「起重机吊起了一件重物」. 两个 (为举例编的) 释义: 鸟「一种长腿的大鸟」; 机器「用来吊起重物的机器」. 用同样的预处理算两个重合分数; 再对「我们看见了一只 / 一台 <span class="nb">crane」算一次.</span></p>
+  <p><b>思路:</b> 按 ash 例子的四步: 小写切词 → 去掉 a、the、with、to 等停用词 → Porter 词干 (lifted、lift → lift; heavy → heavi; loads、load → load) → 集合, <span class="nb">再求交集.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p>上下文 {crane, lift, heavi, load}. 鸟 {larg, bird, long, leg}: 交集为空, 0 分. 机器 {machin, use, lift, heavi, load}: 交集 {lift, heavi, load}, 3 分. <span class="nb">选机器义.</span></p>
+  <p>「We saw a crane」处理后是 {we, saw, crane}, 和两个释义都没有共同词, 两个候选都是 0 分. 这时 Lesk 没有依据, NLTK 的实现会返回排在最前的义项, 等于瞎猜. saw 这个上下文对人来说也确实分不清<span class="nb">鸟和机器.</span></p>
+  <p>易错: 不做词干化时 lifted ≠ lift、loads ≠ load, 机器义只剩 heavy 1 分. 用 WordNet 自己的释义 (<code class="lc">sense_scores("The crane lifted a heavy load.", "crane")</code>) 实测: 起重机义 crane.n.04 得 2 分 (lift、heavi), <span class="nb">其余 4 个义项都是 0.</span></p>
+</details>
+</article>
+
+<article id="u7-9">
+<h3>总结、阅读与附录<br><span class="de-title"><span class="seg">Summary ·</span> <span class="seg">Credits and reading ·</span> <span class="seg">Appendix: Python setup ·</span> <span class="seg">The normalisation function ·</span> <span class="seg">Scoring every candidate ·</span> <span class="seg">Path and Wu–Palmer similarity ·</span> <span class="seg">Comparing both measures ·</span> <span class="seg">Method reference</span></span></h3>
+<div class="card orig">
+  <span class="slide">Exercise 8 · Slide 41–48</span>
+  <ul>
+    <li>A word form can occur in several synsets, each representing a different <span class="nb">sense.</span></li>
+    <li>Relations differ in meaning, direction, and the objects they <span class="nb">connect.</span></li>
+    <li>Path similarity compares selected senses through taxonomic <span class="nb">links.</span></li>
+    <li>Lesk scores overlap, and its predictions depend on preprocessing and tie <span class="nb">handling.</span></li>
+  </ul>
+  <p>These slides were translated, extended, and adapted from earlier versions by Monica Riedler. Reading: Princeton WordNet · NLTK Book, chapter 2, section 5 · NLTK WordNet interface · NLTK Lesk implementation · Jurafsky and Martin: Word Senses and <span class="nb">WordNet</span></p>
+  <p><b>Appendix: Python setup</b> Install NLTK in the environment used for the <span class="nb">class:</span></p>
+<pre data-lang="shell">python -m pip install nltk</pre>
+  <p>Download the English WordNet corpus <span class="nb">once:</span></p>
+<pre data-lang="python"><span class="tk-k">import </span>nltk
+nltk.download(<span class="tk-s">"wordnet"</span>)
+<span class="tk-k">from </span>nltk.corpus <span class="tk-k">import </span>wordnet <span class="tk-k">as </span>wn</pre>
+  <p>After downloading WordNet, these examples can run <span class="nb">offline.</span></p>
+  <p><b>Appendix: The normalisation function</b></p>
+<pre data-lang="python"><span class="tk-k">import </span>re
+<span class="tk-k">from </span>nltk.stem <span class="tk-k">import </span>PorterStemmer
+
+stemmer = PorterStemmer()
+stop = <span class="tk-b">set</span>(<span class="tk-s">"a an the of and is when with "
+           "to for in at on by"</span>.split())
+
+<span class="tk-k">def </span><span class="tk-f">normalise</span>(text):
+    tokens = re.findall(<span class="tk-s">r"[a-z]+"</span>, text.lower())
+    <span class="tk-k">return </span>{stemmer.stem(t) <span class="tk-k">for </span>t <span class="tk-k">in </span>tokens
+            <span class="tk-k">if </span>t <span class="tk-k">not in </span>stop}</pre>
+  <p>Use this function for both the context and <span class="nb">definitions.</span></p>
+  <p><b>Appendix: Scoring every candidate</b></p>
+<pre data-lang="python"><span class="tk-k">def </span><span class="tk-f">sense_scores</span>(sentence, word, pos=wn.NOUN):
+    context = normalise(sentence)
+    rows = []
+    <span class="tk-k">for </span>sense <span class="tk-k">in </span>wn.synsets(word, pos=pos):
+        shared = context &amp; normalise(
+            sense.definition())
+        rows.append((sense, <span class="tk-b">len</span>(shared), shared))
+    <span class="tk-k">return </span>rows</pre>
+  <p>Each row contains a synset, its score, and the matching <span class="nb">stems.</span></p>
+  <p><b>Appendix: Path and Wu–Palmer similarity</b> Path similarity uses the shortest taxonomic <span class="nb">distance <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">d</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mclose">)</span></span></span></span>.</span><!--/mt--></span></p>
+  <div class="math-block"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0361em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord text"><span class="mord">sim</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">path</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:2.2574em;vertical-align:-0.936em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal">d</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mclose">)</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.936em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span></div>
+  <p>Wu–Palmer similarity also considers the depth of a common ancestor <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span> (the least common <span class="nb">subsumer).</span></p>
+  <div class="math-block"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord text"><span class="mord">sim</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">WP</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:2.263em;vertical-align:-0.836em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.427em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">s</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span><span class="mord mathnormal">h</span><span class="mopen">(</span><span class="mord mathnormal">c</span><span class="mclose">)</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.836em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span></div>
+  <p><span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">h</span><span class="mopen">(</span><span class="mord mathnormal">c</span><span class="mclose">)</span></span></span></span>:</span><!--/mt--> depth of <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span> (root depth 1); <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">s</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">h</span><span class="mopen">(</span><span class="mord mathnormal">c</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">d</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">c</span><span class="mclose">)</span></span></span></span> and <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">h</span><span class="mopen">(</span><span class="mord mathnormal">c</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">d</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">c</span><span class="mclose">)</span></span></span></span> along the selected ancestor <span class="nb">paths.</span></p>
+  <p>Deeper shared ancestors indicate more specific shared <span class="nb">meaning.</span></p>
+  <p><b>Appendix: Comparing both measures</b> For dog.n.01 and cat.n.01, the common ancestor is carnivore.n.<span class="nb">01.</span></p>
+  <p><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.954em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord text"><span class="mord">sim</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">path</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.2484em;vertical-align:-0.4033em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mbin mtight">+</span><span class="mord mtight">4</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4033em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.2</span></span></span></span></p>
+  <p>With root depth 1, the ancestor depth is 12 and each input is two edges <span class="nb">away:</span></p>
+  <p><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8179em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord text"><span class="mord">sim</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">WP</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.2484em;vertical-align:-0.4033em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">14</span><span class="mbin mtight">+</span><span class="mord mtight">14</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span><span class="mbin mtight">⋅</span><span class="mord mtight">12</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4033em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.8571</span></span></span></span></p>
+<pre data-lang="python"><span class="tk-b">print</span>(<span class="tk-b">round</span>(dog.path_similarity(cat), <span class="tk-n">4</span>))
+<span class="tk-b">print</span>(<span class="tk-b">round</span>(dog.wup_similarity(cat), <span class="tk-n">4</span>))</pre>
+<pre data-lang="output">0.2
+0.8571</pre>
+  <div class="tablewrap"><table>
+    <tr><th>Method</th><th>Result</th></tr>
+    <tr><td class="wide"><code>wn.synsets(word)</code></td><td class="wide">candidate synsets</td></tr>
+    <tr><td><code>s.definition()</code></td><td>a gloss string</td></tr>
+    <tr><td class="wide"><code>s.lemma_names()</code></td><td class="wide">strings naming lemmas</td></tr>
+    <tr><td><code>s.lemmas()</code></td><td>Lemma objects</td></tr>
+    <tr><td><code>s.hypernyms()</code></td><td class="wide">immediate parent synsets</td></tr>
+    <tr><td class="wide"><code>s.part_meronyms()</code></td><td class="wide">component synsets</td></tr>
+    <tr><td class="wide"><code>s.part_holonyms()</code></td><td>whole synsets</td></tr>
+    <tr><td class="wide"><code>lemma.antonyms()</code></td><td class="wide">antonym Lemma objects</td></tr>
+    <tr><td class="wide"><code>s.path_similarity(t)</code></td><td>score, or None</td></tr>
+  </table></div>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 总结: 一个词形可以出现在几个 synset 里, 每个代表一个意义; 各种关系的含义、方向和连接的对象 (synset 还是 lemma) 各不相同; 路径相似度通过分类链接比较选定的义项; Lesk 数重合词, 预测结果取决于预处理和打平的处理. 附录给出安装方法 (WordNet 下载一次后可离线运行)、<code>normalise</code> 函数 (正则取出小写字母串、去停用词、词干化, 返回集合)、对每个候选义项打分的 <code>sense_scores</code>, 以及两个相似度的公式: 路径相似度 1/(1+距离); Wu–Palmer 用公共祖先的深度 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">h</span><span class="mopen">(</span><span class="mord mathnormal">c</span><span class="mclose">)</span></span></span></span> (根的深度是 1), 两个输入的深度等于 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">h</span><span class="mopen">(</span><span class="mord mathnormal">c</span><span class="mclose">)</span></span></span></span> 加上各自到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span> 的距离. 狗和猫: 公共祖先 carnivore 深度 12, 两者各在它下面两条边, 深度都是 14, Wu–Palmer = 24/28 ≈ 0.<span class="nb">8571.</span></p>
+  <p><b>思路:</b> 对比两个分数: 同一对 dog / cat, 路径相似度只有 0.2, Wu–Palmer 是 0.86. 路径相似度只看距离, 4 条边不论在多深的地方都一样; Wu–Palmer 看到它们在第 12 层才分开, 说明共同之处已经很具体. 实测两个分数和 carnivore 的深度 (<code class="lc">max_depth() + 1</code> = 12)、dog 和 cat 的深度 (14) <span class="nb">都一致.</span></p>
+</div>
+</article>
+</section>
 </main>
 <script id="glass-js">
 /* 视觉层 v7 (= 样例 v21): 点阵背景 + 渐变底色; 讲解 = 打孔卡 + 字符边, 补充 = 信号包, 纠错 = LED 校对, 答案 = 钥匙 + 翻牌, 表格 = 准星, 公式 = 字符边.

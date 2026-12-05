@@ -401,3 +401,17 @@ DROP 带编号前缀的加粗, 已收录为术语 Dreiecksungleichung | ii) Drei
 DROP 带编号前缀的加粗, 已收录为术语 inverse Dreiecksungleichung | iii) inverse Dreiecksungleichung
 ZH 描述性名称 | 三个重要的不等式; 特殊矩阵
 DE 描述性名称 (h4 小标题的德语副标题) | Spezielle Matrizen; Ungleichungen
+
+# ===== 2026-12-05 新板书并入 (向量空间公理、矩阵运算) =====
+T innere Verknüpfung | die | innere Verknüpfungen | 内部运算 | la | Operation, die zwei Vektoren aus V einen Vektor aus V zuordnet (Vektoraddition). | 把两个向量变成一个向量的运算 (向量加法). | äußere Verknüpfung | s14
+T äußere Verknüpfung | die | äußere Verknüpfungen | 外部运算 | la | Operation, die einem Skalar und einem Vektor einen Vektor zuordnet (Skalarmultiplikation). | 把一个标量和一个向量变成一个向量的运算 (数乘). | innere Verknüpfung | s14
+T Isomorphie | die | Isomorphien | 同构 | la | Nach Wahl einer Basis entspricht jeder Vektor eindeutig einem Koordinatenvektor in Kⁿ, verträglich mit Addition und Skalarmultiplikation. | 选定一组基后, 每个向量恰好对应 Kⁿ 里的一列坐标, 加法和数乘也一一对应. |  | s14
+T Drehmatrix | die | Drehmatrizen | 旋转矩阵 | la | Matrix der linearen Abbildung, die jeden Vektor der Ebene um den Ursprung dreht. | 把平面上每个向量绕原点旋转的线性映射对应的矩阵. |  | s15
+M innere Verknüpfung | allgvr
+M äußere Verknüpfung | allgvr
+M Isomorphie | allgvr
+M Drehmatrix | linabb
+DROP 定理编号标签, 不是术语 | Bem. i)
+DROP 归入 概念 matmul 的运算律, 分配律已收录为术语 | Distributivgesetz von rechts
+DROP 已收录为术语 lineares Gleichungssystem | lineares Gleichungssystem (LGS)
+DE 学科标准叫法 | Körper; abelsche Gruppe

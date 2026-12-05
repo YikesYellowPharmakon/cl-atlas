@@ -512,3 +512,96 @@ DROP BS 07: 复习题, 归入 BS 06 的脏位 | Dirty Bit
 ZH 描述性名称 | 用读写实现的锁; 用 yield 代替自旋; 并发: 线程与锁; 锁的目标; 线程与进程; 常见编程模型; 取号计数器; 叫号计数器
 ZH 学科标准译名 | 不确定性
 DE 课件写法 (Folie 20–36 的标题) | Thread Schedule #2
+
+# ===== BS 08 · 同步 2026-12-05 =====
+B synch | 同步: 阻塞锁、条件变量与信号量 | Synchronisation | 等待者不再自旋而是阻塞; 用条件变量表达「顺序」, 用信号量计数; 生产者/消费者是贯穿的例子.
+
+N blocklock | synch | 阻塞代替 yield | Blockieren statt Yield | 08:block | 拿不到锁的线程从就绪队列移到锁的等待队列 (park), 释放锁时用 unpark 放回一个. | 调度器只从就绪队列里挑线程, 等待者不占 CPU ;; 先来先唤醒, 不会饿死
+N parkimpl | synch | 用 park 实现阻塞锁 | Implementierung mit park | 08:park | lock 是真正的锁, guard 是保护 lock 和等待队列的小自旋锁; 释放时把锁直接交给被唤醒的线程. | guard 只持有几条指令, 自旋可以接受 ;; unpark 时不把 lock 设成 false
+N wakeup | synch | 唤醒丢失与 setpark | Race Condition · setpark | 08:park | park 之前被切走时 unpark 会落空, 线程永远睡下; setpark 先声明要睡来避免. | 不能持有 guard 去 park ;; Linux futex_wait 原子地检查值
+N spinblock | synch | 自旋还是阻塞 | Spinning vs. Blocking | 08:spinblock | 单核上自旋没有意义; 多核上比较持锁时间 t 和上下文切换开销 c: t < c 自旋, t > c 阻塞. | 单核: 每把锁都配等待队列
+N twophase | synch | 两阶段等待 | Two-Phase Waiting | 08:spinblock | 先自旋最多 c 的时间, 锁还没放再阻塞; 最坏也只是最优的 2 倍. | 纯自旋在 t ≫ c 时比值任意大 ;; Linux futex: 用户态自旋 + 内核等待队列
+N syncgoal | synch | 同步的两个目标 | Ziele von Synchronisation | 08:cv | 互斥 (不同时在临界区, 用锁) 和顺序 (B 等 A 做完某件事, 用条件变量或信号量). | join 是顺序的典型例子
+N condvar | synch | 条件变量 | Condition Variables | 08:cv | 阻塞线程的等待队列, 本身没有值; cond_wait 原子地睡下并放锁, cond_signal 叫醒一个. | 调用 cond_wait 时必须持有锁 ;; 没人等时的 signal 直接作废 | cond_wait(cond_t *cv, mutex_t *lock)
+N cvjoin | synch | 用条件变量实现 join | Join: Korrekte Implementierung | 08:join | 子线程先结束时信号作废, 父线程永远等下去; 要用共享变量 done 记状态, 等之前先查. | 第一条法则: 除了 CV 还要管理程序状态 ;; 锁让「查状态再睡」和「改状态再发信号」互斥
+N prodcons | synch | 生产者/消费者问题 | Producer/Consumer Problem | 08:pc | 写者往有界缓冲区里放数据, 读者取走; 满时写者等, 空时读者等. | 例: UNIX 管道、Web 服务器 ;; 环形缓冲区要另记元素个数 numfull
+N pconecv | synch | 一个条件变量加 if | Erster Versuch | 08:pc1 | 一个生产者一个消费者时能工作; 两个消费者时, 消费者的信号可能叫醒另一个消费者, 读到无效数据或全部睡着. | cond_broadcast 全部叫醒, 正确但浪费
+N mesa | synch | 两个条件变量与 while | Zweite Faustregel | 08:pc2 | 用 empty 和 fill 两个 CV 区分等待者, 醒来后用 while 重新检查条件. | Mesa 语义: signal 只是把线程放进就绪队列 ;; Hoare 语义: 立即交出锁和 CPU ;; 虚假唤醒
+N semaphor | synch | 信号量 | Semaphor Operationen | 08:sem | 带等待队列的整数: sem_wait 等值大于 0 再减一, sem_post 加一并叫醒一个等待者, 两者都是原子的. | 有记忆: 没人等时的 post 留给以后的 wait ;; Dijkstra 的 P 和 V | sem_init(&sem, 0, value)
+N semjoin | synch | 用信号量实现 join | Join mit CV vs. Semaphor | 08:sem | 初值 0, 父线程 sem_wait, 子线程 sem_post; 两种先后顺序都对. | CV 版本的 done 和锁由信号量的值代替
+N semequiv | synch | 信号量与锁加 CV 等价 | Äquivalenz von Semaphoren zu CVs | 08:aequiv | 两者可以互相构造: 初值 1 的信号量是锁, 锁加 CV 加计数器是信号量; 用信号量造 CV 可以但复杂. | 难点: 放锁和 wait 要原子 ;; CV 的 signal 在没人等时必须作废
+N pcsem | synch | 用信号量实现生产者/消费者 | Producer / Consumer – Semaphor | 08:pcsem | 两个计数信号量: emptyBuffer 初值 N 数空格, fullBuffer 初值 0 数满格. | 一个生产者一个消费者时不需要互斥
+N pcmutex | synch | 互斥放在哪里 | Producer / Consumer Mutex | 08:pcsem | 多个生产者和消费者时找格子要互斥; 互斥放在计数信号量外面会死锁, 放在里面且只包住找格子才既正确又并发. | 不要持有锁去等只有别人能满足的条件
+N seminit | synch | 信号量的初值 | Semaphore | 08:zusf | 初值决定用途: 1 是锁, 0 是 join, N 是可用资源数. | 既能用于互斥也能用于顺序
+
+E yieldlock > blocklock | yield 仍要调度每个等待者, 阻塞让等待者完全不占 CPU.
+E blocklock > parkimpl | 用 park 和 unpark 实现.
+E tas > parkimpl | guard 用 test-and-set 自旋.
+E parkimpl > wakeup | 实现里还剩一个竞态.
+E racecond > wakeup | 唤醒丢失也是竞态条件.
+E spinperf > spinblock | 自旋锁的性能取决于核数和持锁时间.
+E blocklock ~ spinblock | 两种等待方式各有适用场景.
+E spinblock > twophase | 持锁时间事先不知道时的折中.
+E ctxsw > spinblock | 阻塞要付一次上下文切换.
+E mutex > syncgoal | 互斥是同步的第一个目标.
+E syncgoal > condvar | 顺序要用条件变量或信号量.
+E lock > condvar | cond_wait 要和锁一起用.
+E condvar > cvjoin | 第一条法则: 记状态.
+E condvar > prodcons | 满和空时要等待.
+E prodcons > pconecv | 第一种尝试.
+E pconecv > mesa | 两个 CV 和 while 修正.
+E cvjoin > mesa | 两条法则合起来是条件变量的标准写法.
+E syncgoal > semaphor | 信号量也能表达顺序.
+E condvar ~ semaphor | CV 无状态, 信号量有一个整数状态.
+E semaphor > semjoin | 初值 0 的用法.
+E cvjoin ~ semjoin | 同一个 join 的两种写法.
+E semaphor > semequiv | 能力和锁加 CV 相同.
+E mesa > semequiv | 用锁和 CV 造信号量正是标准模板.
+E prodcons > pcsem | 用信号量解同一个问题.
+E semaphor > pcsem | 两个计数信号量.
+E pcsem > pcmutex | 多个生产者和消费者时还要互斥.
+E semequiv > seminit | 初值 1 当锁.
+E pcsem > seminit | 初值 N 数资源.
+
+T Blockieren | das |  | 阻塞 | synch | Ein wartender Thread wird aus der Ready-Queue entfernt, bis das Lock frei wird. | 等待者移出就绪队列, 直到锁空闲. | Spinning | 08:block
+T park |  |  | park | synch | System Call, der den aufrufenden Thread blockiert. | 让调用者阻塞的系统调用. | unpark | 08:block
+T unpark |  |  | unpark | synch | Verschiebt einen wartenden Thread wieder in die Ready-Queue. | 把一个等待者放回就绪队列. | park | 08:block
+T setpark |  |  | setpark | synch | Kündigt an, dass der Thread blockieren will; ein späteres unpark macht park wirkungslos. | 预告要睡下; 之后的 unpark 让 park 立即返回. |  | 08:park
+T Two-Phase Waiting |  |  | 两阶段等待 | synch | Zunächst Spin-wait für eine Zeit c, danach blockieren. | 先自旋 c 的时间, 再阻塞. |  | 08:spinblock
+T futex |  |  | futex | synch | Fast Userspace Mutex: Userspace Spinlock gefolgt von einer vom Kernel gemanagten Warteschlange. | 用户态自旋加内核等待队列. |  | 08:spinblock | Fast Userspace Mutex
+T Ordnung | die |  | 顺序 | synch | Thread B läuft erst nachdem A eine bestimmte Aktion ausgeführt hat. | B 要等 A 做完某件事才运行. | wechselseitiger Ausschluss | 08:cv
+T Condition Variable | die | Condition Variables | 条件变量 | synch | Warteschlange von blockierten Threads mit den Operationen wait und signal. | 阻塞线程的等待队列, 操作 wait 和 signal. | Semaphor | 08:cv | CV
+T cond_wait |  |  | cond_wait | synch | Blockiert den aufrufenden Thread und gibt das Lock atomar frei; nach dem Aufwecken wird das Lock wieder erworben. | 原子地睡下并放锁; 醒来后重新拿锁. | cond_signal | 08:cv
+T cond_signal |  |  | cond_signal | synch | Weckt einen auf der CV wartenden Thread; wartet keiner, passiert nichts. | 叫醒一个等待者; 没人等时什么也不发生. | cond_broadcast | 08:cv
+T cond_broadcast |  |  | cond_broadcast | synch | Weckt alle auf der CV wartenden Threads. | 叫醒所有等待者. | cond_signal | 08:pc1
+T Producer/Consumer Problem |  |  | 生产者/消费者问题 | synch | Mehrere Threads schreiben in einen gemeinsamen Buffer endlicher Größe und lesen daraus. | 多个线程往有界缓冲区里写和读. |  | 08:pc
+T Mesa-Semantik | die |  | Mesa 语义 | synch | signal setzt einen Thread nur auf ready; der Zustand muss nach dem Aufwachen erneut geprüft werden. | signal 只把线程放进就绪队列; 醒来要重新检查. | Hoare-Semantik | 08:pc2
+T Hoare-Semantik | die |  | Hoare 语义 | synch | signal übergibt Lock und CPU sofort an den geweckten Thread. | signal 立即把锁和 CPU 交给被唤醒的线程. | Mesa-Semantik | 08:pc2
+T Semaphor | der | Semaphore | 信号量 | synch | Synchronisationsobjekt mit einer ganzen Zahl als Zustand und den atomaren Operationen wait und post. | 以整数为状态、有原子操作 wait 和 post 的同步对象. | Condition Variable | 08:sem
+T sem_wait |  |  | sem_wait | synch | Wartet bis der Wert des Semaphors größer 0 ist und dekrementiert. | 等值大于 0, 再减一. | sem_post | 08:sem | P
+T sem_post |  |  | sem_post | synch | Erhöht den Wert des Semaphors und weckt einen wartenden Thread. | 值加一并叫醒一个等待者. | sem_wait | 08:sem | V
+T Deadlock |  |  | 死锁 | synch | Threads blockieren sich gegenseitig, sodass keiner weiterlaufen kann. | 线程互相等待, 谁也不能继续. |  | 08:pcsem
+M Blockieren | blocklock
+M park | blocklock
+M unpark | blocklock
+M setpark | wakeup
+M Two-Phase Waiting | twophase
+M futex | twophase
+M Ordnung | syncgoal
+M Condition Variable | condvar
+M cond_wait | condvar
+M cond_signal | condvar
+M cond_broadcast | pconecv
+M Producer/Consumer Problem | prodcons
+M Mesa-Semantik | mesa
+M Hoare-Semantik | mesa
+M Semaphor | semaphor
+M sem_wait | semaphor
+M sem_post | semaphor
+M Deadlock | pcmutex
+DROP BS 08: 已收录为术语 Condition Variable / Hoare-Semantik / Mesa-Semantik | Condition Variable (CV); Hoare-Semantik Hoare; Mesa-Semantik Mesa
+DROP BS 08: 归入概念 prodcons / semequiv / mesa / wakeup | Producer/Consumer; binärer Semaphor; spurious wakeup; wakeup/waiting race
+SKIP BS 08: 上一讲小结和测验, 内容已在 BS 07 各概念里 | 回顾与测验
+ZH 描述性名称 | 阻塞代替 yield; 用 park 实现阻塞锁; 唤醒丢失与 setpark; 同步的两个目标; 用条件变量实现 join; 一个条件变量加 if; 两个条件变量与 while; 用信号量实现 join; 信号量与锁加 CV 等价; 用信号量实现生产者/消费者; 互斥放在哪里; 信号量的初值; 同步: 阻塞锁、条件变量与信号量
+ZH 学科标准译名 | Mesa 语义; Hoare 语义; 死锁; 顺序
+DE 课件写法 | Implementierung mit park; Race Condition · setpark; Producer / Consumer Mutex; Join: Korrekte Implementierung
