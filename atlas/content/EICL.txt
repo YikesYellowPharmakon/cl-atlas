@@ -870,3 +870,28 @@ SKIP EICL 11: 归入 噪声信道模型 (应用例子) | Noisy channel: examples
 SKIP EICL 11: 例题, 归入 基本翻译模型 (列出全部对齐) | Formalization of alignment
 DROP EICL 11: 并入其他术语 | maximum likelihood; sparseness
 ZH 描述性小标题, 不是术语 | 忠实; 通顺; 条件方向; 估计翻译模型; 对齐函数; 对所有对齐求和; 局限; 虚词来自空概念; 实词有英语对应
+
+# ===== EICL 12 · CYK 算法动画演示 2026-12-11 =====
+B cykb | CYK 算法 | CYK-Algorithmus | 用乔姆斯基范式文法, 在三角表里自下而上逐格填出能推出每段子串的非终结符, 判断一个串是否属于文法的语言.
+
+N cnf | cykb | 乔姆斯基范式 | Chomsky-Normalform | 12:gram | 每条规则要么是「非终结符 → 两个非终结符」, 要么是「非终结符 → 一个终结符」. | CYK 只能处理 CNF 文法 ;; 每次只把两段相邻子串合成一段 | S → AB, A → a
+N cyktab | cykb | 三角表 | Dreieckstabelle | 12:gram | 格子 i,j 存能推出第 i 到第 j 个符号这段子串的所有非终结符; 底行是单个符号, 顶格是整串. | 编号从 1 开始、两端包含 ;; Jurafsky & Martin 用空隙编号 [i−1,j]
+N cykfill | cykb | 逐格填表 | Filling the table | 12:fill | 底行用「X → 终结符」; 往上每格试遍所有切分点, 左半有 Y、右半有 Z 且有 X → YZ, 就把 X 写进去. | 组合有方向: YZ 不能当 ZY 用 ;; 时间 O(n³·|G|) | 3,4 (b b): A → BC, S → CB, 得 A,S
+N cykacc | cykb | 识别结果 | Word is in language if S appears here | 12:ergebnis | 顶格里有开始符号 S, 串就属于文法生成的语言; 没有 S 就不属于. | 表只能识别, 要得到树还要记回指针
+
+E psgr > cnf | CNF 是上下文无关文法的一种限制形式.
+E cnf > cykfill | 只有二分规则才能按切分点合并.
+E cyktab > cykfill | 按层从下往上填表.
+E cykfill > cykacc | 填完看顶格.
+E dynpro > cykfill | CYK 也是动态规划: 短子串的结果只算一次.
+E viterbi ~ cykfill | 都是动态规划填表, 一个沿词序列, 一个沿子串长度.
+
+T Chomsky-Normalform | die |  | 乔姆斯基范式 | cykb | Jede Regel hat die Form A → BC oder A → a. | 每条规则都是 A → BC 或 A → a. |  | 12:gram | CNF
+T CYK-Algorithmus | der |  | CYK 算法 | cykb | Algorithmus, der für eine Grammatik in Chomsky-Normalform eine Dreieckstabelle von unten nach oben füllt und prüft, ob das Wort zur Sprache gehört. | 对 CNF 文法自下而上填三角表, 判断串是否属于语言. |  | 12:fill | CYK
+M Chomsky-Normalform | cnf
+M CYK-Algorithmus | cykfill
+SKIP EICL 12: 来源说明, 非知识 | 来源
+DROP EICL 12: 已收录为术语 CYK-Algorithmus | CYK-Algorithmus CYK
+ZH 描述性名称 | 逐格填表; 识别结果; 第 1 层; 切分点
+ZH 学科标准译名 | 乔姆斯基范式; 三角表; CYK 算法
+DE 课件写法 | Dreieckstabelle; Filling the table; Word is in language if S appears here

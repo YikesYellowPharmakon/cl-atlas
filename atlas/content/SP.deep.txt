@@ -535,3 +535,41 @@ X wnpipe | 任务: 在 Ada Lovelace 的维基词条里数指亲属、科学、�
 
 D pipeimp | The pipeline can be improved by expanding along hyponyms, disambiguating first, or using a similarity threshold.
 X pipeimp | relative.closure(lambda s: s.hyponyms()) 把 mother、cousin 算进亲属; 先用 Lesk 确定义项, 避免把「关系」意义的 relation 当亲属; 或者算 Wu-Palmer 相似度, 超过阈值就算. 人名用 NNP 标签或命名实体识别排除.
+
+# ===== SP 10 · Introduction to Machine Learning 2026-12-11 =====
+D mldef | ML = Learning from data (or experience), not manually programming rules; learning = training a model; goal: learn generalization that also applies to unseen data.
+X mldef | 我们看过几棵不同的树, 就抽象出「树」, 再看到没见过的树也能认出来: 从例子泛化 (generalize). 机器学习算法读数据, 产出模型. 目标不是把数据背下来: 只会背的模型在训练集上全对, 碰到新数据就不行, 所以评价要用训练时没见过的数据.
+D aihier | Classical AI (handcrafted rules, clever search of options, logic); Machine Learning = learning from data; Deep Learning = ML with Deep Neural Networks; LLMs = Deep Learning with Transformer and a lot of texts.
+X aihier | 四层圈: 人工智能包含机器学习, 机器学习包含深度学习, 深度学习包含大语言模型. 圈外的经典 AI (国际象棋程序、手写规则) 也是 AI, 但知识是人写进去的. 前几讲的正则表达式、手写词性规则属于经典 AI 的做法.
+D mltypes | Unsupervised: a model that learns patterns, structures, similarities or groups from unlabeled data; Supervised: a model that learns relationship between inputs and outputs to predict outputs on unseen data.
+X mltypes | 五张照片分两桶, 按自然/城市、灰蓝/绿色、有树/没树都说得通: 没有标签时正确分组不唯一, 取决于怎样表示数据. 监督学习给出成对的 x 和 y (city / forest), 学到「灰蓝 → 城市」; 一片灰色雾林就会被判成城市, 说明训练数据不够多样时泛化会出错.
+S mltypes | othertypes | 其他类型 |  | 本课不讲.
+D cluster | Grouping / Clustering: find similar items through clustering, then analyse the clusters manually.
+X cluster | 例子是社交媒体帖子: 没有标签, 帖子太多人看不过来, 先聚类再由人看每一组, 读出 Covid、假新闻、纽约三个主题. 算法只给出「这些在一组」, 名字是人加的. 聚类三步: 文本表示成向量, 定义距离或相似度, 用算法分组.
+D clustypes | Hard clustering: each point in exactly one cluster; soft clustering: overlapping clusters; hierarchical clustering: clusters of clusters.
+X clustypes | 硬聚类每篇文档只有一种颜色; 软聚类的圈有重叠, 重叠处同时属于两组; 层次聚类成树: Trump Posts 分 Politics 和 Culture, 再往下分 USA、Movies 等. K-means 是硬聚类.
+S clustypes | hardcl | 硬聚类 | Hard Clustering | 每点恰属一组.
+S clustypes | softcl | 软聚类 | Soft Clustering | 可属多组或按程度.
+S clustypes | hiercl | 层次聚类 | Hierarchical Clustering | 组再分小组.
+D onehot | One-hot-encoding of texts: each entry in the vector corresponds to one word in the vocabulary.
+X onehot | 词表 (cat, dog, penguin): I like cats and dogs 只保留名词后是 (1, 1, 0), I like penguins 是 (0, 0, 1). 每个文本成了空间里的一个点. 实际中用 tf-idf 向量或 S-BERT 这类句向量, 意思相近、用词不同的句子也能靠近.
+D eucl | Distance = how dissimilar are two vectors; here: Euclidean distance, the square root of the sum of squared differences.
+X eucl | d(cat, cat dog) = √((1−1)² + (0−1)² + (0−0)²) = 1, d(penguin, cat dog) = √3 ≈ 1.73, cat 离 cat dog 更近. 距离越大越不相似, 相似度越大越相似, 方向相反: kNN 按相似度降序排, 用距离就要升序或取负.
+D kmeans | Pick k points randomly as centroids, assign each point to its nearest centroid, pick new centroids as centers of clusters, repeat until nothing changes.
+X kmeans | 第 4 步把质心换成组内点的平均, 这是 means 的由来. 初始质心选得不好时第一次分组有错, 但两三轮后就对上肉眼看到的两团. 优点: 简单、高效、适用多种数据; 缺点: 依赖随机初始化、要预先定 k、怕离群点和非圆形簇. 幻灯片代码在 Python 3 里要写 list(map(…)), 否则循环停不下来.
+S kmeans | kminit | 随机初始化 | Pick k points randomly as centroids | 结果随初始质心而变.
+S kmeans | kmupdate | 更新质心 | Pick new centroids as centers of clusters | 取组内平均.
+D goodk | Need to know number of clusters k beforehand; bad choice of k gives bad clusters; k is defined by the domain expert or found empirically.
+X goodk | 数据本来两三团, k 取大了一团会被拆开. 经验方法是试几个 k 比较分组好坏; 肘部法画出组内距离平方和随 k 的曲线, 下降突然变缓的拐点就是合适的 k.
+D kmlimit | K-means selects points in a circle around the centroid: issues with non-spherical clusters and outlier points.
+X kmlimit | 两条上下长带会被左右切开, 每组各含两条带的一半. 离群点也会被分进某一组, 拉动那组的平均值. 这类数据要用别的无监督方法, 例如基于密度的聚类.
+D clfreg | Classification: y = discrete valued output (category/class/label); Regression: y = numerical output.
+X clfreg | 分类在文档层 (情感分类、语种识别) 和词层 (命名实体识别、词性标注) 都有. 回归的例子: 情感分数 −1 到 1、可读性 0 到 100、抄袭概率、作者年龄、语义相似度. 判断看输出能不能取连续的数; 同一任务可以做成分类也可以做成回归.
+S clfreg | doclevel | 文档层分类 | Document Level | 整段文本一个标签.
+S clfreg | toklevel | 词层分类 | Token Level | 每个词一个标签.
+D supsteps | Collect labeled training data, represent data as vectors, pick classification algorithm.
+X supsteps | 每行一个实例 (x 和 y), 标签通常靠人工标注. 训练数据用来建模型, 目标是预测没见过的实例. 散点图里的颜色是数据自带的标签, 不是聚类发现的组. 分类算法有决策树、朴素贝叶斯、支持向量机、神经网络等, 这一讲从 k 近邻开始.
+D knn | For an unseen instance, take the majority vote of the nearest k neighbors.
+X knn | k = 1 时 Jana couldn't put the book down 的最近邻是一个中性点, 预测错; k = 3 和 k = 5 多数是正面, 预测对. k = 100 几乎包住整个训练集, 结果只剩最多的那一类. k 为偶数可能平票: 在并列者里随机挑, 或减小 k 直到不平票. 代码用 sorted 按相似度降序, 取前 k 个标签, 再用 Counter.most_common(1).
+S knn | knnone | k = 1 | K-NN Idea (for k = 1) | 只看一个邻居, 对噪声敏感.
+S knn | knnties | 平票 | Ties can happen | 随机挑或减小 k.

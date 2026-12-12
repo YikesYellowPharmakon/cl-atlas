@@ -212,6 +212,7 @@
   /* 正文段落 */
   p { margin: 10px 0; }
   ul, ol { padding-left: 1.4em; margin: 8px 0; }
+  ol[type="i"], ol[type="I"] { padding-left: 2.4em; }  /* 罗马数字编号 (viii.) 比 1.4em 宽, 否则向左溢出 */
   li { margin: 4px 0; }
   /* 原文卡片与各类框：统一宽度、圆角、内边距 */
   .card { box-sizing: border-box; width: 100%; border-radius: 12px; padding: 14px 18px; margin: 14px 0; }
@@ -1159,6 +1160,8 @@
       <a href="#b7">Blatt 7 · 类与继承</a>
       <a href="#z7">ZÜ 7 · 序列类型</a>
       <a href="#b8">Blatt 8 · 列表</a>
+      <a href="#z8">ZÜ 8 · 集合与字典</a>
+      <a href="#b9">Blatt 9 · 考试管理</a>
     </nav>
   </div>
 </header>
@@ -5303,6 +5306,648 @@ a = [1,4], b = [1,2,3]  a ist Teilmenge von b: False</pre>
 <div class="add"><p><b>True 和 1 相等:</b> 在 Python 里 <code>True == 1</code> 为 True (bool 是 int 的子类). 所以输入 a = True, b = 1 时, 子集测试会说 True; 自带的 in 运算符也一样. 题目没有要求区分这种情况, 但看到这个结果不必奇怪. 要严格区分, 比较时再加一个 <span class="nb"><code class="lc">type(x) == type(y)</code>.</span></p></div>
 </article>
 </section>
+
+<!-- ======================= ZÜ 8 ======================= -->
+<section class="part" id="z8">
+<h2>Zentralübung 8<br><span class="de-title"><span class="seg">Datenstrukturen II ·</span> <span class="seg">Mengen und Wörterbücher</span></span><small><span class="rl">对应 <a href="EIPS-09-数据结构II集合与字典.html#set">EIPS 09 · 集合</a>、<a href="EIPS-09-数据结构II集合与字典.html#comprehension">推导式</a>、<a href="EIPS-09-数据结构II集合与字典.html#dict">字典</a>;</span><span class="rl">源文件 Zentraluebung09.pdf;</span><span class="rl">中心练习课 (Zentralübung) 的讲义, 文件名的 09 对应讲义第 9 章;</span><span class="rl">所有代码在 Python 3.15 上实际运行过.</span></small></h2>
+
+<article id="z8-1">
+<h3>1. 集合与字典的复习<br><span class="de-title"><span class="seg">Sets: Wiederholung ·</span> <span class="seg">Dictionaries: Wiederholung</span></span></h3>
+<div class="card de">
+  <span class="folie">Zentralübung 8 · Folie 2</span>
+  <p><b>Ein Set ist eine Menge von Elementen</b> <span class="nb"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">{</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">}</span></span></span></span></span></p>
+  <ul>
+    <li>Elemente können unterschiedliche Typen <span class="nb">haben</span></li>
+    <li>Ungeordnet: <span class="nb"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">{</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">}</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">==</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">{</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">}</span></span></span></span></span></li>
+    <li>Jedes Element ist nur einmal <span class="nb">vorhanden</span></li>
+    <li>Sets sind <span class="nb">veränderbar</span></li>
+  </ul>
+  <p>Welcher Ausdruck erzeugt, gegeben das Set <code>a = {3, 1, 2}</code>, das Set <span class="nb"><code>{1, 2}</code>?</span></p>
+  <p>a) <code>a - 3</code> b) <code>a - set([3])</code> c) <code>a - set(3)</code> d) <span class="nb"><code>a | set(3)</code></span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 集合是元素的集合: 元素可以是不同类型; 无序 <span class="mt">(<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">{</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">}</span></span></span></span></span><!--/mt--> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">{</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">}</span></span></span></span> 相等); 每个元素只出现一次; 集合是可变的. 问: 给定 <code>a = {3, 1, 2}</code>, 哪个表达式得到 <span class="nb"><code>{1, 2}</code>?</span></p>
+  <p><b>思路:</b> 集合运算符 <code>-</code>、<code>|</code> 两边要求是什么类型? <code>set(…)</code> <span class="nb">的参数又必须是什么?</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>b)</b>. 课件的解释: 所有集合运算符两边都必须是集合; 集合只能手写 (如 <code>{3,}</code>) 或从一个可迭代的数据结构生成. <span class="nb">实际运行:</span></p>
+<pre data-lang="python repl"><span class="tk-p">&gt;&gt;&gt; </span>a = {<span class="tk-n">3</span>, <span class="tk-n">1</span>, <span class="tk-n">2</span>}
+<span class="tk-p">&gt;&gt;&gt; </span>a - <span class="tk-n">3
+</span>TypeError: unsupported operand type(s) for -: 'set' and 'int'
+<span class="tk-p">&gt;&gt;&gt; </span>a - <span class="tk-b">set</span>([<span class="tk-n">3</span>])
+{1, 2}
+<span class="tk-p">&gt;&gt;&gt; </span>a - <span class="tk-b">set</span>(<span class="tk-n">3</span>)
+TypeError: 'int' object is not iterable
+<span class="tk-p">&gt;&gt;&gt; </span>a | <span class="tk-b">set</span>(<span class="tk-n">3</span>)
+TypeError: 'int' object is not iterable</pre>
+  <p>c) 和 d) 在 <code>set(3)</code> 这一步就报错了: <code>set()</code> 要的是可迭代对象, 它把参数里的元素逐个放进集合, 整数 3 不能迭代. 即使 d) 写成 <code>a | {3}</code>, 并集也只会得到 <code>{1, 2, 3}</code>. 等价的正确写法还有 <span class="nb"><code>a - {3}</code>.</span></p>
+</details>
+
+<div class="card de">
+  <span class="folie">Zentralübung 8 · Folie 3</span>
+  <p><b>Ein Dictionary ist eine Menge von Schlüssel-Wert-Paaren</b> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">{</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">}</span></span></span></span></p>
+  <ul>
+    <li>Schlüssel müssen einen unveränderlichen Typ <span class="nb">haben</span></li>
+    <li>Jeder Schlüssel ist <span class="nb">einzigartig</span></li>
+    <li>Werte können unterschiedliche Typen <span class="nb">haben</span></li>
+    <li>Reihenfolge irrelevant: <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">]</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">==</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">]</span></span></span></span></li>
+    <li>Zugriff auf ein bestimmtes Element möglich z.B. <span class="nb"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">a</span><span class="mopen">[</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">]</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span></li>
+  </ul>
+  <p>Welche Anweisung ist, gegeben das Dictionary <code class="lc">x = {'a': 1, 'b': 2, 'c': 3}</code>, nicht <span class="nb">erlaubt?</span></p>
+  <p>a) <code class="lc">x['b'] = x['a']</code> b) <code>x[2] = 5</code> c) <code class="lc">x[[2, 4, 5]] = 7</code> d) <span class="nb"><code class="lc">x[(2, 4, 5)] = 7</code></span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 字典是键值对的集合: 键必须是不可变类型; 每个键唯一; 值可以是不同类型; 顺序无关; 可以访问某个元素. 问: 给定字典 x, <span class="nb">哪条语句不允许?</span></p>
+  <p><b>思路:</b> 逐条看方括号里作为键的是什么类型, <span class="nb">它可不可变.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>c)</b>. 列表可变, 不能当字典的键 (课件: 列表可以改变, 不能作为唯一的键). 其余三条都合法: a) 把 'b' 的值改成 1; b) 新加一个整数键 2; d) 元组不可变, 可以当键. <span class="nb">依次执行:</span></p>
+<pre data-lang="python repl"><span class="tk-p">&gt;&gt;&gt; </span>x = {<span class="tk-s">'a'</span>: <span class="tk-n">1</span>, <span class="tk-s">'b'</span>: <span class="tk-n">2</span>, <span class="tk-s">'c'</span>: <span class="tk-n">3</span>}
+<span class="tk-p">&gt;&gt;&gt; </span>x[<span class="tk-s">'b'</span>] = x[<span class="tk-s">'a'</span>]
+<span class="tk-p">&gt;&gt;&gt; </span>x[<span class="tk-n">2</span>] = <span class="tk-n">5
+</span><span class="tk-p">&gt;&gt;&gt; </span>x[[<span class="tk-n">2</span>, <span class="tk-n">4</span>, <span class="tk-n">5</span>]] = <span class="tk-n">7
+</span>TypeError: cannot use 'list' as a dict key (unhashable type: 'list')
+<span class="tk-p">&gt;&gt;&gt; </span>x[(<span class="tk-n">2</span>, <span class="tk-n">4</span>, <span class="tk-n">5</span>)] = <span class="tk-n">7
+</span><span class="tk-p">&gt;&gt;&gt; </span>x
+{'a': 1, 'b': 1, 'c': 3, 2: 5, (2, 4, 5): 7}</pre>
+  <p>报错信息里的 unhashable 是更准确的说法: 键必须可哈希. 不可变的内置类型 (数字、字符串、元组) 都可哈希, 但元组里含列表时也不行, 如 <code>x[(1, [2])]</code> 同样报错. 集合的元素也有同样的要求, 所以 Folie 2 的「元素可以是不同类型」也只限于可哈<span class="nb">希的类型.</span></p>
+</details>
+<div class="warn"><p><b>幻灯片错误:</b> 访问的例子写成 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">a</span><span class="mopen">[</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">]</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>,</span><!--/mt--> 按上面的定义 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 对应的值是 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>,</span><!--/mt--> 应为 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">a</span><span class="mopen">[</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">]</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>.</span><!--/mt--> 另外「顺序无关」那一行用了方括号 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mclose">]</span></span></span></span>,</span><!--/mt--> 这在 Python 里不是字典 (方括号是列表, 里面也不能写冒号), 应写成花括号 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">{</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">}</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">==</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">{</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0269em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">}</span></span></span></span> (实测 <code class="lc">{1: 'x', 2: 'y'} == {2: 'y', 1: 'x'}</code> 为 True).</p></div>
+</article>
+
+<article id="z8-2">
+<h3>2. 列表推导式与集合推导式<br><span class="de-title"><span class="seg">List-Comprehension ·</span> <span class="seg">Set-Comprehension</span></span></h3>
+<div class="card de">
+  <span class="folie">Zentralübung 8 · Folie 4</span>
+  <p>Was ist das Ergebnis dieses <span class="nb">Ausdrucks:</span></p>
+<pre data-lang="python">[[j*i <span class="tk-k">for </span>j <span class="tk-k">in </span><span class="tk-b">range</span>(<span class="tk-n">10</span>)] <span class="tk-k">for </span>i <span class="tk-k">in
+        </span>[x <span class="tk-k">for </span>x <span class="tk-k">in </span><span class="tk-b">range</span>(<span class="tk-n">10</span>) <span class="tk-k">if </span>x%<span class="tk-n">2 </span>!= <span class="tk-n">0</span>]]</pre>
+  <p>a) Eine Liste über einen Teil des kleinen Ein-Mal-Eins b) Ein Syntax-Error c) Eine Matrix über einen Teil des kleinen Ein-Mal-Eins d) Ein <span class="nb">Index-Error</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 这个表达式的结果是什么? a) 九九乘法表一部分的列表 b) 语法错误 c) 九九乘法表一部分的矩阵 d) <span class="nb">下标错误.</span></p>
+  <p><b>思路:</b> 先算最里面的推导式, 它给出外层 i 取哪些值; 再看每个 i 产生的是一个数还是<span class="nb">一个列表.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>c)</b>. 内层 <code class="lc">[x for x in range(10) if x%2 != 0]</code> 是奇数 [1, 3, 5, 7, 9]; 对每个奇数 i, <code class="lc">[j*i for j in range(10)]</code> 是 i 乘 0 到 9 的一行. 结果是 5 行 10 列的嵌套列表, 也就是乘法表里奇数那几行组<span class="nb">成的矩阵:</span></p>
+<pre data-lang="output">[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+[0, 3, 6, 9, 12, 15, 18, 21, 24, 27]
+[0, 5, 10, 15, 20, 25, 30, 35, 40, 45]
+[0, 7, 14, 21, 28, 35, 42, 49, 56, 63]
+[0, 9, 18, 27, 36, 45, 54, 63, 72, 81]</pre>
+  <p>课件的说明: 推导式可以嵌套, 一个推导式可以作为另一个的数据来源, 也可以用来构建矩阵. a) 不对, 因为每个元素本身是列表, <span class="nb">不是一个数.</span></p>
+</details>
+
+<div class="card de">
+  <span class="folie">Zentralübung 8 · Folie 5</span>
+  <p>Gegeben den <span class="nb">Ausdruck:</span></p>
+<pre data-lang="python">a = [(<span class="tk-s">"rot"</span>, <span class="tk-s">"Mütze"</span>), (<span class="tk-s">"blau"</span>, <span class="tk-s">"Meer"</span>), (<span class="tk-s">"blau"</span>,
+<span class="tk-s">"Auto"</span>), (<span class="tk-s">"rot"</span>, <span class="tk-s">"Mütze"</span>), (<span class="tk-s">"rot"</span>, <span class="tk-s">"Feuer"</span>)]</pre>
+  <p>Was ist das Ergebnis von folgendem Ausdruck? <code class="lc">{t[1] for t in a if t[0] == "rot"}</code></p>
+  <p>a) <code class="lc">["Mütze", "Feuer"]</code> b) <code class="lc">{"Mütze", "Mütze", "Feuer"}</code> c) <code class="lc">{"Mütze", "Feuer"}</code> <span class="nb">d) <code>{"rot"}</code></span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 给定一个 (颜色, 物品) 元组的列表, 下面这个集合推导式的结<span class="nb">果是什么?</span></p>
+  <p><b>思路:</b> 花括号里没有冒号, 结果是集合; 条件筛出哪些元组, <span class="nb">取的是元组的哪一项?</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>c)</b>. 条件 <code>t[0] == "rot"</code> 选出颜色是红色的三个元组, 取第二项得到 Mütze、Mütze、Feuer, 放进集合时重复的 Mütze 只留一个. 实际输出 <code class="lc">{'Feuer', 'Mütze'}</code> (集合无序, 打印顺序可能不同). a) 是列表, 不去重; b) 作为集合字面量本身合法, 但求值后就是 c), 集合里不会出现两个 Mütze; <span class="nb">d) 取错了项.</span></p>
+</details>
+<div class="warn"><p><b>原文笔误:</b> 答案说明里的 Dupliakte 应为 <span class="nb">Duplikate.</span></p></div>
+</article>
+
+<article id="z8-3">
+<h3>3. 例子: 银行<br><span class="de-title">Beispiel Bank</span></h3>
+<div class="card de">
+  <span class="folie">Zentralübung 8 · Folie 6–11</span>
+  <p><b>Beispiel Bank: Rückblick · Konto eröffnen · Einzahlen (I) · Einzahlen (II) · Gesamtsaldo · reichste Konten</b></p>
+  <div class="tablewrap"><table>
+    <tr><th>Bank</th><th>Bankkonto</th></tr>
+    <tr><td class="wide">name: str<br>konten: dict<br>max_anzahl_konten: int<br>...<br>hole_reichsten_konten(betrag)<br>berechne_gesamtsaldo()<br>einzahlen(konto_nr, betrag)<br>konto_eroeffnen(konto_nr, betrag)<br>suche_bankkonto(konto_nummer)</td><td class="wide">konto_nummer: int<br>konto_stand: float<br>...<br>einzahlen(betrag)</td></tr>
+  </table></div>
+<pre data-lang="python"><span class="tk-k">class </span><span class="tk-f">Bank</span>:
+    <span class="tk-k">def </span><span class="tk-f">suche_bankkonto</span>(<span class="tk-b">self</span>, konto_nummer):
+        <span class="tk-k">if </span>konto_nummer <span class="tk-k">in </span><span class="tk-b">self</span>.konten:
+            <span class="tk-k">return </span><span class="tk-b">self</span>.konten[konto_nummer]
+
+    <span class="tk-k">def </span><span class="tk-f">konto_eroeffnen</span>(<span class="tk-b">self</span>, konto_nr, betrag):
+        <span class="tk-k">if </span><span class="tk-b">len</span>(<span class="tk-b">self</span>.konten) &lt; <span class="tk-b">self</span>.max_anzahl_konten:
+            neues_konto = Bankkonto(konto_nr, betrag)
+            <span class="tk-b">self</span>.konten[konto_nr] = neues_konto
+
+    <span class="tk-k">def </span><span class="tk-f">einzahlen</span>(<span class="tk-b">self</span>, konto_nr, betrag):
+        konto = <span class="tk-b">self</span>.suche_bankkonto(konto_nr)
+        <span class="tk-k">if </span>konto != <span class="tk-n">None</span>:
+            konto.einzahlen(betrag)
+
+    <span class="tk-k">def </span><span class="tk-f">berechne_gesamtsaldo</span>(<span class="tk-b">self</span>):
+        <span class="tk-k">return </span><span class="tk-b">sum</span>([konto.konto_stand <span class="tk-k">for </span>konto
+              <span class="tk-k">in </span><span class="tk-b">self</span>.konten.values()])
+
+    <span class="tk-k">def </span><span class="tk-f">hole_reichsten_konten</span>(<span class="tk-b">self</span>, betrag):
+        <span class="tk-k">return </span>{
+                konto_nr: konto
+                <span class="tk-k">for </span>konto_nr, konto <span class="tk-k">in
+                      </span><span class="tk-b">self</span>.konten.items()
+                <span class="tk-k">if </span>konto.konto_stand &gt;= betrag
+        }
+
+<span class="tk-k">class </span><span class="tk-f">Bankkonto</span>:
+    <span class="tk-k">def </span><span class="tk-f">einzahlen</span>(<span class="tk-b">self</span>, x):
+        <span class="tk-b">self</span>.konto_stand = <span class="tk-b">self</span>.konto_stand + x</pre>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 银行的例子, 一步步加方法: 回顾 (查找账户), 开户, 存款 (银行一层和账户一层), 总余额, 最富的账户. 类图里 Bank 用字典 konten 保存账户 (账号 → 账户对象), 最多 max_anzahl_kon<span class="nb">ten 个.</span></p>
+  <p><b>思路:</b> 每个方法都先想清楚它用到字典的哪种操作: 查键 (<code>in</code>、<code>[]</code>), 加键值对, 遍历值 (<code>values()</code>), 遍历键值对 <span class="nb">(<code>items()</code>).</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <ul>
+    <li><code>suche_bankkonto</code>: 用 <code>in</code> 查账号是否是字典的键, 是就返回账户; 不是时函数走到末尾, <span class="nb">隐式返回 None.</span></li>
+    <li><code>konto_eroeffnen</code>: 只有账户数没到上限才新建 Bankkonto, 以账号为键存进字典. 账号已存在时会被新账户覆盖, <span class="nb">课件没有处理这种情况.</span></li>
+    <li><code>einzahlen</code>: 银行一层先查账户, 查到了 (不是 None) 才把存款交给账户自己的 <code>einzahlen</code>. 这是委托: 改余额是账户的事, <span class="nb">银行只负责找到它.</span></li>
+    <li><code>berechne_gesamtsaldo</code>: 列表推导式取出所有账户的余额, <span class="nb"><code>sum</code> 求和.</span></li>
+    <li><code>hole_reichsten_konten</code>: 字典推导式, 只保留余额 ≥ betrag 的账户, <span class="nb">结果仍是账号 → 账户.</span></li>
+  </ul>
+  <p>我补上两个构造方法后实际运行: 上限 3 个账户, 开 101 (50.0)、102 (500.0)、103 (1200.0)、104 (9.0), 第四个开不出来; 给 101 存 25.0, 给不存在的 999 <span class="nb">存款什么也不发生:</span></p>
+<pre data-lang="output">[101, 102, 103]
+75.0 None
+1775.0
+{102: 500.0, 103: 1200.0}</pre>
+  <p>依次是: 字典里的账号; 101 的余额和查 999 的结果; 总余额 75 + 500 + 1200; 余额 ≥ 500 的账户 (这里把账户对象换成<span class="nb">余额打印).</span></p>
+</details>
+<div class="add"><p>和 None 比较时, Python 的惯用写法是 <code class="lc">if konto is not None:</code>. <code>!=</code> 会调用对象的比较方法, 对普通对象结果相同, 但 <code>is not</code> 直接比较是不是同一个对象, 更快也更不容易出意外. <code>sum([… for …])</code> 里的方括号也可以去掉, 写成生成器表达式 <code class="lc">sum(konto.konto_stand for konto in self.konten.values())</code>, <span class="nb">不必先建一个列表.</span></p></div>
+</article>
+</section>
+
+<!-- ======================= BLATT 9 ======================= -->
+<section class="part" id="b9">
+<h2>Übungsblatt 9<br><span class="de-title"><span class="seg">Aufgabe 9-1 bis 9-2 ·</span> <span class="seg">Datenstrukturen</span></span><small><span class="rl">对应 <a href="EIPS-09-数据结构II集合与字典.html#set">EIPS 09 · 集合</a>、<a href="EIPS-09-数据结构II集合与字典.html#comprehension">推导式</a>、<a href="EIPS-09-数据结构II集合与字典.html#dict">字典</a>, 以及上面的 <a href="#z8">Zentralübung 8</a>;</span><span class="rl">源文件 angabe09.zip (angabe09.pdf; 压缩包里另附的 konverter.py 和第 8 单的完全相同, 本单用不到);</span><span class="rl">9-1 是课堂题 (Präsenz), 9-2 是家庭作业 (Hausaufgabe, 通过 GATE 提交);</span><span class="rl">程序都用自己造的输入实际运行过.</span></small></h2>
+
+<article id="b9-0">
+<h3>总说明<br><span class="de-title">Allgemeine Hinweise</span></h3>
+<div class="card de">
+  <span class="folie">Übungsblatt 9 · Allgemeine Hinweise</span>
+  <ul>
+    <li>Dieses Übungsblatt bezieht sich auf Kapitel 9 der Vorlesung und auf die dazugehörigen <span class="nb">Zentralübungen</span></li>
+    <li>Die Präsenzaufgaben werden in den Übungen am 11. und 14. Dezember bearbeitet. Die Hausaufgaben können bis zum 30.12.2026 um 14:00 Uhr über GATE abgegeben werden (verlängerte <span class="nb">Abgabefrist).</span></li>
+  </ul>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 本单对应讲义第 9 章和配套的中心练习课. 课堂题在 12 月 11 日和 14 日的练习课上做, 家庭作业 2026 年 12 月 30 日 14:00 前通过 GATE 提交 <span class="nb">(延长了截止时间).</span></p>
+  <p><b>思路:</b> 两道题是同一个考试管理程序: 9-1 搭框架, 每个功能放进一个函数, 重点是为成绩、考生、考试、学生池各选一种合适的数据结构, 并用注释说明理由; 9-2 在 9-1 的基础上用列表、集合、字典推导式做统计, 每题还要再写一版不用<span class="nb">推导式的.</span></p>
+</div>
+</article>
+
+<article id="b9-1">
+<h3>9-1 考试管理程序 (课堂题)<br><span class="de-title"><span class="seg">Aufgabe 9-1 ·</span> <span class="seg">Datenstrukturen</span></span></h3>
+<div class="card de">
+  <span class="folie">Übungsblatt 9 · Aufgabe 9-1 · Präsenz</span>
+  <p>In dieser Aufgabe sollen Sie den Umgang mit unterschiedlichen Datenstrukturen üben. Dazu werden Sie ein Verwaltungsprogramm schreiben, mit dem eine Klausur angelegt werden kann, Studenten zu dieser Klausur angemeldet, Noten vergeben und verschiedene Informationen über die Klausur und die Teilnehmer ausgegeben werden können. Nennen Sie Ihr Programm <span class="nb"><code>klausurverwaltung.py</code>.</span></p>
+  <p><b>a)</b> Schreiben Sie eine Klasse <code>Student</code>, die einen Studenten repräsentiert. Jeder Student kann später als Teilnehmer an einer oder mehreren Klausuren angemeldet werden. Für einen Studenten sollen seine Matrikelnummer, sein Name, sowie seine Noten gespeichert werden können. Ein Student kann für eine Vorlesung eine zweite Note erhalten um seine Erste zu verbessern. Zwecks Dokumentation sollen dabei alle erzielten Noten unveränderlich, in der richtigen Reihenfolge zusammen mit der Vorlesung, in der die Note erzielt wurde, gespeichert werden. Erklären Sie kurz (als Kommentar im Programm an der entsprechenden Stelle), welche Datenstruktur Sie wieso für die Noten <span class="nb">wählen.</span></p>
+  <ul><li>Der Konstruktor der Klasse <code>Student</code> benötigt nur Matrikelnummer und Name des Studenten zur Erzeugung eines neuen Objekts. Die Note des Studenten werden standardmäßig mit einer, entsprechend der Aufgabe gewählten, leeren Datenstruktur <span class="nb">initialisiert.</span></li></ul>
+  <p>Schreiben Sie eine Klasse <code>Klausur</code>, die alle teilnehmenden Studenten speichert. Jedes Klausur-Objekt soll einen Titel haben und speichern können, welche Studenten an dieser Klausur teilnehmen. Zu beachten ist, dass ein Student nicht mehrmals zu einer Klausur angemeldet sein darf. Erklären Sie kurz (als Kommentar), welche Datenstruktur Sie wählen um diese Anforderungen zu <span class="nb">erfüllen.</span></p>
+  <ul><li>Der Konstruktor der Klasse <code>Klausur</code> benötigt den Titel der Klausur und wie viele Studenten maximal an der Klausur teilnehmen können, sowie einer, entsprechend der Aufgabe gewählten, leeren Datenstruktur für die <span class="nb">Studenten.</span></li></ul>
+  <p><b>b)</b> Implementieren Sie ein Hauptprogramm, welches den Nutzer fragt was dieser tun möchte. Abhängig von der Nutzereingabe soll eine andere Funktionalität zur Verfügung gestellt werden. Der Nutzer soll die Auswahl haben zwischen: einen Studenten zu erstellen (Eingabe: <code class="lc">Student erstellen</code>), eine neue Klausur erstellen (Eingabe: <code class="lc">Klausur erstellen</code>), eine Klausur zu verwalten (Eingabe: <code class="lc">Klausur verwalten</code>) und das Programm zu beenden (Eingabe: <code>Beenden</code>). Wird die Klausurverwaltung gewählt, soll eine erneute Abfrage folgen, welche Vorlesung verwaltet werden soll. Wenn diese Vorlesung nicht existiert, soll darauf mit der Ausgabe “Fehler” hingewiesen werden. Ansonsten soll der Nutzer die Auswahl erhalten zwischen den Funktionen: <code class="lc">Teilnehmer suchen</code>, <code class="lc">Student anmelden</code>, <code class="lc">Student abmelden</code>, <code>Note eintragen</code>. Die Logik zu jeder diese Auswahlmöglichkeiten soll dabei, wie in den folgenden Teilaufgaben beschrieben, in eine eigene Funktion ausgelagert werden. Wurde eine Funktion ausgeführt soll der Nutzer wieder die Möglichkeit erhalten eine andere Funktion zu wählen. Wenn der Nutzer <code>Beenden</code> eingibt wird das Programm <span class="nb">beendet.</span></p>
+  <p>In dem Hauptprogramm sollen außerdem unterschiedliche Klausuren nebeneinander verwaltet werden. Dabei darf es eine Klausur immer nur einmal geben und jede Klausur sollte über ihren Namen direkt abrufbar sein. Erklären Sie kurz (als Kommentar), welche Datenstruktur Sie wieso zur Klausurverwaltung <span class="nb">wählen.</span></p>
+  <p>Außerdem wird ein Pool von Studenten verwaltet, jeder Student soll hier direkt über seine Matrikelnummer identifiziert und abgerufen werden können. Erklären Sie kurz (als Kommentar), welche Datenstruktur Sie wieso zur Studentenverwaltung <span class="nb">wählen.</span></p>
+  <p><b>c)</b> Erweitern Sie Hauptprogramm um eine Ereignisbehandlung für die Eingabe <code class="lc">Student erstellen</code>. Die Programmlogik inklusive der Nutzerabfragen, soll dabei in eine eigene Funktion <code>student_erstellen()</code> ausgelagert werden. Zunächst soll der Benutzer gefragt werden, welche Matrikelnummer und welchen Namen der Student hat. Existiert bereits ein Student mit dieser Matrikelnummer wird keine neuer Student angelegt und der Nutzer darüber informiert. Ansonsten soll ein entsprechender Student angelegt und gespeichert werden, sowie der Benutzer informiert <span class="nb">werden.</span></p>
+  <p>Damit Ihr Programm von den automatischen Tests geprüft werden kann, müssen Nutzerabfragen in der Reihenfolge vorkommen wie hier aufgeführt. Wenn ein Student bereits existiert muss die Ausgabe das Wort “Fehler” beinhalten, wird ein Student angelegt muss dies in der Ausgabe mit dem Wort “Erfolg” bestätigt werden und danach der Name und die Matrikelnummer des Studenten zur Kontrolle ausgegeben <span class="nb">werden.</span></p>
+  <p><b>d)</b> Erweitern Sie Hauptprogramm um eine Ereignisbehandlung für die Eingabe <code class="lc">Klausur erstellen</code>. Die Programmlogik inklusive der Nutzerabfragen, soll dabei in eine eigene Funktion <code>klausur_erstellen()</code> ausgelagert werden. Zunächst soll der Benutzer gefragt werden, welchen Titel die Klausur haben soll. Existiert bereits eine Klausur mit diesem Namen, wird keine neue Klausur erstellt und der Nutzer darüber inforiert. Ansonsten wird der Nutzer gefragt wie viele Teilnehmer maximal an der Klausur teilnehmen können. Anschließend soll eine entsprechende Klausur angelegt und gespeichert werden, sowie der Benutzer darüber informiert <span class="nb">werden.</span></p>
+  <p>Damit Ihr Programm von den automatischen Tests geprüft werden kann, müssen Nutzerabfragen in der Reihenfolge vorkommen wie hier aufgeführt. Wenn eine Klausur bereits existiert muss die Ausgabe das Wort “Fehler” beinhalten, wird eine Klausur angelegt muss dies in der Ausgabe mit dem Wort “Erfolg” bestätigt werden und danach der Name und die maximale Anzahl von Teilnehmern zur Kontrolle ausgegeben <span class="nb">werden.</span></p>
+  <p><b>e)</b> Erweitern Sie Ihr Hauptprogramm um eine Ereignisbehandlung für die Eingabe <code class="lc">Teilnehmer suchen</code>. Die Programmlogik inklusive der Nutzerabfragen, soll dabei in eine eigene Funktion <code class="lc">teilnehmer_suchen(klausur)</code> ausgelagert werden. Zunächst soll der Benutzer gefragt werden, nach welcher Matrikelnummer er suchen möchte. Anschließend soll in der übergebenen Klausur nach einem Teilnehmer mit dieser Matrikelnummer gesucht werden und der Benutzer über das Ergebnis der Suche informiert werden. Existiert kein Teilnehmer mit der gesuchten Matrikelnummer soll eine Fehlermeldung ausgegeben <span class="nb">werden.</span></p>
+  <p>Hinweis: Beachten Sie, dass Sie bei dieser Aufgabe auch die Klasse <code>Klausur</code> erweitern <span class="nb">müssen.</span></p>
+  <p>Damit Ihr Programm von den automatischen Tests geprüft werden kann, muss die Ausgabe falls der gesuchte Student nicht existiert das Wort “Fehler” beinhalten, wird der gesuchte Student gefunden muss dies in der Ausgabe mit dem Wort “Erfolg” bestätigt und danach der Name zur Kontrolle ausgegeben <span class="nb">werden.</span></p>
+  <p><b>f)</b> Erweitern Sie Hauptprogramm um eine Ereignisbehandlung für die Eingabe <code class="lc">Student anmelden</code>. Die Programmlogik inklusive der Nutzerabfragen, soll dabei in eine eigene Funktion <code class="lc">student_anmelden(klausur)</code> ausgelagert werden. Zunächst soll der Benutzer gefragt werden, welche Matrikelnummer der Student hat. Existiert keine Student mit dieser Matrikelnummer soll eine Fehlermeldung ausgegeben werden. Ansonsten soll der entsprechende Student für die Klausur angemeldet, d.h. als Teilnehmer zu der Klausur hinzugefügt werden und der Nutzer informiert werden. Ist aber die maximale Teilnehmerzahl bereits erreicht, soll ebenfalls eine Fehlermeldung angezeigt <span class="nb">werden.</span></p>
+  <p>Damit Ihr Programm von den automatischen Tests geprüft werden kann, muss die Ausgabe falls der anzumeldende Student nicht existiert das Wort “Fehler” und danach das Wort “Student” beinhalten, um den Grund für den Abbruch identifizieren zu können. Wird der Student nicht angemeldet weil die maximale Teilnehmerzahl bereits erreicht wurde muss die Ausgabe ebenfalls das Wort “Fehler” beinhalten gefolgt von dem Hinweis “Teilnehmerzahl”. Wird der Student erfolgreich angemeldet, muss die Ausgabe dies mit “Erfolg” bestätigen und die Matrikelnummer des Studenten zur Kontrolle erneut <span class="nb">aufführen.</span></p>
+  <p>Hinweis: Beachten Sie, dass Sie bei dieser Aufgabe auch die Klasse <code>Klausur</code> erweitern <span class="nb">müssen.</span></p>
+  <p><b>g)</b> Erweitern Sie Hauptprogramm um eine Ereignisbehandlung für die Eingabe <code class="lc">Student abmelden</code>. Die Programmlogik inklusive der Nutzerabfragen, soll dabei in eine eigene Funktion <code class="lc">student_abmelden(klausur)</code> ausgelagert werden. Zunächst soll der Benutzer gefragt werden, welche Matrikelnummer der Student hat. Anschließend soll der entsprechende Student von der Klausur abgemeldet, d.h. aus der Teilnehmerliste der Klausur gestrichen werden. Es muss dabei überprüft werden ob ein Student mit der entsprechednen Matrikelnummer auf der Teilnehmerliste steht. Der Nutzer soll über das Ergebnis benachrichtigt <span class="nb">werden.</span></p>
+  <p>Damit Ihr Programm von den automatischen Tests geprüft werden kann, muss die Ausgabe falls der abzumeldende Student nicht angemeldet ist das Wort “Fehler” beinhalten. Wird der Student von der Klausur abgemeldet, muss die Ausgabe dies mit “Erfolg” bestätigen und die Matrikelnummer des Studenten zur Kontrolle erneut <span class="nb">aufführen.</span></p>
+  <p>Hinweis: Beachten Sie, dass Sie bei dieser Aufgabe auch die Klasse <code>Klausur</code> erweitern müssen. Benutzen Sie außerdem Ihre zuvor implementierte Methode zum Suchen eines <span class="nb">Studenten.</span></p>
+  <p><b>h)</b> Erweitern Sie ihre Klasse <code>Student</code> um eine Funktion <code>suche_noten(klausur)</code>. Diese Funktion soll eine Liste von allen erzielten Noten in der übergebenen Klausur ermitteln und <span class="nb">zurückgeben.</span></p>
+  <p>Hinweis: Diese Aufgabe kann sowohl mit, als auch ohne eine List Comprehension gelöst werden. Versuchen Sie zwecks Übung gerne beide <span class="nb">Varianten aus.</span></p>
+  <p><b>i)</b> Erweitern Sie Ihr Hauptprogramm um eine Ereignisbehandlung für die Eingabe <code>Note eintragen</code>. Die Programmlogik inklusive der Nutzerabfragen, soll dabei in eine eigene Funktion <code>note_eintragen(klausur)</code> ausgelagert werden. Zunächst soll der Benutzer gefragt werden, für welchen Studenten (Matrikelnummer) er welche Note eintragen möchte. Anschließend soll in der aktuellen Klausur nach einem Teilnehmer mit dieser Matrikelnummer gesucht werden, die Note bei diesem Teilnehmer eingetragen werden und der Benutzer informiert werden, ob die Benotung erfolgreich war. Denken Sie daran, zu einer Klausur dürfen maximal 2 Noteneinträge existieren und es wird immer ein Paar aus Vorlesungsname und Note gespeichert. Wenn es keinen Teilnehmer mit der gegebenen Matrikelnummer in der Klausur gibt oder der Teilnehmer bereits 2 Noten für diese Klausur besitzt soll eine entsprechen Fehlermeldung ausgegeben <span class="nb">werden.</span></p>
+  <p>Damit Ihr Programm von den automatischen Tests geprüft werden kann, muss die Ausgabe falls der benotete Student nicht unter den Teilnehmern der Klausur ist das Wort “Fehler” und danach das Wort “Teilnehmer” beinhalten, um den Grund für den Abbruch identifizieren zu können. Kann der Student nicht benotet werden, weil er bereits 2 Noten für diese Klausur hat muss die Ausgabe ebenfalls das Wort “Fehler” beinhalten gefolgt von dem Hinweis “Noten”. Wird der Student erfolgreich benotet, muss die Ausgabe dies mit “Erfolg” bestätigen und die Matrikelnummer des Studenten zur Kontrolle erneut <span class="nb">aufführen.</span></p>
+  <p>Hinweis: Beachten Sie, dass Sie bei dieser Aufgabe auch die Klasse <code>Klausur</code> erweitern müssen. Benutzen Sie außerdem Ihre zuvor implementierten Methoden <code>suche_teilnehmer()</code> und <span class="nb"><code>suche_noten()</code>.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 写一个考试管理程序 <code>klausurverwaltung.py</code>: 能建考试、给考试报名学生、录入成绩、<span class="nb">输出考试和考生的信息.</span></p>
+  <ul>
+    <li>a) 类 Student: 存学号、姓名、成绩. 同一门课可以再考一次拿第二个成绩来提高; 为了存档, 所有成绩都要<b>不可修改</b>、<b>按先后顺序</b>、<b>连同课程名</b>保存. 用注释说明为成绩选了什么数据结构、为什么. 构造方法只要学号和姓名, 成绩初始化为相应的空数据结构. 类 Klausur: 有标题、最多参加人数, 记录哪些学生参加; 同一学生不能重复报名. 同样用注释说明<span class="nb">数据结构.</span></li>
+    <li>b) 主程序循环询问用户要做什么: Student erstellen / Klausur erstellen / Klausur verwalten / Beenden. 选了管理考试就再问哪一门, 不存在则输出「Fehler」; 存在则进入子菜单: Teilnehmer suchen / Student anmelden / Student abmelden / Note eintragen, 每个功能一个函数, 做完回到菜单. 主程序要同时管理多门考试 (每门只能有一次、能按名字直接取到) 和一个学生池 (按学号直接取到), <span class="nb">也要注释说明数据结构.</span></li>
+    <li>c)–g) 分别实现建学生、建考试、查考生、报名、退考; 每一步的提问顺序和输出里必须出现的关键词 (Fehler、Erfolg、Student、Teilnehmerzahl …) 都有规定, <span class="nb">自动测试按它检查.</span></li>
+    <li>h) 给 Student 加方法 <code>suche_noten(klausur)</code>, 返回这门考试的所有成绩 (列表), 可以用也可以不用列<span class="nb">表推导式.</span></li>
+    <li>i) 录入成绩: 每门考试最多两个成绩, 每个成绩存成 (课程名, 成绩) 对; 不是考生输出含「Fehler … Teilnehmer」, 已有两个成绩输出含「Fehler … <span class="nb">Noten」.</span></li>
+  </ul>
+  <p><b>思路:</b> 按需求选数据结构: 要「有顺序、能追加、每一项不可改」的, 想想列表和元组怎么组合; 要「不重复、按某个键直接取」的, 字典最合适 (集合不重复但不能按学号取出对象). 类负责数据和查找, 带 <code>input()</code> 的交互函数放在类外面, <span class="nb">只调用类的方法.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>数据结构的选择</b> (程序里的注释<span class="nb">就写这些):</span></p>
+  <div class="tablewrap"><table>
+    <tr><th>存什么</th><th>选择</th><th>理由</th></tr>
+    <tr><td>一个学生的成绩</td><td class="wide">元组 (课程名, 成绩) 组成的列表</td><td class="wide">列表保持顺序、可以追加新成绩; 每个元组不可变, 录入后不能改, 满足存档要求</td></tr>
+    <tr><td>一门考试的考生</td><td class="wide">字典 学号 → Student</td><td class="wide">键唯一, 同一学号不会出现两次; 查找、退考都按学号直接定位</td></tr>
+    <tr><td>所有考试</td><td class="wide">字典 标题 → Klausur</td><td class="wide">每门考试只有一个, 按名字直接取到</td></tr>
+    <tr><td>学生池</td><td class="wide">字典 学号 → Student</td><td>按学号直接识别和取出学生</td></tr>
+  </table></div>
+  <p>考生也可以用集合存 Student 对象 (同样不重复), 但按学号查找时就得遍历整个集合; <span class="nb">字典一步到位.</span></p>
+  <p><b>完整程序:</b></p>
+<pre data-lang="python"><span class="tk-k">class </span><span class="tk-f">Student</span>:
+    <span class="tk-k">def </span><span class="tk-f">__init__</span>(<span class="tk-b">self</span>, matrikelnummer, name):
+        <span class="tk-b">self</span>.matrikelnummer = matrikelnummer
+        <span class="tk-b">self</span>.name = name
+        <span class="tk-c"># Liste von Tupeln (vorlesung, note): die Liste behaelt die
+        # Reihenfolge und kann wachsen, jedes Tupel ist unveraenderlich.
+        </span><span class="tk-b">self</span>.noten = []
+
+    <span class="tk-k">def </span><span class="tk-f">note_hinzufuegen</span>(<span class="tk-b">self</span>, vorlesung, note):
+        <span class="tk-b">self</span>.noten.append((vorlesung, note))
+
+    <span class="tk-k">def </span><span class="tk-f">suche_noten</span>(<span class="tk-b">self</span>, klausur):
+        <span class="tk-k">return </span>[note <span class="tk-k">for </span>(vorlesung, note) <span class="tk-k">in </span><span class="tk-b">self</span>.noten
+                <span class="tk-k">if </span>vorlesung == klausur.titel]
+
+
+<span class="tk-k">class </span><span class="tk-f">Klausur</span>:
+    <span class="tk-k">def </span><span class="tk-f">__init__</span>(<span class="tk-b">self</span>, titel, max_teilnehmer):
+        <span class="tk-b">self</span>.titel = titel
+        <span class="tk-b">self</span>.max_teilnehmer = max_teilnehmer
+        <span class="tk-c"># Dictionary Matrikelnummer -&gt; Student: jeder Schluessel ist
+        # eindeutig (keine doppelte Anmeldung), Zugriff direkt ueber die Nummer.
+        </span><span class="tk-b">self</span>.teilnehmer = {}
+
+    <span class="tk-k">def </span><span class="tk-f">suche_teilnehmer</span>(<span class="tk-b">self</span>, matrikelnummer):
+        <span class="tk-k">if </span>matrikelnummer <span class="tk-k">in </span><span class="tk-b">self</span>.teilnehmer:
+            <span class="tk-k">return </span><span class="tk-b">self</span>.teilnehmer[matrikelnummer]
+        <span class="tk-k">return </span><span class="tk-n">None
+
+    </span><span class="tk-k">def </span><span class="tk-f">anmelden</span>(<span class="tk-b">self</span>, student):
+        <span class="tk-k">if </span>student.matrikelnummer <span class="tk-k">in </span><span class="tk-b">self</span>.teilnehmer:
+            <span class="tk-k">return </span><span class="tk-n">True
+        </span><span class="tk-k">if </span><span class="tk-b">len</span>(<span class="tk-b">self</span>.teilnehmer) &gt;= <span class="tk-b">self</span>.max_teilnehmer:
+            <span class="tk-k">return </span><span class="tk-n">False
+        </span><span class="tk-b">self</span>.teilnehmer[student.matrikelnummer] = student
+        <span class="tk-k">return </span><span class="tk-n">True
+
+    </span><span class="tk-k">def </span><span class="tk-f">abmelden</span>(<span class="tk-b">self</span>, matrikelnummer):
+        <span class="tk-k">if </span><span class="tk-b">self</span>.suche_teilnehmer(matrikelnummer) <span class="tk-k">is </span><span class="tk-n">None</span>:
+            <span class="tk-k">return </span><span class="tk-n">False
+        </span><span class="tk-k">del </span><span class="tk-b">self</span>.teilnehmer[matrikelnummer]
+        <span class="tk-k">return </span><span class="tk-n">True
+
+    </span><span class="tk-k">def </span><span class="tk-f">benoten</span>(<span class="tk-b">self</span>, matrikelnummer, note):
+        student = <span class="tk-b">self</span>.suche_teilnehmer(matrikelnummer)
+        <span class="tk-k">if </span>student <span class="tk-k">is </span><span class="tk-n">None</span>:
+            <span class="tk-k">return </span><span class="tk-s">"Teilnehmer"
+        </span><span class="tk-k">if </span><span class="tk-b">len</span>(student.suche_noten(<span class="tk-b">self</span>)) &gt;= <span class="tk-n">2</span>:
+            <span class="tk-k">return </span><span class="tk-s">"Noten"
+        </span>student.note_hinzufuegen(<span class="tk-b">self</span>.titel, note)
+        <span class="tk-k">return </span><span class="tk-s">"Erfolg"
+
+
+</span><span class="tk-c"># Dictionary Titel -&gt; Klausur: jede Klausur nur einmal, direkt ueber den Namen abrufbar
+</span>klausuren = {}
+<span class="tk-c"># Dictionary Matrikelnummer -&gt; Student: direkt ueber die Matrikelnummer abrufbar
+</span>studenten = {}
+
+
+<span class="tk-k">def </span><span class="tk-f">student_erstellen</span>():
+    matrikelnummer = <span class="tk-b">int</span>(<span class="tk-b">input</span>(<span class="tk-s">"Matrikelnummer: "</span>))
+    name = <span class="tk-b">input</span>(<span class="tk-s">"Name: "</span>)
+    <span class="tk-k">if </span>matrikelnummer <span class="tk-k">in </span>studenten:
+        <span class="tk-b">print</span>(<span class="tk-s">"Fehler: Student existiert bereits."</span>)
+    <span class="tk-k">else</span>:
+        studenten[matrikelnummer] = Student(matrikelnummer, name)
+        <span class="tk-b">print</span>(<span class="tk-s">"Erfolg:"</span>, name, matrikelnummer)
+
+
+<span class="tk-k">def </span><span class="tk-f">klausur_erstellen</span>():
+    titel = <span class="tk-b">input</span>(<span class="tk-s">"Titel: "</span>)
+    <span class="tk-k">if </span>titel <span class="tk-k">in </span>klausuren:
+        <span class="tk-b">print</span>(<span class="tk-s">"Fehler: Klausur existiert bereits."</span>)
+    <span class="tk-k">else</span>:
+        max_teilnehmer = <span class="tk-b">int</span>(<span class="tk-b">input</span>(<span class="tk-s">"Maximale Teilnehmerzahl: "</span>))
+        klausuren[titel] = Klausur(titel, max_teilnehmer)
+        <span class="tk-b">print</span>(<span class="tk-s">"Erfolg:"</span>, titel, max_teilnehmer)
+
+
+<span class="tk-k">def </span><span class="tk-f">teilnehmer_suchen</span>(klausur):
+    matrikelnummer = <span class="tk-b">int</span>(<span class="tk-b">input</span>(<span class="tk-s">"Matrikelnummer: "</span>))
+    student = klausur.suche_teilnehmer(matrikelnummer)
+    <span class="tk-k">if </span>student <span class="tk-k">is </span><span class="tk-n">None</span>:
+        <span class="tk-b">print</span>(<span class="tk-s">"Fehler: kein Teilnehmer mit dieser Matrikelnummer."</span>)
+    <span class="tk-k">else</span>:
+        <span class="tk-b">print</span>(<span class="tk-s">"Erfolg:"</span>, student.name)
+
+
+<span class="tk-k">def </span><span class="tk-f">student_anmelden</span>(klausur):
+    matrikelnummer = <span class="tk-b">int</span>(<span class="tk-b">input</span>(<span class="tk-s">"Matrikelnummer: "</span>))
+    <span class="tk-k">if </span>matrikelnummer <span class="tk-k">not in </span>studenten:
+        <span class="tk-b">print</span>(<span class="tk-s">"Fehler: Student existiert nicht."</span>)
+    <span class="tk-k">elif </span>klausur.anmelden(studenten[matrikelnummer]):
+        <span class="tk-b">print</span>(<span class="tk-s">"Erfolg:"</span>, matrikelnummer)
+    <span class="tk-k">else</span>:
+        <span class="tk-b">print</span>(<span class="tk-s">"Fehler: maximale Teilnehmerzahl erreicht."</span>)
+
+
+<span class="tk-k">def </span><span class="tk-f">student_abmelden</span>(klausur):
+    matrikelnummer = <span class="tk-b">int</span>(<span class="tk-b">input</span>(<span class="tk-s">"Matrikelnummer: "</span>))
+    <span class="tk-k">if </span>klausur.abmelden(matrikelnummer):
+        <span class="tk-b">print</span>(<span class="tk-s">"Erfolg:"</span>, matrikelnummer)
+    <span class="tk-k">else</span>:
+        <span class="tk-b">print</span>(<span class="tk-s">"Fehler: Student ist nicht angemeldet."</span>)
+
+
+<span class="tk-k">def </span><span class="tk-f">note_eintragen</span>(klausur):
+    matrikelnummer = <span class="tk-b">int</span>(<span class="tk-b">input</span>(<span class="tk-s">"Matrikelnummer: "</span>))
+    note = <span class="tk-b">float</span>(<span class="tk-b">input</span>(<span class="tk-s">"Note: "</span>))
+    ergebnis = klausur.benoten(matrikelnummer, note)
+    <span class="tk-k">if </span>ergebnis == <span class="tk-s">"Teilnehmer"</span>:
+        <span class="tk-b">print</span>(<span class="tk-s">"Fehler: kein Teilnehmer mit dieser Matrikelnummer."</span>)
+    <span class="tk-k">elif </span>ergebnis == <span class="tk-s">"Noten"</span>:
+        <span class="tk-b">print</span>(<span class="tk-s">"Fehler: bereits 2 Noten fuer diese Klausur."</span>)
+    <span class="tk-k">else</span>:
+        <span class="tk-b">print</span>(<span class="tk-s">"Erfolg:"</span>, matrikelnummer)
+
+
+<span class="tk-k">def </span><span class="tk-f">klausur_verwalten</span>():
+    titel = <span class="tk-b">input</span>(<span class="tk-s">"Welche Klausur? "</span>)
+    <span class="tk-k">if </span>titel <span class="tk-k">not in </span>klausuren:
+        <span class="tk-b">print</span>(<span class="tk-s">"Fehler"</span>)
+        <span class="tk-k">return
+    </span>klausur = klausuren[titel]
+    <span class="tk-k">while </span><span class="tk-n">True</span>:
+        auswahl = <span class="tk-b">input</span>(<span class="tk-s">"Klausurmenue: "</span>)
+        <span class="tk-k">if </span>auswahl == <span class="tk-s">"Teilnehmer suchen"</span>:
+            teilnehmer_suchen(klausur)
+        <span class="tk-k">elif </span>auswahl == <span class="tk-s">"Student anmelden"</span>:
+            student_anmelden(klausur)
+        <span class="tk-k">elif </span>auswahl == <span class="tk-s">"Student abmelden"</span>:
+            student_abmelden(klausur)
+        <span class="tk-k">elif </span>auswahl == <span class="tk-s">"Note eintragen"</span>:
+            note_eintragen(klausur)
+        <span class="tk-k">elif </span>auswahl == <span class="tk-s">"Beenden"</span>:
+            <span class="tk-k">return
+
+
+def </span><span class="tk-f">main</span>():
+    <span class="tk-k">while </span><span class="tk-n">True</span>:
+        auswahl = <span class="tk-b">input</span>(<span class="tk-s">"Hauptmenue: "</span>)
+        <span class="tk-k">if </span>auswahl == <span class="tk-s">"Student erstellen"</span>:
+            student_erstellen()
+        <span class="tk-k">elif </span>auswahl == <span class="tk-s">"Klausur erstellen"</span>:
+            klausur_erstellen()
+        <span class="tk-k">elif </span>auswahl == <span class="tk-s">"Klausur verwalten"</span>:
+            klausur_verwalten()
+        <span class="tk-k">elif </span>auswahl == <span class="tk-s">"Beenden"</span>:
+            <span class="tk-k">break
+
+
+if </span>__name__ == <span class="tk-s">"__main__"</span>:
+    main()</pre>
+  <p>要点:</p>
+  <ul>
+    <li>h) <code>suche_noten</code> 用列表推导式, 只取课程名等于这门考试标题的成绩. 不用推导式的写法: 建空列表, <code class="lc">for (vorlesung, note) in self.noten:</code> 里 <code class="lc">if vorlesung == klausur.titel:</code> 就 <span class="nb"><code>append(note)</code>.</span></li>
+    <li>i) 判断「已有 2 个成绩」用的就是 <code class="lc">len(student.suche_noten(self)) &gt;= 2</code>; 查考生用 <code>suche_teilnehmer</code>, 正是提示要求复用的两个方法. g) 的 <code>abmelden</code> 同样先调用 <span class="nb"><code>suche_teilnehmer</code>.</span></li>
+    <li><code>anmelden</code> 里先检查学生是否已报名: 已报名就直接算成功, 不会重复, 也不会在考试满员时误报 <span class="nb">Teilnehmerzahl.</span></li>
+    <li>学号用 <code>int(input(…))</code> 转成整数, 成绩用 <code>float</code> (1.3、2.7 这类德国成绩); 学号输入非数字时程序会抛 ValueError, <span class="nb">题目没要求处理.</span></li>
+    <li>菜单提示文字题目没规定, 这里用 Hauptmenue / Klausurmenue; 自动测试只看提问顺序<span class="nb">和关键词.</span></li>
+  </ul>
+  <p><b>实际运行</b> (输入用一个脚本逐行喂给 <code>input()</code>, 下面把输入也显示在提示后面). 测试覆盖了每条报错: 重复学号、重复考试、不存在的考试、未报名的学号、不存在的学生、满员 (上限 1)、非考生录成绩、第三个成绩、<span class="nb">退考未报名的学生:</span></p>
+<pre data-lang="output">Hauptmenue: Student erstellen
+Matrikelnummer: 12345
+Name: Anna
+Erfolg: Anna 12345
+Hauptmenue: Student erstellen
+Matrikelnummer: 12345
+Name: Ben
+Fehler: Student existiert bereits.
+Hauptmenue: Student erstellen
+Matrikelnummer: 23456
+Name: Ben
+Erfolg: Ben 23456
+Hauptmenue: Klausur erstellen
+Titel: Info
+Maximale Teilnehmerzahl: 1
+Erfolg: Info 1
+Hauptmenue: Klausur erstellen
+Titel: Info
+Fehler: Klausur existiert bereits.
+Hauptmenue: Klausur verwalten
+Welche Klausur? Mathe
+Fehler
+Hauptmenue: Klausur verwalten
+Welche Klausur? Info
+Klausurmenue: Teilnehmer suchen
+Matrikelnummer: 12345
+Fehler: kein Teilnehmer mit dieser Matrikelnummer.
+Klausurmenue: Student anmelden
+Matrikelnummer: 99999
+Fehler: Student existiert nicht.
+Klausurmenue: Student anmelden
+Matrikelnummer: 12345
+Erfolg: 12345
+Klausurmenue: Student anmelden
+Matrikelnummer: 23456
+Fehler: maximale Teilnehmerzahl erreicht.
+Klausurmenue: Teilnehmer suchen
+Matrikelnummer: 12345
+Erfolg: Anna
+Klausurmenue: Note eintragen
+Matrikelnummer: 23456
+Note: 2.0
+Fehler: kein Teilnehmer mit dieser Matrikelnummer.
+Klausurmenue: Note eintragen
+Matrikelnummer: 12345
+Note: 4.3
+Erfolg: 12345
+Klausurmenue: Note eintragen
+Matrikelnummer: 12345
+Note: 2.7
+Erfolg: 12345
+Klausurmenue: Note eintragen
+Matrikelnummer: 12345
+Note: 1.0
+Fehler: bereits 2 Noten fuer diese Klausur.
+Klausurmenue: Student abmelden
+Matrikelnummer: 23456
+Fehler: Student ist nicht angemeldet.
+Klausurmenue: Student abmelden
+Matrikelnummer: 12345
+Erfolg: 12345
+Klausurmenue: Teilnehmer suchen
+Matrikelnummer: 12345
+Fehler: kein Teilnehmer mit dieser Matrikelnummer.
+Klausurmenue: Beenden
+Hauptmenue: Beenden</pre>
+</details>
+<div class="warn"><p><b>原文笔误:</b> a) Die Note des Studenten werden 应为 Die Noten … werden; c) keine neuer Student 应为 kein neuer Student; d) inforiert 应为 informiert; f) Existiert keine Student 应为 kein Student; g) entsprechednen 应为 entsprechenden; i) eine entsprechen Fehlermeldung 应为 <span class="nb">entsprechende.</span></p></div>
+<div class="warn"><p><b>原题前后不一致:</b> b) 说选「Klausur verwalten」后要问管理哪一门「Vorlesung」, 不存在时报错; 但程序里管理的对象是考试 (Klausur), 按考试标题查找. 这里的 Vorlesung 应理解为 Klausur. 同样, 成绩对里存的「Vorlesungsname」实际就是考试标题, 否则 <code>suche_noten(klausur)</code> <span class="nb">没法按考试找成绩.</span></p></div>
+</article>
+
+<article id="b9-2">
+<h3>9-2 用推导式做统计 (家庭作业)<br><span class="de-title"><span class="seg">Aufgabe 9-2 ·</span> <span class="seg">Datenstrukturen</span></span></h3>
+<div class="card de">
+  <span class="folie">Übungsblatt 9 · Aufgabe 9-2 · Hausaufgabe</span>
+  <p>In dieser Aufgabe werden Sie Ihr Verwaltungsprogramm aus Aufgabe 9-1 um zusätzliche Funktionen erweitern. Nehmen Sie daher für alle folgenden Teilaufgaben das Programm <code>klausurverwaltung.py</code> aus der Lösung von Aufgabe 9-1 zur Grundlage, welches Sie mit der Lösung der Präsenzaufgaben von Moodle herunterladen können. Nennen Sie Ihr Programm <code>klausurverwaltungH.py</code>. Lösen Sie jede Aufgabe einmal mit der in der Aufgabenstellung angegebenen Comprehension und einmal ohne eine <span class="nb">Comprehension.</span></p>
+  <p><b>a)</b> Erweitern Sie Ihr Programm um eine Ereignisbehandlung für die Eingabe <code class="lc">Durchschnittsnote Klausur</code>, welche die Durchschnittsnote aller Teilnehmer einer Klausur zu berechnen. Die Programmlogik inklusive der Nutzerabfragen, soll dabei in eine eigene Funktion <code class="lc">berechne_durchschnittsnote(klausur)</code> ausgelagert werden. Beachten Sie dabei zum Einen, dass Sie dabei nur den Durchschnitt aller schon benoteter Teilnehmer berechnen und zum Anderen, dass wenn ein Teilnehmer mehrere Noten für eine Klausur hat die Bessere zählt. Der Benutzer soll anschließend über die Durchschnittsnote informiert werden. Lösen Sie diese Aufgabe auch mit einer List <span class="nb">Comprehension.</span></p>
+  <p>Hinweis: Beachten Sie, dass Sie bei dieser Aufgabe auch die Klasse <code>Klausur</code> erweitern müssen. Nutzen Sie auch die Funktion <code>suche_noten(klausur)</code> der Klasse <span class="nb"><code>Student</code>.</span></p>
+  <p><b>b)</b> Erweitern Sie Ihr Programm um eine Ereignisbehandlung für die Eingabe <code class="lc">Teilnehmer mit Note</code>, welche eine Menge von allen Teilnehmern einer Klausur, die diese Note haben, zurückgegeben werden soll. Die Programmlogik inklusive der Nutzerabfragen, soll dabei in eine eigene Funktion <code class="lc">suche_teilnehmer_mit_note(klausur)</code> ausgelagert werden. Zunächst soll abgefragt werden, für welche Note er die Studenten wissen möchte. Anschließend soll in der aktuellen Klausur nach diesen Studenten gesucht werden und der Nutzer über das Ergebnis informiert werden. Lösen Sie diese Aufgabe auch mit einer Set <span class="nb">Comprehension.</span></p>
+  <p>Damit Ihr Programm von den automatischen Tests geprüft werden kann, soll die Ausgabe zuerst die gesucht Note wiederholen, bevor die Matrikelnummern alle gefundenen Studenten nacheinander ausgegeben <span class="nb">werden.</span></p>
+  <p>Hinweis: Beachten Sie, dass Sie bei dieser Aufgabe auch die Klasse <code>Klausur</code> erweitern müssen. Nutzen Sie auch die Funktion <code>suche_noten(klausur)</code> der Klasse <span class="nb"><code>Student</code>.</span></p>
+  <p><b>c)</b> Erweitern Sie Ihr Programm um eine Ereignisbehandlung für die Eingabe <code class="lc">Ueberblick Studenten</code>, wodurch eine Zuordnung erzeugt werden soll, die zu jedem Studenten alle bestandenen Vorlesungen angibt, d.h. alle Vorlesungen in denen eine Note &lt;= 4 erreicht wurde. Die Programmlogik inklusive der Nutzerabfragen, soll dabei in eine eigene Funktion <code class="lc">suche_bestandene_klausuren_pro_student()</code> ausgelagert werden. Der Nutzer soll über das Ergebnis informiert werden. Lösen Sie diese Aufgabe auch mit einer Dict <span class="nb">Comprehension.</span></p>
+  <p>Damit Ihr Programm von den automatischen Tests geprüft werden kann, soll die Ausgabe für jeden Studenten nacheinander zuerst dessen Matrikelnummer nennen, gefolgt von einer Aufzählung über die bestandenen <span class="nb">Klausuren.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 在 9-1 的官方答案基础上扩展, 存为 <code>klausurverwaltungH.py</code>. 每题都写两版: 一版用指定的推导式, 一版不用. a) 新功能「Durchschnittsnote Klausur」: 算一门考试所有考生的平均分, 只算已有成绩的考生, 有两个成绩的取较好的那个; 用列表推导式. b) 「Teilnehmer mit Note」: 问一个成绩, 返回这门考试里得了这个成绩的所有考生的集合; 输出先重复这个成绩, 再依次列出学号; 用集合推导式. c) 「Ueberblick Studenten」(主菜单): 为每个学生列出所有通过的课程 (成绩 ≤ 4); 输出每个学生先写学号, 再列课程; <span class="nb">用字典推导式.</span></p>
+  <p><b>思路:</b> 三题都靠 9-1 的 <code>suche_noten</code>. 德国成绩越小越好, 所以「较好的成绩」是 <code>min</code>. 推导式的三种形状: <code class="lc">[表达式 for … if …]</code>、<code class="lc">{表达式 for … if …}</code>、<code class="lc">{键: 值 for … if …}</code>; 改写成循环时, 分别对应 <code>append</code>、<code>add</code>、<span class="nb"><code>d[键] = 值</code>.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>Klausur 新增的方法</b> (各有推导式和普通<span class="nb">循环两版):</span></p>
+<pre data-lang="python">    <span class="tk-k">def </span><span class="tk-f">durchschnittsnote</span>(<span class="tk-b">self</span>):
+        <span class="tk-c"># nur benotete Teilnehmer, von mehreren Noten zaehlt die bessere (kleinere)
+        </span>beste = [<span class="tk-b">min</span>(s.suche_noten(<span class="tk-b">self</span>)) <span class="tk-k">for </span>s <span class="tk-k">in </span><span class="tk-b">self</span>.teilnehmer.values()
+                 <span class="tk-k">if </span>s.suche_noten(<span class="tk-b">self</span>)]
+        <span class="tk-k">if not </span>beste:
+            <span class="tk-k">return </span><span class="tk-n">None
+        </span><span class="tk-k">return </span><span class="tk-b">sum</span>(beste) / <span class="tk-b">len</span>(beste)
+
+    <span class="tk-k">def </span><span class="tk-f">durchschnittsnote_ohne</span>(<span class="tk-b">self</span>):
+        beste = []
+        <span class="tk-k">for </span>s <span class="tk-k">in </span><span class="tk-b">self</span>.teilnehmer.values():
+            noten = s.suche_noten(<span class="tk-b">self</span>)
+            <span class="tk-k">if </span>noten:
+                beste.append(<span class="tk-b">min</span>(noten))
+        <span class="tk-k">if not </span>beste:
+            <span class="tk-k">return </span><span class="tk-n">None
+        </span><span class="tk-k">return </span><span class="tk-b">sum</span>(beste) / <span class="tk-b">len</span>(beste)
+
+    <span class="tk-k">def </span><span class="tk-f">teilnehmer_mit_note</span>(<span class="tk-b">self</span>, note):
+        <span class="tk-k">return </span>{nr <span class="tk-k">for </span>nr, s <span class="tk-k">in </span><span class="tk-b">self</span>.teilnehmer.items()
+                <span class="tk-k">if </span>note <span class="tk-k">in </span>s.suche_noten(<span class="tk-b">self</span>)}
+
+    <span class="tk-k">def </span><span class="tk-f">teilnehmer_mit_note_ohne</span>(<span class="tk-b">self</span>, note):
+        ergebnis = <span class="tk-b">set</span>()
+        <span class="tk-k">for </span>nr, s <span class="tk-k">in </span><span class="tk-b">self</span>.teilnehmer.items():
+            <span class="tk-k">if </span>note <span class="tk-k">in </span>s.suche_noten(<span class="tk-b">self</span>):
+                ergebnis.add(nr)
+        <span class="tk-k">return </span>ergebnis</pre>
+  <p><b>新增的交互函数</b> (c 也写了两版), 再把三项加进菜单: a、b 加在考试子菜单, <span class="nb">c 加在主菜单:</span></p>
+<pre data-lang="python"><span class="tk-k">def </span><span class="tk-f">berechne_durchschnittsnote</span>(klausur):
+    schnitt = klausur.durchschnittsnote()
+    <span class="tk-k">if </span>schnitt <span class="tk-k">is </span><span class="tk-n">None</span>:
+        <span class="tk-b">print</span>(<span class="tk-s">"Fehler: noch keine Noten eingetragen."</span>)
+    <span class="tk-k">else</span>:
+        <span class="tk-b">print</span>(<span class="tk-s">"Durchschnittsnote:"</span>, <span class="tk-b">round</span>(schnitt, <span class="tk-n">2</span>))
+
+
+<span class="tk-k">def </span><span class="tk-f">suche_teilnehmer_mit_note</span>(klausur):
+    note = <span class="tk-b">float</span>(<span class="tk-b">input</span>(<span class="tk-s">"Note: "</span>))
+    <span class="tk-b">print</span>(note, end=<span class="tk-s">""</span>)
+    <span class="tk-k">for </span>nr <span class="tk-k">in </span><span class="tk-b">sorted</span>(klausur.teilnehmer_mit_note(note)):
+        <span class="tk-b">print</span>(<span class="tk-s">""</span>, nr, end=<span class="tk-s">""</span>)
+    <span class="tk-b">print</span>()
+
+
+<span class="tk-k">def </span><span class="tk-f">suche_bestandene_klausuren_pro_student</span>():
+    bestanden = {nr: {v <span class="tk-k">for </span>(v, n) <span class="tk-k">in </span>s.noten <span class="tk-k">if </span>n &lt;= <span class="tk-n">4</span>}
+                 <span class="tk-k">for </span>nr, s <span class="tk-k">in </span>studenten.items()}
+    <span class="tk-k">for </span>nr <span class="tk-k">in </span>bestanden:
+        <span class="tk-b">print</span>(nr, <span class="tk-s">", "</span>.join(<span class="tk-b">sorted</span>(bestanden[nr])))
+
+
+<span class="tk-k">def </span><span class="tk-f">suche_bestandene_klausuren_pro_student_ohne</span>():
+    bestanden = {}
+    <span class="tk-k">for </span>nr, s <span class="tk-k">in </span>studenten.items():
+        vorlesungen = <span class="tk-b">set</span>()
+        <span class="tk-k">for </span>(v, n) <span class="tk-k">in </span>s.noten:
+            <span class="tk-k">if </span>n &lt;= <span class="tk-n">4</span>:
+                vorlesungen.add(v)
+        bestanden[nr] = vorlesungen
+    <span class="tk-k">for </span>nr <span class="tk-k">in </span>bestanden:
+        <span class="tk-b">print</span>(nr, <span class="tk-s">", "</span>.join(<span class="tk-b">sorted</span>(bestanden[nr])))</pre>
+  <ul>
+    <li>a) <code class="lc">if s.suche_noten(self)</code> 过滤掉还没有成绩的考生 (空列表为假), <code>min</code> 取较好的成绩. 一个成绩都没有时不能除以 0, <span class="nb">返回 None 并报错.</span></li>
+    <li>b) 判断条件用 <code class="lc">note in s.suche_noten(self)</code>: 只要这门考试里得过这个成绩就算. 集合推导式的结果是学号的集合; 输出时 <code>sorted</code> 一下, <span class="nb">测试结果才稳定.</span></li>
+    <li>c) 字典推导式的值本身是一个集合推导式: 同一门课两次都及格 (第二次是为了提高分数) 也只列一次. 没通过任何课的学生值是空集合, <span class="nb">输出只有学号.</span></li>
+  </ul>
+  <p><b>实际运行:</b> 三个学生报名 Info; Anna 先 5.0 后 2.0, Ben 3.0, Cem 没有成绩; Ben 另考 <span class="nb">Mathe 4.0:</span></p>
+<pre data-lang="output">Hauptmenue: Student erstellen
+Matrikelnummer: 1
+Name: Anna
+Erfolg: Anna 1
+Hauptmenue: Student erstellen
+Matrikelnummer: 2
+Name: Ben
+Erfolg: Ben 2
+Hauptmenue: Student erstellen
+Matrikelnummer: 3
+Name: Cem
+Erfolg: Cem 3
+Hauptmenue: Klausur erstellen
+Titel: Info
+Maximale Teilnehmerzahl: 10
+Erfolg: Info 10
+Hauptmenue: Klausur erstellen
+Titel: Mathe
+Maximale Teilnehmerzahl: 10
+Erfolg: Mathe 10
+Hauptmenue: Klausur verwalten
+Welche Klausur? Info
+Klausurmenue: Durchschnittsnote Klausur
+Fehler: noch keine Noten eingetragen.
+Klausurmenue: Student anmelden
+Matrikelnummer: 1
+Erfolg: 1
+Klausurmenue: Student anmelden
+Matrikelnummer: 2
+Erfolg: 2
+Klausurmenue: Student anmelden
+Matrikelnummer: 3
+Erfolg: 3
+Klausurmenue: Note eintragen
+Matrikelnummer: 1
+Note: 5.0
+Erfolg: 1
+Klausurmenue: Note eintragen
+Matrikelnummer: 1
+Note: 2.0
+Erfolg: 1
+Klausurmenue: Note eintragen
+Matrikelnummer: 2
+Note: 3.0
+Erfolg: 2
+Klausurmenue: Durchschnittsnote Klausur
+Durchschnittsnote: 2.5
+Klausurmenue: Teilnehmer mit Note
+Note: 5.0
+5.0 1
+Klausurmenue: Teilnehmer mit Note
+Note: 3.0
+3.0 2
+Klausurmenue: Beenden
+Hauptmenue: Klausur verwalten
+Welche Klausur? Mathe
+Klausurmenue: Student anmelden
+Matrikelnummer: 2
+Erfolg: 2
+Klausurmenue: Note eintragen
+Matrikelnummer: 2
+Note: 4.0
+Erfolg: 2
+Klausurmenue: Beenden
+Hauptmenue: Ueberblick Studenten
+1 Info
+2 Info, Mathe
+3 
+Hauptmenue: Beenden</pre>
+  <p>平均分 (2.0 + 3.0) / 2 = 2.5: Anna 取较好的 2.0, Cem 没有成绩不计入. 查 5.0 找到 Anna: 题目问的是「得过这个成绩」, 被提高掉的 5.0 也算. 概览里 Anna 的 5.0 没有通过, 但 2.0 通过了 Info. 两版写法的结果也逐一对比过, <span class="nb">完全相同.</span></p>
+  <p>易错: 不能用 <code class="lc">sum(beste) / len(self.teilnehmer)</code>, 那样没成绩的考生也<span class="nb">算进分母.</span></p>
+</details>
+<div class="add"><p>b) 的「diese Note haben」也可以理解为「计入的成绩 (较好的那个) 等于这个成绩」, 那就把条件改成 <code class="lc">s.suche_noten(self) and min(s.suche_noten(self)) == note</code>, 这时上例里查 5.0 结果为空. 题目提示只说要用 <code>suche_noten</code>, 两种理解都说得通, 提交时在注释里写明采<span class="nb">用哪一种.</span></p></div>
+<div class="warn"><p><b>原文笔误:</b> a) welche die Durchschnittsnote … zu berechnen 应为 welche … berechnet (或 um … zu berechnen); b) welche eine Menge … zurückgegeben werden soll 应为 durch die … zurückgegeben werden soll; die gesucht Note 应为 die gesuchte Note; die Matrikelnummern alle gefundenen Studenten 应为 aller gefundenen <span class="nb">Studenten.</span></p></div>
+</article>
+</section>
+
 </main>
 <script id="glass-js">
 /* 视觉层 v7 (= 样例 v21): 点阵背景 + 渐变底色; 讲解 = 打孔卡 + 字符边, 补充 = 信号包, 纠错 = LED 校对, 答案 = 钥匙 + 翻牌, 表格 = 准星, 公式 = 字符边.

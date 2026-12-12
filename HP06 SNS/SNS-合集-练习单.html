@@ -1154,6 +1154,8 @@
       <a href="#u6">练习 6 · 句法功能</a>
           <a href="#a7">作业单 7 · 复杂句分析</a>
       <a href="#u7">练习 7 · 复杂句与从句类型</a>
+      <a href="#a8">作业单 8 · 特征与合一</a>
+      <a href="#u8">练习 8 · 类型层级与 FCFG</a>
 </nav>
   </div>
 </header>
@@ -5273,6 +5275,370 @@ g) 1 to 2 mark | 2 go 7 csubj/xcomp | 3 now 2 advmod | 4 would 7 aux | 5 be 7 co
 <div class="warn"><p><b>题目笔误:</b> 「Der erste Nebensatz ist durch eine Konjunktion eingeleitet, der zweite … ohne Einleitewort」说反了: 第一句 er habe kein Geld 没有引导词, 第二句才由 dass <span class="nb">引导.</span></p></div>
 </article>
 </section>
+
+<!-- ======================= A8 ======================= -->
+<section class="part" id="a8">
+<h2>作业单 8<br><span class="de-title">Aufgabenblatt 8</span><small><span class="rl">对应 <a href="SNS-08-语法特征与特征结构.html#kasagr">SNS 08 · 格与一致</a>、<a href="SNS-08-语法特征与特征结构.html#unisub">合一与包含</a>、<a href="SNS-08-语法特征与特征结构.html#typ">类型层级</a>;</span><span class="rl">源文件 08-aufgaben-solution.ipynb (「08 - Aufgabenblatt (Lösung)」);</span><span class="rl">所有代码已用 NLTK 3.10 实际运行, 输出与 notebook 一致.</span></small></h2>
+
+<article id="a8-1">
+<h3>题 1: 哪条形态句法约束被违反<br><span class="de-title">Aufgabe 1 - Kasusrektion, Agreement und Subkategorisierung</span></h3>
+<div class="card de">
+  <span class="folie">Aufgabenblatt 8 · Aufgabe 1</span>
+  <p><b>Welche der folgenden morphosyntaktischen Beschränkungen ist in den unteren Sätzen jeweils verletzt?</b></p>
+  <ol>
+    <li><b>Kasusrektion</b></li>
+    <li><b>Agreement</b> (nominale oder verbale <span class="nb">Kongruenz)</span></li>
+    <li><b>Subkategorisierung</b> (Anzahl und Art der verbalen <span class="nb">Argumente)</span></li>
+  </ol>
+  <p>(i) <i>Das Hund läuft schnell.</i><br>(ii) <i>Den Hund läuft schnell.</i><br>(iii) <i>Die Hunde läuft schnell.</i><br>(iv) <i>Der Hund glaubt schnell.</i></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 下面每个句子分别违反了哪一种形态句法约束: 格支配、一致 (名词性或动词性)、次范畴化 (动词论元的个<span class="nb">数和种类)?</span></p>
+  <p><b>思路:</b> 先看主语 NP 内部冠词和名词是否一致, 再看主语的格, 再看主语和动词的人称、数, 最后看动词要不要<span class="nb">别的论元.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <ul>
+    <li>(i) 名词性一致: das 是中性, Hund 是阳性 (GEN neutr vs. <span class="nb">mask).</span></li>
+    <li>(ii) 格支配: 主语 NP 必须是主格, <span class="nb">den Hund 是宾格.</span></li>
+    <li>(iii) 动词性一致: die Hunde 是复数, läuft 是单数 (NUM pl vs. sg); <span class="nb">应为 laufen.</span></li>
+    <li>(iv) 次范畴化: glauben 要一个补足语 (dass 从句、宾格宾语或 an + 宾格), <span class="nb">这里缺了.</span></li>
+  </ul>
+  <p>易错: (iv) 里 schnell 是状语, 不是论元, 不能补上 glauben <span class="nb">缺的位置.</span></p>
+</details>
+<div class="add"><p>(iv) 严格说有争议: glauben 有一个不带补足语的用法「信教」(Er glaubt nicht mehr), 所以 Der Hund glaubt 本身不算完全不合语法; 加上 schnell 后才明显不通. 题目按「glauben 需要补足语」的<span class="nb">读法来判.</span></p></div>
+</article>
+
+<article id="a8-2">
+<h3>题 2: 合一与包含<br><span class="de-title">Aufgabe 2 - Unifikation und Subsumption</span></h3>
+<div class="card de">
+  <span class="folie">Aufgabenblatt 8 · Aufgabe 2</span>
+  <p><b>a) Stehen die beiden folgenden Merkmalstrukturen in einer Subsumptions- und/oder Unifikationsbeziehung? Wenn ja, geben Sie das Ergebnis der Subsumption bzw. Unifikation an, erläutern Sie andernfalls:</b></p>
+<pre data-lang="python">f0 = FeatStruct(<span class="tk-s">"[NUM=pl, GEN=neutr]"</span>)
+f1 = FeatStruct(<span class="tk-s">"[AGR=[NUM=pl, GEN=neutr]]"</span>)</pre>
+  <p><b>b)</b> (gleiche <span class="nb">Fragestellung)</span></p>
+<pre data-lang="python">f0 = FeatStruct(<span class="tk-s">"[NUM=pl, GEN=neutr]"</span>)
+f1 = FeatStruct(<span class="tk-s">"[]"</span>) <span class="tk-c">#allgemeinste feature structure (⊥ "bottom")</span></pre>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 下面两个特征结构之间有没有包含关系和/或合一关系? 有就给出结果, <span class="nb">没有就解释原因.</span></p>
+  <p><b>思路:</b> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8193em;vertical-align:-0.136em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⊑</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span> (A 包含 B) 意思是 A 的每条路径和值在 B 里都有, A 更一般. 合一是两边信息的并, 只要没有同一路径取不同值就成功. 注意 a) 两个结构的路径不同: 一个是 NUM, 另一个是 <span class="nb">AGR|NUM.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>a)</b> 没有包含关系: f0 的路径是 NUM、GEN, f1 的路径是 AGR NUM、AGR GEN, 互不出现在对方里. 但可以合一: 没有共享路径, 也就没有冲突, <span class="nb">结果是两者的并:</span></p>
+<pre data-lang="python">f0.subsumes(f1)   <span class="tk-c"># False
+</span>f1.subsumes(f0)   <span class="tk-c"># False
+</span><span class="tk-b">print</span>(f0.unify(f1))</pre>
+<pre data-lang="output">[ AGR = [ GEN = 'neutr' ] ]
+[       [ NUM = 'pl'    ] ]
+[                         ]
+[ GEN = 'neutr'           ]
+[ NUM = 'pl'              ]</pre>
+  <p><b>b)</b> 空结构 [] 是最一般的特征结构 (⊥), 包含一切结构: <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1076em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⊑</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1076em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>,</span><!--/mt--> 反过来不成立. 和 ⊥ 合一得到另一方本身, <span class="nb">结果就是 f0.</span></p>
+<pre data-lang="python">f0.subsumes(f1)   <span class="tk-c"># False
+</span>f1.subsumes(f0)   <span class="tk-c"># True
+</span><span class="tk-b">print</span>(f0.unify(f1))</pre>
+<pre data-lang="output">[ GEN = 'neutr' ]
+[ NUM = 'pl'    ]</pre>
+  <p>易错: a) 里两个结构「内容一样」, 但特征路径不同, 在特征结构理论里就是不同的信息. 合一结果因此同时有 NUM 和 <span class="nb">AGR|NUM.</span></p>
+</details>
+</article>
+
+<article id="a8-3">
+<h3>题 3: 带结构共享的合一<br><span class="de-title">Aufgabe 3 - Unifikation</span></h3>
+<div class="card de">
+  <span class="folie">Aufgabenblatt 8 · Aufgabe 3</span>
+  <p><b>Gegeben seien folgende Merkmalstrukturen:</b></p>
+<pre data-lang="python">f1 = FeatStruct(
+    <span class="tk-s">'[Vorname=Max, Nachname=Mustermann,' </span>+
+    <span class="tk-s">'Privat=[Strasse=Hauptstrasse, Ort=[Stadt=Muenchen]]]'
+</span>)
+f2 = FeatStruct(
+    <span class="tk-s">'[Arbeit=[Strasse="Oettingenstrasse", Ort=(1)[Stadt=Muenchen]],' </span>+
+    <span class="tk-s">'Privat=[Ort-&gt;(1)]]'</span>)
+f3 = FeatStruct(
+    <span class="tk-s">'[Strasse="Hauptstrasse"]'
+</span>)
+f4 = FeatStruct(
+    <span class="tk-s">'[Privat=[Strasse="Hauptstrasse", Ort=[Stadt=Passau]]]'
+</span>)</pre>
+  <p><b>a) Unifizieren f1 und f4? Gegeben Sie ggf. das Ergebnis an.</b></p>
+  <p><b>b) Unifizieren f2 und f3? Gegeben Sie ggf. das Ergebnis an.</b></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 给出四个特征结构 (一个人的姓名、私人地址、工作地址). a) f1 和 f4 能合一吗? b) f2 和 f3 能合一吗? <span class="nb">能就给出结果.</span></p>
+  <p><b>思路:</b> 逐条比较共同的路径. f2 里 <code>(1)</code> 是结构共享: 工作地址的 Ort 和私人地址的 Ort <span class="nb">是同一个对象.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>a)</b> 不能: 路径 Privat Ort Stadt 在 f1 里是 Muenchen, 在 f4 里是 Passau, 冲突. <code>print(f1.unify(f4))</code> 输出 <span class="nb"><code>None</code>.</span></p>
+  <p><b>b)</b> 能: f3 只有顶层的 Strasse, f2 顶层没有 Strasse (只有 Arbeit、Privat 里面才有), 不冲突. 结果是 f2 加上顶层的 <span class="nb">Strasse:</span></p>
+<pre data-lang="output">[           [ Ort     = (1) [ Stadt = 'Muenchen' ] ] ]
+[ Arbeit  = [                                      ] ]
+[           [ Strasse = 'Oettingenstrasse'         ] ]
+[                                                    ]
+[ Privat  = [ Ort -&gt; (1) ]                           ]
+[                                                    ]
+[ Strasse = 'Hauptstrasse'                           ]</pre>
+  <p>易错: f3 的 Strasse 是顶层特征, 和 Arbeit Strasse (Oettingenstrasse) 不是同一条路径, 所以不冲突. 结果在语义上很怪 (一个人顶层有条街), <span class="nb">但形式上完全合法.</span></p>
+</details>
+</article>
+
+<article id="a8-4">
+<h3>题 4: 类型层级<br><span class="de-title">Aufgabe 4 - Typhierarchie</span></h3>
+<div class="card de">
+  <span class="folie">Aufgabenblatt 8 · Aufgabe 4</span>
+  <p><b>Gegeben sei folgende Typhierarchie:</b></p>
+  <div class="math-block"><div class="math-block"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8304em;vertical-align:-0.136em;"></span><span class="mord">⊥</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⊑</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">Singular</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">⊥</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⊑</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">nonSingular</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">nonSingular</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⊑</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">Plural</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">nonSingular</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⊑</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord">Dual</span></span></span></span></span></span></div></div>
+  <p><b>a) Implementieren Sie ein Feature <code>NUMBER</code>, das der vorgegebenen Typhierarchie entspricht.</b> Hier muss die Typhierarchie in Form eines Dictionary definiert <span class="nb">werden.</span></p>
+  <p><b>b) Geben Sie eine (nicht-leere) Merkmalstruktur <code>f1</code> aus der Typhierarchie an, sodass gilt: <code>f1</code> subsumiert <code>f0</code>.</b></p>
+  <p><b>c) … sodass gilt: <code>f1</code> subsumiert NICHT <code>f0</code>.</b></p>
+  <p><b>d) … sodass gilt: <code>f1</code> und <code>f0</code> unifizieren.</b> Überlegen Sie auch, ob <code>f1</code> und <code>f0</code> in einer Subsumptionsbeziehung stehen <span class="nb">können.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 给定类型层级: ⊥ 之下是 Singular 和 nonSingular, nonSingular 之下是 Plural 和 Dual <span class="mt">(<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7719em;vertical-align:-0.136em;"></span><span class="mrel">⊑</span></span></span></span></span><!--/mt--> 左边更一般). a) 实现一个符合这个层级的特征 NUMBER (层级写成字典). b)–d) 给出一个非空的 f1, 使它包含 f0 / 不包含 f0 / 能和 f0 合一, 并想想后者能否同时有包含关系. b) c) 里 f0 是 <code>[*NUMBER*=Dual]</code>, d) 里 f0 是 <span class="nb"><code>[PERS=1]</code>.</span></p>
+  <p><b>思路:</b> 字典的键是类型, 值是它直接下面 (更具体) 的类型. 两个类型能合一, 当且仅当它们有共同的下位类型, <span class="nb">结果取最一般的那个.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>a)</b></p>
+<pre data-lang="python">type_hierarchy = {
+    <span class="tk-s">"Singular"</span>: [],
+    <span class="tk-s">"nonSingular"</span>: [<span class="tk-s">"Plural"</span>, <span class="tk-s">"Dual"</span>],
+    <span class="tk-s">"Plural"</span>: [],
+    <span class="tk-s">"Dual"</span>: [],
+}
+NUMBER = HierarchicalFeature(<span class="tk-s">"NUMBER"</span>, type_hierarchy)
+reader = FeatStructReader(features=(NUMBER,))</pre>
+  <p><code>HierarchicalFeature</code> 是 notebook 开头给出的辅助类: 先算出层级的自反传递闭包 (每个类型连同它所有的下位类型), 检查没有两个不同类型互相包含 (反对称), 合一两个值时在两者的下位类型的交集里取最一般的一个, <span class="nb">交集为空就失败.</span></p>
+  <p><b>b)</b> f1 = <code>[*NUMBER*=nonSingular]</code>: nonSingular 比 Dual 一般, 所以 <code>f1.subsumes(f0)</code> 为 True, 反过来 False, 合一结果是更具体的 <span class="nb"><code class="lc">[ *NUMBER* = 'Dual' ]</code>.</span></p>
+  <p><b>c)</b> f1 = <code>[*NUMBER*=Plural]</code> (或 Singular): Plural 和 Dual 互不包含, 两个方向的 <code>subsumes</code> 都是 False, 也没有共同的下位类型, <span class="nb">合一输出 <code>None</code>.</span></p>
+  <p><b>d)</b> f0 = <code>[PERS=1]</code>, f1 = <code>[*NUMBER*=Singular]</code>: 两个结构的特征不同, <span class="nb">合一得到</span></p>
+<pre data-lang="output">[ *NUMBER* = 'Singular' ]
+[ PERS     = 1          ]</pre>
+  <p>两个方向的包含都是 False: 各自有对方没有的信息. 能合一的两个结构可以有包含关系 (如 b), 也可以没有 (如 d); 有包含关系的两个结构一定能合一, <span class="nb">结果就是更具体的那个.</span></p>
+  <p>NLTK 里特征名写成 <code>*NUMBER*</code>, 星号表示这是自定义的特殊特征 (和内置的 <code>*type*</code> 同一类), <span class="nb">不是普通字符串值.</span></p>
+</details>
+</article>
+</section>
+
+<!-- ======================= U8 ======================= -->
+<section class="part" id="u8">
+<h2>练习 8<br><span class="de-title">Übung 8</span><small><span class="rl">对应 <a href="SNS-08-语法特征与特征结构.html#unisub">SNS 08 · 合一与包含</a>、<a href="SNS-08-语法特征与特征结构.html#typuni">带类型的合一</a>、<a href="SNS-09-基于特征的文法.html#german">SNS 09 · 德语格与一致</a>;</span><span class="rl">源文件 08-uebung-solution.ipynb (「08 - Übung (Lösung)」);</span><span class="rl">所有代码已用 NLTK 3.10 实际运行, 输出与 notebook 一致.</span></small></h2>
+
+<article id="u8-1">
+<h3>题 1: 哪条约束被违反<br><span class="de-title">Aufgabe 1 - Kasusrektion, Agreement und Subkategorisierung</span></h3>
+<div class="card de">
+  <span class="folie">Übung 8 · Aufgabe 1</span>
+  <p><b>Welche der folgenden morphosyntaktischen Beschränkungen ist in den unteren Sätzen jeweils verletzt?</b></p>
+  <ol>
+    <li><b>Kasusrektion</b></li>
+    <li><b>Agreement</b> (nominale oder verbale <span class="nb">Kongruenz)</span></li>
+    <li><b>Subkategorisierung</b> (Anzahl und Art der verbalen <span class="nb">Argumente)</span></li>
+  </ol>
+  <p>(i) <i>Ich beobachtet den Mond.</i><br>(ii) <i>Ich beobachte dem Mond.</i><br>(iii) <i>Ich beobachte das Monde.</i><br>(iii) <i>Ich beobachte ihm den Mond.</i></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 同作业单题 1: 每句违反的是格支配、一致, <span class="nb">还是次范畴化?</span></p>
+  <p><b>思路:</b> beobachten 是及物动词, 要一个主格主语和一个宾格宾语, <span class="nb">不带与格宾语.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <ul>
+    <li>(i) 动词性一致: ich 是第一人称, beobachtet 是第三人称 (PERS 1 vs. 3); 应为 <span class="nb">beobachte.</span></li>
+    <li>(ii) 格支配: beobachten 支配宾格, <span class="nb">dem Mond 是与格.</span></li>
+    <li>(iii) 名词性一致: das 是中性单数, Monde 是阳性复数 (GEN neutr vs. mask, NUM sg vs. <span class="nb">pl).</span></li>
+    <li>(iv) 次范畴化: beobachten 没有间接的与格宾语, <span class="nb">ihm 多了一个论元.</span></li>
+  </ul>
+</details>
+<div class="warn"><p><b>原题笔误:</b> 第四个句子的编号又写成了 (iii), <span class="nb">应为 (iv).</span></p></div>
+</article>
+
+<article id="u8-2">
+<h3>题 2: 合一与包含<br><span class="de-title">Aufgabe 2 - Unifikation und Subsumption</span></h3>
+<div class="card de">
+  <span class="folie">Übung 8 · Aufgabe 2</span>
+  <p><b>a)–d) Stehen die beiden folgenden Merkmalstrukturen in einer Subsumptions- und/oder Unifikationsbeziehung? Wenn ja, geben Sie das Ergebnis der Subsumption bzw. Unifikation an, erläutern Sie andernfalls:</b></p>
+<pre data-lang="python"><span class="tk-c"># a)
+</span>f0 = FeatStruct(<span class="tk-s">"[AGR=[NUM=sg]]"</span>) <span class="tk-c">#allgemeiner
+</span>f1 = FeatStruct(<span class="tk-s">"[AGR=[NUM=sg, PERS=3]]"</span>) <span class="tk-c">#spezifischer, mehr Informationen
+# b)
+</span>f0 = FeatStruct(<span class="tk-s">"[]"</span>) <span class="tk-c">#allgemeinste feature structure (⊥ "bottom")
+</span>f1 = FeatStruct(<span class="tk-s">"[AGR=[NUM=sg, PERS=3]]"</span>)
+<span class="tk-c"># c)
+</span>f0 = FeatStruct(<span class="tk-s">"[AGR=[NUM=sg, CASE=nom]]"</span>)
+f1 = FeatStruct(<span class="tk-s">"[AGR=[NUM=sg, PERS=3]]"</span>)
+<span class="tk-c"># d)
+</span>f0 = FeatStruct(<span class="tk-s">"[AGR=[NUM=pl]]"</span>)
+f1 = FeatStruct(<span class="tk-s">"[AGR=[NUM=sg, PERS=3]]"</span>)</pre>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 四对特征结构, 各自判断有无包含关系、能否合一, <span class="nb">给出结果或解释.</span></p>
+  <p><b>思路:</b> 逐对比较 AGR 里面的特征: 一方的信息是否全在另一方里 (包含); 有没有同一特征取不同值 <span class="nb">(合一失败).</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <div class="tablewrap"><table>
+    <tr><th></th><th>f0 ⊑ f1</th><th>f1 ⊑ f0</th><th>f0 ⊔ f1</th></tr>
+    <tr><td>a)</td><td>True</td><td>False</td><td class="wide">[AGR=[NUM=sg, PERS=3]] (= f1)</td></tr>
+    <tr><td>b)</td><td>True</td><td>False</td><td class="wide">[AGR=[NUM=sg, PERS=3]] (= f1)</td></tr>
+    <tr><td>c)</td><td>False</td><td>False</td><td class="wide">[AGR=[CASE=nom, NUM=sg, PERS=3]]</td></tr>
+    <tr><td>d)</td><td>False</td><td>False</td><td>None (失败)</td></tr>
+  </table></div>
+  <p>a) f0 只说 NUM sg, f1 还多了 PERS 3, f0 更一般, 包含 f1, 合一结果就是 f1. b) 空结构包含一切. c) 各有对方没有的信息 (CASE nom / PERS 3), 互不包含, 但没有冲突, 能合一. 合一结果是两者的最小上界, <span class="nb">两个都包含它:</span></p>
+<pre data-lang="python">f0_f1_unified = f0.unify(f1)
+<span class="tk-b">print</span>(f0.subsumes(f0_f1_unified))
+<span class="tk-b">print</span>(f1.subsumes(f0_f1_unified))</pre>
+<pre data-lang="output">True
+True</pre>
+  <p>d) NUM 一个是 pl 一个是 sg, 冲突, 合一失败 (<code>None</code>). 包含关系是偏序, 合一不是对任意两个结构<span class="nb">都有定义.</span></p>
+</details>
+</article>
+
+<article id="u8-3">
+<h3>题 3: 带结构共享的合一<br><span class="de-title">Aufgabe 3 - Unifikation</span></h3>
+<div class="card de">
+  <span class="folie">Übung 8 · Aufgabe 3</span>
+  <p><b>Gegeben seien folgende Merkmalstrukturen</b> (f1–f4 wie im <a href="#a8-3">Aufgabenblatt 8, Aufgabe 3</a>).</p>
+  <p><b>a) Unifizieren f1 und f2? Gegeben Sie ggf. das Ergebnis an.</b></p>
+  <p><b>b) Unifizieren f2 und f4? Gegeben Sie ggf. das Ergebnis an.</b></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 四个结构同作业单题 3. a) f1 和 f2 能合一吗? <span class="nb">b) f2 和 f4 呢?</span></p>
+  <p><b>思路:</b> f2 的 Privat Ort 和 Arbeit Ort 是同一个结构 (Stadt Muenchen). 合一时一方往共享结构里加的信息, 会同时出现在两<span class="nb">条路径上.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>a)</b> 能. f1 的 Privat Ort 是 [Stadt Muenchen], f2 的 Privat Ort 指向 (1) = [Stadt Muenchen], 一致; 其余特征只在一边出现. <span class="nb">结果:</span></p>
+<pre data-lang="output">[            [ Ort     = (1) [ Stadt = 'Muenchen' ] ] ]
+[ Arbeit   = [                                      ] ]
+[            [ Strasse = 'Oettingenstrasse'         ] ]
+[                                                     ]
+[ Nachname = 'Mustermann'                             ]
+[                                                     ]
+[ Privat   = [ Ort     -&gt; (1)           ]             ]
+[            [ Strasse = 'Hauptstrasse' ]             ]
+[                                                     ]
+[ Vorname  = 'Max'                                    ]</pre>
+  <p><b>b)</b> 不能: 共享使 f2 的 Privat Ort Stadt 就是 Muenchen, 而 f4 要求 Passau. <span class="nb">输出 <code>None</code>.</span></p>
+</details>
+</article>
+
+<article id="u8-4">
+<h3>题 4: 人称和数的组合类型层级<br><span class="de-title">Aufgabe 4 - Typhierarchie</span></h3>
+<div class="card de">
+  <span class="folie">Übung 8 · Aufgabe 4</span>
+  <p><b>Gegeben sei folgende Typhierarchie, die ein kombiniertes Person-Numerus-Agreement-Feature als hierarchisch durch Subsumptionsbeziehung gegliederte Featurewerte modelliert ([1] ⊑ [1sg] usw.).</b></p>
+<pre data-lang="python">type_hierarchy = {
+    <span class="tk-s">"1"</span>: [<span class="tk-s">"1sg"</span>,<span class="tk-s">"1pl"</span>],
+    <span class="tk-s">"2"</span>: [<span class="tk-s">"2sg"</span>, <span class="tk-s">"2pl"</span>],
+    <span class="tk-s">"3"</span>: [<span class="tk-s">"3sg"</span>, <span class="tk-s">"3pl"</span>],
+    <span class="tk-s">"sg"</span>: [<span class="tk-s">"1sg"</span>, <span class="tk-s">"2sg"</span>, <span class="tk-s">"3sg"</span>],
+    <span class="tk-s">"pl"</span>: [<span class="tk-s">"1pl"</span>, <span class="tk-s">"2pl"</span>, <span class="tk-s">"3pl"</span>],
+    <span class="tk-s">"1sg"</span>: [],
+    <span class="tk-s">"1pl"</span>: [],
+    <span class="tk-s">"2sg"</span>: [],
+    <span class="tk-s">"2pl"</span>: [],
+    <span class="tk-s">"3sg"</span>: [],
+    <span class="tk-s">"3pl"</span>: [],
+}
+AGR = HierarchicalFeature(<span class="tk-s">"AGR"</span>, type_hierarchy)
+reader = FeatStructReader(features=(AGR,))</pre>
+  <p><b>a) Geben Sie eine (nicht-leere) Merkmalstruktur <code>f1</code> aus der Typhierarchie an, sodass gilt: <code>f1</code> subsumiert <code>f0</code>.</b></p>
+  <p><b>b) Geben Sie zwei (nicht-leere) Merkmalstrukturen <code>f1</code> und <code>f2</code> aus der Typhierarchie an, sodass gilt:</b></p>
+  <ul><li><code>f1</code> subsumiert <span class="nb">NICHT <code>f0</code></span></li><li><code>f0</code> subsumiert <span class="nb">NICHT <code>f1</code></span></li><li>aber <code>f1</code> und <code>f0</code> sind <span class="nb">unifizierbar.</span></li></ul>
+  <p><b>c) Geben Sie zwei (nicht-leere) Merkmalstrukturen <code>f1</code> und <code>f2</code> aus der Typhierarchie an, sodass gilt:</b></p>
+  <ul><li><code>f1</code> subsumiert <span class="nb">NICHT <code>f0</code></span></li><li><code>f0</code> subsumiert <span class="nb">NICHT <code>f1</code></span></li><li>und <code>f1</code> und <code>f0</code> sind NICHT <span class="nb">unifizierbar.</span></li></ul>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 一个把人称和数合在一起的一致特征 AGR, 取值按包含关系分层 ([1] ⊑ [1sg] 等): 人称 1、2、3 和数 sg、pl 在上层, 六个组合 1sg … 3pl 在下层. a) 给出包含 f0 的 f1 (f0 = <code>[*AGR*='1sg']</code>). b) 给出两个互不包含但能合一的结构. c) 给出两个互不包含也不能合<span class="nb">一的结构.</span></p>
+  <p><b>思路:</b> 每个组合类型有两个上位类型 (如 1sg 在 1 和 sg 之下). 两个上层类型能合一, 当且仅当它们有共同的<span class="nb">下位组合.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>a)</b> f1 = <code>[*AGR*='1']</code>: 1 在 1sg 之上, <code>f1.subsumes(f0)</code> 为 True, 反之 False, 合一得 <code class="lc">[ *AGR* = '1sg' ]</code>. 数字要写成带引号的字符串, <span class="nb">否则会被读成整数.</span></p>
+  <p><b>b)</b> f0 = <code>[*AGR*='1']</code>, f1 = <code>[*AGR*=sg]</code>: 人称 1 和单数互不包含 (两个方向都是 False), 但有共同的下位类型 1sg, 合一结果 <code class="lc">[ *AGR* = '1sg' ]</code>. 这正是合一作为最小上界: <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7804em;vertical-align:-0.136em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⊑</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mord mathnormal">s</span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span></span></span></span>,</span><!--/mt--> <span class="nb"><span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8304em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">s</span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⊑</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mord mathnormal">s</span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span></span></span></span>.</span><!--/mt--></span></p>
+  <p><b>c)</b> f0 = <code>[*AGR*='1sg']</code>, f1 = <code>[*AGR*='2sg']</code>: 两个都是最具体的类型, 互不包含, 也没有共同的下位类型, <span class="nb">合一输出 <code>None</code>.</span></p>
+</details>
+<div class="warn"><p><b>原题前后不一致:</b> b) 和 c) 要求给出「f1 und f2」, 但条件里比较的是 f1 和 f0, 答案也只用 f0、f1. <span class="nb">应为「f0 und f1」.</span></p></div>
+</article>
+
+<article id="u8-5">
+<h3>题 5: 在 CFG 中使用带类型的特征结构<br><span class="de-title">Aufgabe 5 - Getypte Merkmalstrukturen in CFG</span></h3>
+<div class="card de">
+  <span class="folie">Übung 8 · Aufgabe 5</span>
+  <p><b>Gegeben sei folgende Typhierarchie:</b></p>
+  <div class="math-block"><div class="math-block"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8304em;vertical-align:-0.136em;"></span><span class="mord">⊥</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⊑</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">Genitiv</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">⊥</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⊑</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">nicht-Genitiv</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">nicht-Genitiv</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⊑</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">Nominativ-Akkusativ</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">nicht-Genitiv</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⊑</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">Dativ</span></span></span></span></span></span></div></div>
+  <div class="math-block"><div class="math-block"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8304em;vertical-align:-0.136em;"></span><span class="mord text"><span class="mord">Nominativ-Akkusativ</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⊑</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">Nominativ</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:1em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">Nominativ-Akkusativ</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⊑</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord">Akkusativ</span></span></span></span></span></span></div></div>
+  <p><b>a) Implementieren Sie ein Feature <code>CASE</code>, das der vorgegebenen Typhierarchie entspricht.</b></p>
+  <p><b>b) Geben Sie eine (nicht-leere) Merkmalstruktur <code>f1</code> aus der Typhierarchie an, sodass gilt: <code>f1</code> subsumiert NICHT <code>f0</code>.</b></p>
+  <p><b>c) Nutzen Sie das getypte <code>CASE</code>-Feature nun, um Übergenerierung in folgender Grammatik zu vermeiden:</b></p>
+  <p>Folgendes sollte funktionieren: <i>das Kind des Mannes schläft</i> · Folgendes sollte leer sein: <span class="nb"><i>des Mannes schläft</i></span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 格的类型层级: 最上层分属格和非属格; 非属格分主宾格 (Nominativ-Akkusativ) 和与格; 主宾格再分主格和宾格. a) 实现特征 CASE. b) 给出一个不包含 f0 的 f1 (f0 = <code>[*CASE*=NomAkk]</code>). c) 在一个小文法里用这个 CASE 特征防止过度生成: das Kind des Mannes schläft 要能分析, des Mannes schläft (属格作主语) <span class="nb">要被拒绝.</span></p>
+  <p><b>思路:</b> 中间类型的用处是表示「形式上分不清」: Mann 的主、与、宾格同形, 可以记成 nonGen; die、das 的主宾格同形, 记成 NomAkk. S 规则要求主语 <code>*CASE*=Nom</code>, 属格 Gen 和 Nom 没有共同下位类型, <span class="nb">合一失败.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>a)</b></p>
+<pre data-lang="python">type_hierarchy = {
+    <span class="tk-s">"nonGen"</span>: [<span class="tk-s">"NomAkk"</span>, <span class="tk-s">"Dat"</span>],
+    <span class="tk-s">"NomAkk"</span>: [<span class="tk-s">"Nom"</span>, <span class="tk-s">"Akk"</span>],
+    <span class="tk-s">"Dat"</span>: [],
+    <span class="tk-s">"Akk"</span>: [],
+    <span class="tk-s">"Gen"</span>: [],
+    <span class="tk-s">"Nom"</span>: []
+}
+CASE = HierarchicalFeature(<span class="tk-s">"CASE"</span>, type_hierarchy)
+reader = FeatStructReader(features=(CASE,))</pre>
+  <p><b>b)</b> f1 = <code>[*CASE*=Nom]</code>: Nom 比 NomAkk 具体, 所以 f1 不包含 f0 (<code>False</code>), 反过来 f0 包含 f1 (<code>True</code>), 合一结果 <span class="nb"><code class="lc">[ *CASE* = 'Nom' ]</code>.</span></p>
+  <p><b>c)</b> 最小解: 只给 Mann / Mannes 标格, 主语要求 Nom, NP 把格从 NOM <span class="nb">传上来:</span></p>
+<pre data-lang="python">grammar = <span class="tk-s">"""
+S -&gt; NP[*CASE*=Nom] VP
+NP[*CASE*=?c] -&gt; DET NOM[*CASE*=?c]
+NOM[*CASE*=?c] -&gt; N NP | N[*CASE*=?c]
+VP -&gt; V
+
+V -&gt; "schläft"
+DET[GEN=mask] -&gt; "der" | "des"
+DET[GEN=fem] -&gt; "die" | "der"
+DET[GEN=neut] -&gt; "das" | "des"
+
+N[GEN=mask, *CASE*=nonGen] -&gt; "Mann"
+N[GEN=mask, *CASE*=Gen] -&gt; "Mannes"
+
+N[GEN=fem] -&gt; "Frau"
+N[GEN=neut] -&gt; "Kind" | "Kindes"
+"""
+</span>CASE = HierarchicalFeature(<span class="tk-s">"CASE"</span>, type_hierarchy)
+compiled_grammar = nltk.grammar.FeatureGrammar.fromstring(
+    grammar, features=(CASE, TYPE)
+)
+parser = nltk.FeatureEarleyChartParser(compiled_grammar)</pre>
+  <p>das Kind des Mannes schläft 得到两个分析 (des 既可以是阳性也可以是中性冠词, 最小解里冠词和名词的性没有绑定), des Mannes schläft 得到空列表 <code>[]</code>: Mannes 的 Gen 传到主语 NP, <span class="nb">和 S 要求的 Nom 冲突.</span></p>
+  <p>完整解: 冠词和名词都标格和性, NP 规则用 <code>?x</code>、<code>?y</code> 把冠词和名词的格、性绑定, 名词后的修饰语必须是属格 <span class="nb">NP:</span></p>
+<pre data-lang="python">grammar = <span class="tk-s">"""
+S -&gt; NP[*CASE*=Nom] VP
+NP[*CASE*=?x] -&gt; DET[*CASE*=?x,GEN=?y] NOM[*CASE*=?x,GEN=?y]
+NOM[*CASE*=?x,GEN=?y] -&gt; N[*CASE*=?x,GEN=?y] NP[*CASE*=Gen] | N[*CASE*=?x,GEN=?y]
+VP -&gt; V
+
+V -&gt; "schläft"
+DET[GEN=mask,*CASE*=Nom] -&gt; "der"
+DET[GEN=mask,*CASE*=Gen] -&gt; "des"
+DET[GEN=fem,*CASE*=NomAkk] -&gt; "die"
+DET[GEN=fem,*CASE*=Gen] -&gt; "der"
+DET[GEN=fem,*CASE*=Dat] -&gt; "der"
+DET[GEN=neut,*CASE*=NomAkk] -&gt; "das"
+DET[GEN=neut,*CASE*=Gen] -&gt; "des"
+
+N[GEN=mask,*CASE*=nonGen] -&gt; "Mann"
+N[GEN=mask,*CASE*=Gen] -&gt; "Mannes"
+N[GEN=fem] -&gt; "Frau"
+N[GEN=neut,*CASE*=nonGen] -&gt; "Kind"
+N[GEN=neut,*CASE*=Gen] -&gt; "Kindes"
+"""</span></pre>
+  <p>这时 das Kind des Mannes schläft <span class="nb">只有一个分析:</span></p>
+<pre data-lang="output">Tree('S[]', [Tree("NP[*CASE*='NomAkk']", [Tree("DET[*CASE*='NomAkk',GEN='neut']", ['das']), Tree("NOM[*CASE*='nonGen',GEN='neut']", [Tree("N[*CASE*='nonGen',GEN='neut']", ['Kind']), Tree("NP[*CASE*='Gen']", [Tree("DET[*CASE*='Gen',GEN='mask']", ['des']), Tree("NOM[*CASE*='Gen',GEN='mask']", [Tree("N[*CASE*='Gen',GEN='mask']", ['Mannes'])])])])]), Tree('VP[]', [Tree('V[]', ['schläft'])])])</pre>
+  <p>我另外测了几个句子 (分析个数): der Mann schläft 1, die Frau schläft 1, das Kind der Frau schläft 1; des Mannes schläft 0, der Frau schläft 0 (der 作阴性只能是属格或与格), das Kindes schläft 0 (冠词和名词的格不一致), die Mann schläft 0 <span class="nb">(性不一致).</span></p>
+  <p>易错: 树里主语 NP 显示的是 <code>NomAkk</code> 而不是 Nom: NLTK 打印的是这个 NP 边自己合一出来的特征 (das 的 NomAkk 和 Kind 的 nonGen 合一得 NomAkk), S 规则要求的 Nom 和它相容, 但不会回写到子树<span class="nb">的标签上.</span></p>
+</details>
+</article>
+</section>
+
 </main>
 <script id="glass-js">
 /* 视觉层 v7 (= 样例 v21): 点阵背景 + 渐变底色; 讲解 = 打孔卡 + 字符边, 补充 = 信号包, 纠错 = LED 校对, 答案 = 钥匙 + 翻牌, 表格 = 准星, 公式 = 字符边.

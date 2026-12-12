@@ -471,3 +471,44 @@ X llmabsa | 全靠模型理解指令的能力. 少样本先给两个「评论 �
 
 D prefop | Several outputs can be plausible; instead of one gold answer, preference learning (RLHF, DPO) trains on rankings by humans or an LLM judge.
 X prefop | 「The battery lasts all day, although charging is somewhat slow」三个输出都说得通: 命名规范的, 粒度更粗带 slightly negative 的, 漏掉充电的. NER 的答案基本唯一, 金标准就够; 观点抽取的方面命名、粒度、强度都有多个合理答案, 偏好只要求「更好」.
+
+# ===== IE 11 · Question Answering 2026-12-11 =====
+D qadef | QA systems can be classified by information source (text, web, knowledge base, tables, images), question type (factoid, open vs. closed domain, simple vs. compositional) and answer type.
+X qadef | 问答的目标是自动回答人用自然语言提出的问题. 发展线: 1960 年代 Baseball, 专家系统, 2000 年代 TREC 问答赛道, SQuAD 等阅读理解数据集, BERT, 2020 年代的 DPR 和 RAG, 2023 年起的大模型. 应用有搜索引擎答案框、数字助理、客服、医疗和企业知识检索.
+D qasym | Symbolic/structured QA performs IE (NER, relation extraction, knowledge graph) first; distributional/neural QA encodes documents as vectors, retrieves densely and lets a reader or LLM generate the answer.
+X qasym | 两张表互补: 符号式可解释、推理精确、出处容易追溯, 但建知识库贵、覆盖不全、会过时; 神经式覆盖广、能匹配同义表达、便宜, 但不易解释、可能幻觉. 课件认为有了 RAG 仍需要 IE: 可解释性、出处、结构化推理、事实核查在医疗、法律、企业数据里不可替代.
+D mfr | Each extracted fact satisfies only one condition of the question; several facts have to be combined to answer it.
+X mfr | Khot 等 (2017) 的例题: 太阳系里哪个天体反射光、又是绕行星运行的卫星? (Moon; reflects; light) 和 (Moon; is; satellite) 各只满足一个条件, 拼起来才能排除地球、水星和太阳, 选出月球.
+D qaarch | Text-based QA finds answers in unstructured documents, knowledge-based QA answers over a structured knowledge base; QA returns a final answer, while search engines return snippets or links.
+X qaarch | 知识库问答不易扩展: 知识要人工或靠抽取管道一条条建、要维护模式, 新关系要先加进库. 文本到处都有, 直接检索即可. 第三种是多模态问答. Baseball (1961) 是封闭域、结构化问答; TREC 1999–2007 第一次做了标准化评测; SQuAD 2016 给出片段级监督.
+S qaarch | kbqa | 知识库问答 | KB-QA | 在结构化知识库上回答.
+D mrc | Machine Reading Comprehension: given a passage and a question, the answer is in the passage; Open-Domain QA gives no context, so documents must first be retrieved.
+X mrc | 阅读理解受语言考试阅读题启发. SQuAD 的答案必须是原文里一段连续文字, 模型只要预测起点和终点. 开放域问答多一步检索, 从本地文档库或网络里找相关文档. 五类问答系统: 阅读理解、标准问答、对话系统、社区问答、多媒体问答.
+D qatypes | Question classification determines the question type and expected answer type, which constrains answer extraction and helps error analysis.
+X qatypes | When was Barack Obama born? 是事实型, 期待日期, 系统只需在文档里找日期, 搜索空间大大缩小. 从事实型到因果型、假设型, 答案越来越难直接从原文摘出. 按问题类型看错误, 能发现模型在哪类问题上特别弱.
+D retread | Modern open-domain QA uses a two-stage retriever-reader framework: sparse, dense or iterative retrievers, and extractive or generative readers.
+X retread | 稀疏检索器按词项重合打分 (tf-idf、BM25); 稠密检索器按向量相似度; 多步检索器根据上一轮结果再发查询, 用于多跳推理. 抽取式阅读器标出答案片段 (SQuAD 式), 生成式阅读器 (T5、GPT) 根据文档写出答案. 问题分析模块一路做问题分类, 一路构造查询.
+S retread | sparse | 稀疏检索器 | sparse retriever | tf-idf、BM25.
+S retread | iter | 多步检索器 | iterative retriever | 多跳推理.
+S retread | extread | 抽取式阅读器 | extractive QA | 预测答案起止位置.
+S retread | genread | 生成式阅读器 | generative QA | 由生成模型写答案.
+D termmis | Term mismatch: the words in the query differ from the words in relevant documents.
+X termmis | 查询构造常用词性标注、词干化、句法分析、去停用词抽出关键词, 但问「汽车」时文档可能写「轿车」. 传统办法是查询扩展和改写; 现在用分布式语义和向量相似度, 同义表达在向量空间里本来就靠得近.
+D denseret | Dense retrievers encode question and document as dense vectors: representation-based (two towers), interaction-based (cross-encoder) and representation-interaction retrievers.
+X denseret | 表示型两座塔独立编码, 用点积或余弦打分, DPR 就是这种; 交互型把问题和文档拼在一起输入, 每层相互连接; 表示–交互型先各自编码成多个向量再加交互层, 如 ColBERT. 稠密检索能匹配同义表达, 但需要训练数据, 对罕见词和精确名称不如 BM25 可靠.
+D qaeval | Factoid QA is evaluated with Mean Reciprocal Rank; extractive QA with Exact Match and F1; long answers with BLEU, ROUGE, BERTScore or human evaluation.
+X qaeval | MRR 对每个问题取第一个正确答案名次的倒数, 没出现得 0, 再除以全部问题数: 名次 1、4、无时是 (1 + ¼ + 0) / 3 ≈ 0.417. 精确匹配看预测是否完全等于标准答案; F1 把两者看成词袋算重合: the Eiffel Tower 对 Eiffel Tower, EM 为 0, F1 为 0.8 (评测脚本去冠词后 EM 也是 1).
+S qaeval | qaem | 精确匹配 | Exact Match | 完全相同的比例.
+S qaeval | qaf1 | F1 | F1 | 按词重合算.
+D qaerr | Khot et al. (2017) identify four error types of an Open-IE-based QA system: missing important words, lossy IE, bad alignment and out-of-scope state reasoning.
+X qaerr | 漏掉关键词: 抽到的三元组只支持「水会充满容器」, 漏掉 completely, 选了水而不是空气. 有损抽取: 祈使句「通过蒸发分离盐水」抽不出三元组. 对齐错误: breathe out 和 to breathe 字面对齐, 答成二氧化碳. 状态推理: 森林被砍光后鹿怎样, 单纯匹配事实回答不了.
+D convqa | A conversation is a sequence of turns produced jointly by the interlocutors; issues are what, how and when to say, grounding, turn-taking, initiative and implicature.
+X convqa | 应用有智能音箱、语音助手、网页客服、汽车和机器人界面. 多轮对话里用户中途插问别的事, 系统要先回答, 再回到原来的任务. 共同基础是确认双方理解一致, 例如「好的, 周五晚上 7 点, 4 位」.
+D dialstage | Dialogue systems evolved from rule-based (Eliza, Parry) to corpus/retrieval-based, neural generation, Transformer-based, RAG and agent-based LLM systems.
+X dialstage | 基于检索的系统从对话语料里找最像的一轮, 原样返回人当时的回复, 通顺但说不出语料里没有的话. 编码器–解码器能生成新回复, 但爱说万能回复、长对话不连贯. RAG 先检索再生成, 减少幻觉; 代理系统让 LLM 规划并调用工具、API 和数据库.
+D intent | Traditional QA chatbots perform domain classification and intent detection, followed by slot filling.
+X intent | 先分领域 (天气、订机票、闹钟), 再在领域内确定动作 (查下周风力、显示航班). 难点: 可能的意图很多, 同一意图有多种说法, 间接言语行为藏起真实意图: 「这里冷吗, 还是只有我觉得冷?」意思是请关窗, 理解它要常识和情境.
+D halluc | Hallucination: the system generates a plausible-sounding but unsupported answer; retrieval hallucination comes from wrong documents, generation hallucination from the model despite correct documents.
+X halluc | 问「谁获得了诺贝尔人工智能奖」, 系统答 Hinton: 问题前提错误, 模型顺着前提编, 又和真实事实 (Hinton 2024 年获诺贝尔物理学奖) 拼在一起. 缓解办法是看置信度 (首都问题 99%, 冷门问题 12%) 并据此拒答, 或训练模型在没把握时说「我不知道」.
+D faithful | Correctness: is the answer objectively correct; Faithfulness: is the answer supported by the retrieved evidence.
+X faithful | 文档说柏林是德国首都, 答「柏林」既正确又忠实. 答案多说「柏林有 500 万居民」, 文档里没有, 所以不忠实; 这个数字还碰巧是错的 (约 390 万). 即使数字改对, 它仍然不忠实. RAG 系统更看重忠实性, 每句话都应能在证据里找到出处.

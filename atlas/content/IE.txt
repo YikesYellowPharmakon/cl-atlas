@@ -621,3 +621,74 @@ M preference learning | prefop
 SKIP IE 10: 致谢与参考资料, 不是知识点 | 参考资料
 ZH 描述性名称 | 观点抽取与信息抽取; 观点抽取与其他 IE 任务; 观点抽取的难点; 观点框架; 分析层次; 特殊问题; 两条路线; 从种子词扩展词典; 用连词判断形容词极性; 语境极性的两步分类; 带星级的评论做训练数据; 数据驱动的特征; 不能扔掉中性类; 组合两两分类器; 深度学习做情感分类; 词向量与情感; 递归网络与循环网络; 基于注意力的方面情感; 用 LLM 做方面情感; 偏好学习与观点抽取; 情感分析与观点抽取; 自底向上的情感分析; 自顶向下的情感分析
 ZH 学科标准译名 | PMI 与语义倾向; 先验极性与语境极性; 观点持有者; 对象; 方面; 强度; 有害言论分析; 主观性; 情绪分析; 反讽; 种子词; 点互信息; 语义倾向; 极性转换词; 偏好学习
+
+# ===== IE 11 · 问答 (Question Answering) 2026-12-11 =====
+B qab | 问答 | Question Answering | 自动回答自然语言问题: 符号式与神经式路线, 问题类型, 检索器–阅读器框架, 评估指标和错误分析, 对话式问答, 幻觉与忠实性.
+
+N qadef | qab | 问答系统的分类 | What is Question Answering | 11:intro | 按信息来源、问题类型 (事实型、开放域、组合问题) 和答案类型 (片段、段落、列表、是/否) 给问答系统分类. | 1960 年代 Baseball 到 2020 年代 DPR、RAG 和大模型
+N qasym | qab | 符号式问答与神经式问答 | Approaches | 11:approach | 符号式先抽取成知识图谱再在上面问答; 神经式把文档编成向量做稠密检索, 再由阅读器或大模型生成答案. | 符号式可解释、出处清楚但建库贵 ;; 神经式覆盖广、便宜但易幻觉
+N mfr | qab | 多事实推理 | Multi-Fact Reasoning | 11:approach | 每条事实只满足问题的一个条件, 要把几条拼起来才能排除错误选项. | Khot 等 (2017) 的四年级科学考试题 ;; 答案是月球
+N qaarch | qab | 问答的基本架构 | Basic Architectures and History | 11:arch | 文本问答从非结构化文档找答案, 知识库问答在结构化知识库上回答, 另有多模态问答; 问答直接给答案, 搜索引擎只给片段和链接. | 知识库问答不易扩展 ;; TREC 1999–2007、SQuAD 2016
+N mrc | qab | 机器阅读理解与开放域问答 | Machine Reading Comprehension | 11:arch | 阅读理解给定段落, 答案就在里面; 开放域问答不给上下文, 要先检索文档. | 差别在有没有检索这一步 ;; SQuAD 是片段级监督
+N qatypes | qab | 问题类型与问题分类 | Question Classification | 11:types | 先判断问题类型和期望的答案类型, 就能约束答案抽取, 也便于错误分析. | When was … born? 只需找日期 ;; 因果型、假设型要综合推理
+N retread | qab | 检索器–阅读器 | Retriever-Reader | 11:openqa | 现代开放域问答的两段式: 检索器找相关文档, 阅读器抽出答案片段或生成答案. | 稀疏、稠密、多步检索器 ;; 抽取式和生成式阅读器
+N termmis | qab | 词项不匹配 | Term Mismatch | 11:openqa | 查询里的词和文档里的词不同; 传统靠查询扩展, 现在靠向量相似度. | 问「汽车」, 文档写「轿车」
+N denseret | qab | 稠密检索器 | Dense Retriever | 11:openqa | 问题和文档编成稠密向量, 按相似度打分; 分表示型 (双塔)、交互型 (交叉编码器) 和表示–交互型. | DPR 是双塔 ;; 能匹配同义表达, 精确编号和名称不如 BM25
+N qaeval | qab | 问答的评估 | Evaluation | 11:eval | 事实型用 MRR, 抽取式用精确匹配和 F1, 长答案用 BLEU、ROUGE、BERTScore 或人工评价. | 指标取决于应用和问题类型 ;; MRR 例: (1 + ¼ + 0) / 3
+N qaerr | qab | 错误分析 | Error Analysis | 11:eval | 基于开放信息抽取的问答系统的四类错误: 漏掉关键词、有损抽取、对齐错误、需要状态推理. | breathe out 和 to breathe 字面对齐、意思相反
+N convqa | qab | 对话式问答 | Conversational QA | 11:conv | 对话是双方共同完成的一串话轮; 要处理共同基础、话轮转换、主动权和言外之意. | 多轮对话中途插问也不能丢任务状态
+N dialstage | qab | 对话系统的发展阶段 | Chatbots | 11:conv | 基于规则、基于检索、神经生成、Transformer、RAG、基于代理的 LLM 系统六个阶段. | Eliza 的模式–动作规则 ;; 代理调用外部工具
+N intent | qab | 领域分类与意图识别 | Intent Detection | 11:conv | 先分领域 (天气、订票), 再在领域内确定具体动作; 间接言语行为把真实意图藏起来. | 「这里冷吗」意思是请关窗 ;; 之后做槽位填充
+N halluc | qab | 幻觉 | Hallucination | 11:halluc | 系统编出听起来合理却没有依据的答案; 分检索幻觉和生成幻觉. | 错误前提: 诺贝尔人工智能奖 ;; 看置信度, 没把握就拒答
+N faithful | qab | 正确性与忠实性 | Correctness and Faithfulness | 11:halluc | 正确性看答案客观上对不对, 忠实性看答案有没有检索到的证据支持. | 文档里没有的话即使碰巧对也不忠实 ;; RAG 更看重忠实性
+
+E openie > qasym | 符号式问答建在抽取出的知识上.
+E qadef > qasym | 两条技术路线.
+E openie > mfr | 开放信息抽取给出的三元组要组合起来.
+E qasym > qaarch | 文本问答和知识库问答.
+E qaarch > mrc | 有没有给定段落.
+E mrc > retread | 开放域问答要先检索.
+E qatypes > retread | 期望答案类型送到答案抽取.
+E retread > termmis | 查询构造的老问题.
+E termmis > denseret | 稠密检索匹配同义表达.
+E retread > denseret | 检索器的一种.
+E mrr > qaeval | 事实型问题的指标.
+E retread > qaeval | 评估检索和阅读的结果.
+E qaeval > qaerr | 有了指标还要看错的预测.
+E mfr > qaerr | 组合事实时容易出错.
+E qadef > convqa | 多轮和对话式问答.
+E convqa > dialstage | 对话系统的演变.
+E convqa > intent | 传统问答机器人的两个任务.
+E denseret > halluc | 检索到的文档不对会引起检索幻觉.
+E halluc > faithful | 忠实性约束生成.
+E faithful ~ qaeval | 正确性和忠实性是两种评估标准.
+
+T Multi-Fact Reasoning |  |  | 多事实推理 | qab | Combining several facts to answer a question with several conditions. | 组合多条事实回答多条件问题. |  | 11:approach
+T Machine Reading Comprehension |  |  | 机器阅读理解 | qab | Answering a question about a given passage that contains the answer. | 回答关于给定段落的问题, 答案在段落里. | Open-Domain QA | 11:arch | MRC
+T Open-Domain QA |  |  | 开放域问答 | qab | QA without given context: relevant documents must first be retrieved from a collection or the web. | 不给上下文, 要先检索文档的问答. | Machine Reading Comprehension | 11:arch
+T Question Classification |  |  | 问题分类 | qab | Determining the question type and the expected answer type to constrain answer extraction. | 判断问题类型和期望答案类型. |  | 11:types
+T Retriever-Reader |  |  | 检索器–阅读器 | qab | Two-stage framework: a retriever finds relevant documents, a reader extracts or generates the answer. | 先检索文档再抽取或生成答案的两段式. |  | 11:openqa
+T Term Mismatch |  |  | 词项不匹配 | qab | Query terms differ from the terms used in relevant documents. | 查询词和文档用词不同. |  | 11:openqa
+T dense retriever |  |  | 稠密检索器 | qab | Encodes questions and documents as dense vectors and scores by vector similarity. | 把问题和文档编成稠密向量按相似度打分. | sparse retriever | 11:openqa
+T sparse retriever |  |  | 稀疏检索器 | qab | Scores documents by term overlap, e.g. tf-idf or BM25. | 按词项重合打分, 如 BM25. | dense retriever | 11:openqa
+T Grounding |  |  | 共同基础 | qab | Making sure both interlocutors share the same understanding of what was said. | 确认双方对已说内容的理解一致. |  | 11:conv
+T intent detection |  |  | 意图识别 | qab | Determining the specific action the user wants within a domain. | 确定用户在领域内要的具体动作. | domain classification | 11:conv
+T domain classification |  |  | 领域分类 | qab | Determining which domain a user request belongs to. | 判断用户请求属于哪个领域. | intent detection | 11:conv
+T Correctness |  |  | 正确性 | qab | Whether the answer is objectively correct. | 答案客观上对不对. | Faithfulness | 11:halluc
+T Faithfulness |  |  | 忠实性 | qab | Whether the answer is supported by the retrieved evidence. | 答案是否有检索证据支持. | Correctness | 11:halluc
+M Multi-Fact Reasoning | mfr
+M Machine Reading Comprehension | mrc
+M Open-Domain QA | mrc
+M Question Classification | qatypes
+M Retriever-Reader | retread
+M Term Mismatch | termmis
+M dense retriever | denseret
+M sparse retriever | retread
+M Grounding | convqa
+M intent detection | intent
+M domain classification | intent
+M Correctness | faithful
+M Faithfulness | faithful
+ZH 描述性名称 | 多步检索器; 抽取式阅读器; 生成式阅读器; 问答系统的分类; 问答的基本架构; 机器阅读理解与开放域问答; 问题类型与问题分类; 问答的评估; 对话系统的发展阶段; 领域分类与意图识别; 正确性与忠实性
+ZH 学科标准译名 | 问答; 多事实推理; 检索器–阅读器; 词项不匹配; 稠密检索器; 错误分析; 对话式问答; 幻觉; 机器阅读理解; 开放域问答; 问题分类; 稀疏检索器; 共同基础; 意图识别; 领域分类; 正确性; 忠实性; 符号式问答与神经式问答
+DE 学科标准叫法 | iterative retriever; Correctness and Faithfulness; Dense Retriever; Error Analysis; Chatbots; Intent Detection; dense retriever; sparse retriever; intent detection; domain classification

@@ -580,7 +580,7 @@ T Hoare-Semantik | die |  | Hoare 语义 | synch | signal übergibt Lock und CPU
 T Semaphor | der | Semaphore | 信号量 | synch | Synchronisationsobjekt mit einer ganzen Zahl als Zustand und den atomaren Operationen wait und post. | 以整数为状态、有原子操作 wait 和 post 的同步对象. | Condition Variable | 08:sem
 T sem_wait |  |  | sem_wait | synch | Wartet bis der Wert des Semaphors größer 0 ist und dekrementiert. | 等值大于 0, 再减一. | sem_post | 08:sem | P
 T sem_post |  |  | sem_post | synch | Erhöht den Wert des Semaphors und weckt einen wartenden Thread. | 值加一并叫醒一个等待者. | sem_wait | 08:sem | V
-T Deadlock |  |  | 死锁 | synch | Threads blockieren sich gegenseitig, sodass keiner weiterlaufen kann. | 线程互相等待, 谁也不能继续. |  | 08:pcsem
+T Deadlock |  |  | 死锁 | deadl | Zwei oder mehr Threads warten darauf, dass der jeweils andere eine Aktion durchführt, so dass nichts mehr passiert. | 两个或更多线程各等对方做某个动作, 谁也动不了. | Livelock | 09:deadlock | Verklemmung
 M Blockieren | blocklock
 M park | blocklock
 M unpark | blocklock
@@ -598,10 +598,85 @@ M Hoare-Semantik | mesa
 M Semaphor | semaphor
 M sem_wait | semaphor
 M sem_post | semaphor
-M Deadlock | pcmutex
+M Deadlock | deadlock
 DROP BS 08: 已收录为术语 Condition Variable / Hoare-Semantik / Mesa-Semantik | Condition Variable (CV); Hoare-Semantik Hoare; Mesa-Semantik Mesa
 DROP BS 08: 归入概念 prodcons / semequiv / mesa / wakeup | Producer/Consumer; binärer Semaphor; spurious wakeup; wakeup/waiting race
 SKIP BS 08: 上一讲小结和测验, 内容已在 BS 07 各概念里 | 回顾与测验
 ZH 描述性名称 | 阻塞代替 yield; 用 park 实现阻塞锁; 唤醒丢失与 setpark; 同步的两个目标; 用条件变量实现 join; 一个条件变量加 if; 两个条件变量与 while; 用信号量实现 join; 信号量与锁加 CV 等价; 用信号量实现生产者/消费者; 互斥放在哪里; 信号量的初值; 同步: 阻塞锁、条件变量与信号量
 ZH 学科标准译名 | Mesa 语义; Hoare 语义; 死锁; 顺序
 DE 课件写法 | Implementierung mit park; Race Condition · setpark; Producer / Consumer Mutex; Join: Korrekte Implementierung
+
+# ===== BS 09 · 问题与解决方案 (Probleme und Lösungen) 2026-12-11 =====
+B deadl | 并发错误与死锁 | Probleme und Lösungen | 真实程序里的三类并发错误: 原子性违反、顺序违反和死锁; 死锁的四个条件和逐个打破的办法.
+
+N cbugs | deadl | 并发错误研究 | Studie zu Concurrency Bugs | 09:studie | Lu 等人 (2008) 从四个大项目的错误报告里抽样, 把并发错误分成原子性违反、顺序违反、死锁和其他. | 非死锁错误几乎都是前两类 ;; 死锁在每个项目里都有
+N atomviol | deadl | 原子性违反 | Atomicity Violation | 09:atom | 本应一口气执行完的一段代码 (先检查再使用) 被别的线程插进来打断. | MySQL: 判断 proc_info 非空后被置为 NULL ;; 修法: 检查、使用和修改都拿同一把锁
+N ordviol | deadl | 顺序违反 | Order Violation | 09:order | 程序默认 A 在 B 之前发生, 却没有任何机制强制这个顺序. | Mozilla: 新线程在 mThread 赋值前就读它 ;; 修法: 状态变量 + 条件变量
+N deadlock | deadl | 死锁 | Deadlock | 09:deadlock | 两个或更多线程各自等待对方做某个动作, 再也不可能有进展. | 右先于左的十字路口四车互等 ;; 是否发生取决于调度
+N zirkdep | deadl | 循环依赖 | Zirkuläre Abhängigkeit | 09:code | 资源分配图里「线程持有锁、锁被线程需要」的边连成环, 环上的线程全部死锁. | 线程 1 先 A 后 B, 线程 2 先 B 后 A ;; set_intersection(A, B) 和 (B, A) 同样成环
+N coffman | deadl | 死锁的四个条件 | Deadlock: Theorie | 09:theorie | 死锁需要同时满足互斥、占有并等待、不可抢占、循环等待; 消除任何一个就能防止死锁. | 每个条件对应一种打破策略
+N lockfree | deadl | 无锁算法 | Lock-freie Algorithmen | 09:lockfrei | 用 Compare-and-Swap 等原子原语代替锁: 读旧值, CAS 写新值, 失败就重试. | 没有锁就不会死锁 ;; 竞争激烈时反复重试, 不一定更快
+N metalock | deadl | 元锁 | Meta-Lock | 09:holdwait | 用一把元锁包住拿所有锁的过程, 让全部锁在一个原子动作里拿到, 消除占有并等待. | 要事先知道用哪些锁 ;; 最终退化成一把大锁
+N trylock | deadl | 允许抢占 | Präemption ermöglichen | 09:praempt | 拿不到下一把锁 (trylock 失败) 就放掉已持有的锁从头再来, 消除不可抢占. | 可能活锁 ;; 解法: 指数退避
+N lockorder | deadl | 加锁顺序 | Lock-Reihenfolge | 09:zirk | 规定锁的全局顺序, 所有线程按这个顺序加锁, 等待关系绕不成环. | A 在 B 前就不能持有 B 去锁 A ;; Linux 的 inode 锁层级 ;; 实践中最主要的手段
+N dining | deadl | 哲学家就餐问题 | Dining Philosophers | 09:phil | 五人围桌, 相邻两人共用一把叉子, 吃饭要两把; 每人先拿左边就会死锁. | 让一个人反过来拿, 打破循环等待 ;; 放下第一把可能饿死
+N lflist | deadl | 链表的并发插入 | Verkettete Listen in C | 09:liste | 不加保护时两个线程读到同一个 head, 后写的覆盖先写的, 结点丢失; 加锁或用 CAS 都能修正. | 只把读写 head 放进临界区 ;; 无锁版在 CAS 失败时重试
+N rwlock | deadl | 读写锁 | Reader/Writer Locks | 09:rw | 多个读者可以同时持有, 写者必须独占. | 第一个读者拿走写锁, 最后一个读者还回 ;; 这种实现偏向读者, 写者可能饿死
+
+E cbugs > atomviol | 研究里最多的一类.
+E cbugs > ordviol | 研究里的第二类非死锁错误.
+E cbugs > deadlock | 研究里单独统计的一类.
+E racecond > atomviol | 原子性违反是竞态条件的一种.
+E lock > atomviol | 用同一把锁修正.
+E condvar > ordviol | 用条件变量强制顺序.
+E cvjoin ~ ordviol | 都靠状态变量防止信号丢失.
+E atomviol ~ ordviol | 两类非死锁错误.
+E lock > deadlock | 死锁来自多把锁之间的等待.
+E deadlock > zirkdep | 资源分配图里的环.
+E deadlock > coffman | 死锁发生的必要条件.
+E pcmutex ~ deadlock | 互斥放错位置也会死锁.
+E coffman > lockfree | 消除互斥.
+E cas > lockfree | 无锁算法的基本原语.
+E coffman > metalock | 消除占有并等待.
+E coffman > trylock | 消除不可抢占.
+E coffman > lockorder | 消除循环等待.
+E zirkdep > lockorder | 统一顺序后环断开.
+E coffman > dining | 四个条件逐个套到哲学家问题上.
+E lockorder > dining | 让一个人反过来拿.
+E semaphor > dining | 每把叉子一个信号量.
+E racecond > lflist | 并发插入会丢结点.
+E lockfree > lflist | 无锁版插入.
+E semaphor > rwlock | 用两个信号量实现.
+E lock ~ rwlock | 读写锁允许多个读者共享.
+
+T Atomicity Violation |  |  | 原子性违反 | deadl | Test und Verwendung müssten atomar sein, werden aber von einem anderen Thread unterbrochen. | 本应原子的检查和使用被另一个线程打断. | Order Violation | 09:atom
+T Order Violation |  |  | 顺序违反 | deadl | Eine erwartete Reihenfolge zwischen zwei Threads wird nicht erzwungen. | 两个线程间预期的先后顺序没有被强制. | Atomicity Violation | 09:order | Ordering Bug
+T zirkuläre Abhängigkeit | die |  | 循环依赖 | deadl | Zyklus aus Threads und Locks: jeder Thread hält ein Lock, das vom nächsten benötigt wird. | 线程和锁连成环, 每个线程持有下一个线程要的锁. |  | 09:code
+T Hold-and-wait |  |  | 占有并等待 | deadl | Threads halten Ressourcen, die sie bereits erhalten haben, während sie auf weitere Ressourcen warten. | 持有已得到的资源, 同时等待别的资源. |  | 09:holdwait
+T Keine Präemption |  |  | 不可抢占 | deadl | Ressourcen können Threads, die sie halten, nicht gegen ihren Willen entzogen werden. | 资源不能违背持有者的意愿被拿走. |  | 09:praempt
+T Zirkuläres Warten |  |  | 循环等待 | deadl | Es gibt einen Zyklus von Threads, in dem jeder Thread eine Ressource hält, die vom nächsten verlangt wird. | 存在线程环, 每个持有下一个要的资源. |  | 09:zirk
+T Meta-Lock |  |  | 元锁 | deadl | Lock, unter dem alle benötigten Locks in einer atomaren Aktion gesperrt werden. | 包住加锁过程, 让所有锁一次拿到. |  | 09:holdwait
+T trylock |  |  | trylock | deadl | Versucht acquire einmal, ohne zu blockieren. | 只尝试一次加锁, 不阻塞. |  | 09:praempt
+T Livelock |  |  | 活锁 | deadl | Kein Prozess macht Fortschritte, aber die Zustände der Prozesse ändern sich ständig. | 没有进展, 但状态一直在变. | Deadlock | 09:praempt
+T Exponential back-off |  |  | 指数退避 | deadl | Nach jedem Fehlschlag immer länger warten. | 每次失败后等得更久. |  | 09:praempt
+T Lock-Reihenfolge | die |  | 加锁顺序 | deadl | Festgelegte Reihenfolge, in der Locks angefragt werden; wenn A vor B, wird A nie gesperrt, wenn B bereits gehalten wird. | 规定的加锁先后; A 在 B 前时, 持有 B 就不再锁 A. |  | 09:zirk
+T Dining Philosophers |  |  | 哲学家就餐问题 | deadl | Fünf Philosophen brauchen zum Essen die beiden Gabeln neben ihrem Teller, die sie sich mit den Nachbarn teilen. | 五人吃饭都要用和邻居共用的两把叉子. |  | 09:phil
+T Reader/Writer Lock |  |  | 读写锁 | deadl | Mehrere Reader dürfen das Lock gemeinsam halten, ein Writer nur exklusiv. | 多个读者可共享, 写者必须独占. |  | 09:rw | RW Lock
+M Atomicity Violation | atomviol
+M Order Violation | ordviol
+M zirkuläre Abhängigkeit | zirkdep
+M Hold-and-wait | coffman
+M Keine Präemption | coffman
+M Zirkuläres Warten | coffman
+M Meta-Lock | metalock
+M trylock | trylock
+M Livelock | trylock
+M Exponential back-off | trylock
+M Lock-Reihenfolge | lockorder
+M Dining Philosophers | dining
+M Reader/Writer Lock | rwlock
+DROP BS 09: 已收录为术语 Compare-and-Swap / Deadlock / Dining Philosophers / Reader/Writer Lock | Compare-and-Swap (CAS); Deadlock (Verklemmung)
+DROP BS 09: 补充内容, 归入概念 lflist | ABA
+ZH 描述性名称 | 死锁的四个条件; 链表的并发插入; 并发错误与死锁; 允许抢占; CAS 重试循环; 加锁插入; 参数顺序造成的环; 无锁插入; 第一个读者拿写锁
+ZH 学科标准译名 | 原子性违反; 顺序违反; 循环依赖; 无锁算法; 元锁; 加锁顺序; 哲学家就餐问题; 读写锁; 活锁; 指数退避; 占有并等待; 不可抢占; 循环等待
+DE 课件写法 | Studie zu Concurrency Bugs; Deadlock: Theorie; Lock-freie Algorithmen; Präemption ermöglichen; Verkettete Listen in C; Probleme und Lösungen

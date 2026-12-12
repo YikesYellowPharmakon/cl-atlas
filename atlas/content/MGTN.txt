@@ -415,3 +415,6 @@ DROP 定理编号标签, 不是术语 | Bem. i)
 DROP 归入 概念 matmul 的运算律, 分配律已收录为术语 | Distributivgesetz von rechts
 DROP 已收录为术语 lineares Gleichungssystem | lineares Gleichungssystem (LGS)
 DE 学科标准叫法 | Körper; abelsche Gruppe
+# 2026-12-11: 合集加入「线性组合与线性无关」新小节 (原 1.4.5 改为 1.4.6 基、维数与坐标), 内容归入已有概念 linkomb / linab / basis.
+DROP 归入 概念 linkomb / linab (线性组合与线性无关的定义用语) | Koeffizient; linear abhängig; nichttrivial; triviale Linearkombination
+DROP 归入 概念 basis (标准基向量的叫法) | Einheitsvektor

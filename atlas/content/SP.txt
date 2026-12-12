@@ -697,3 +697,86 @@ SKIP SP 09: 预告、致谢与参考资料 | 结尾
 ZH 描述性名称 | 词汇语义学; Synset 与 Lemma; 歧义的词; 基本词汇关系; 动词之间的关系; 用 dir() 查关系; 两个词的相似度; 语义相似度的应用; 平均多义度; Lesk 的局限; 完整流程; 改进流程; WordNet 与词义消歧
 ZH 学科标准译名 | 同义词; 同义词集; 反义词; 上位词与下位词; 部分词与整体词; 最低公共上位词; 深度; 路径相似度; 多义; 词义消歧; 同义词词典; 本体; 词源; 词元; 释义; 歧义的; 上位词; 下位词; 部分词; 整体词; 同位下位词; 蕴含; 信息量; 同形异义; 共指消解
 ZH 描述性名称 | 上位路径; 材料关系; 部件关系; 成员关系
+
+# ===== SP 10 · 机器学习导论 (Introduction to Machine Learning) 2026-12-11 =====
+B mlb | 机器学习导论 | Introduction to Machine Learning | 从例子泛化: 无监督的聚类 (K-means) 和监督的分类与回归 (k 近邻); 文本先表示成向量, 再定义距离.
+
+N mldef | mlb | 机器学习 | Machine Learning | 10:ml | 从数据 (经验) 里学, 不手写规则; 训练出的模型要能泛化到没见过的数据. | 学习 = 训练一个模型 ;; 目标不是背下数据
+N aihier | mlb | 机器学习在 AI 中的位置 | What is (and isn’t) Machine Learning | 10:ml | AI 包含经典 AI 和机器学习; 深度学习用深层神经网络, LLM 是用 Transformer 和海量文本的深度学习. | 经典 AI: 手写规则、搜索、逻辑 ;; LLM 是 AI, AI 不只是 LLM
+N mltypes | mlb | 无监督学习与监督学习 | Two Types of Machine Learning | 10:types | 无监督从无标签数据里找共同结构; 监督从成对的输入 x 和输出 y 学关系, 再预测新输入的 y. | 无标签时正确分组不唯一 ;; 另有半监督、强化、主动学习
+N cluster | mlb | 聚类 | Clustering | 10:unsup | 把相似的数据点分到一组; 组的含义要由人分析后再起名. | 例: 社交媒体帖子按主题分组 ;; 三步: 向量、距离、分组算法
+N clustypes | mlb | 聚类类型 | Clustering Types | 10:unsup | 硬聚类每点恰属一组, 软聚类可属多组或按程度, 层次聚类的组再分小组成树. | K-means 是硬聚类
+N onehot | mlb | 独热编码 | One-hot-encoding | 10:vec | 词表里每个词占一维, 文本出现该词记 1, 否则 0. | 词表 (cat, dog, penguin): cat dog → (1, 1, 0) ;; 实际多用 tf-idf 或句向量
+N eucl | mlb | 欧氏距离 | Euclidean distance | 10:vec | 对应分量差的平方和再开根号, 距离越大越不相似. | d(cat, cat dog) = 1 ;; d(penguin, cat dog) = √3 ≈ 1.73
+N kmeans | mlb | K-means 算法 | K-Means Algorithm | 10:kmeans | 随机选 k 个质心, 反复把每点归到最近的质心、再把质心换成组内平均, 直到分组不变. | 结果依赖随机初始化 ;; 硬聚类
+N goodk | mlb | k 的选择 | What is a good k? | 10:kmeans | k 要事先定好, 选错分组就差; 由领域专家给出, 或试几个 k 比较效果 (肘部法). | 肘部法: 组内距离平方和随 k 的拐点
+N kmlimit | mlb | K-means 的局限 | Smallest Distance to Centroid Idea can Fail | 10:kmeans | 按最近质心分组等于画圆, 只适合圆团状的簇; 离群点会拉偏质心. | 长条形的簇会被横着切开
+N clfreg | mlb | 分类与回归 | Classification + Regression | 10:sup | 分类的输出是离散的类别, 回归的输出是数值. | 情感三分类是分类, −1 到 1 的情感分数是回归 ;; 分类有文档层和词层
+N supsteps | mlb | 监督学习三步 | How do we actually do supervised ML with text? | 10:sup | 收集带标签的训练数据, 把数据表示成向量, 选分类算法. | 每行一个实例 ;; 目标是预测没见过的实例
+N knn | mlb | k 近邻分类 | kNN Classification | 10:knn | 新实例取最近的 k 个训练点, 按它们的标签多数投票. | k = 1 怕噪声, k 太大只剩多数类 ;; k 为偶数可能平票
+
+E mldef > aihier | 机器学习在 AI 里的位置.
+E mldef > mltypes | 机器学习的两类.
+E mltypes > cluster | 无监督学习的主要任务.
+E mltypes > clfreg | 监督学习按输出分两种.
+E cluster > clustypes | 聚类的三种结果形式.
+E onehot > eucl | 先有向量再算距离.
+E eucl > kmeans | 每点归到欧氏距离最近的质心.
+E cluster > kmeans | 最常用的聚类算法.
+E kmeans > goodk | 组数要事先定.
+E kmeans > kmlimit | 只适合圆团状的簇.
+E clfreg > supsteps | 监督学习的做法.
+E supsteps > knn | 从最简单的分类算法开始.
+E eucl > knn | 用距离找最近的邻居.
+E cosine > knn | 相似度也可以用余弦.
+E vsm > onehot | 文本向量的更好表示是 tf-idf 向量.
+E goodk ~ knn | 两个 k: 组数和邻居数.
+E kmeans ~ knn | 一个无监督分组, 一个监督分类.
+
+T Machine Learning |  |  | 机器学习 | mlb | Learning from data (or experience), not manually programming rules. | 从数据学而不是手写规则. | Deep Learning | 10:ml | ML
+T generalization |  |  | 泛化 | mlb | Learning patterns, structure and similarities that also apply to unseen data. | 学到对没见过的数据也成立的规律. |  | 10:ml | generalize
+T Deep Learning |  |  | 深度学习 | mlb | ML with a specific algorithm: Deep Neural Networks. | 用深层神经网络的机器学习. | Machine Learning | 10:ml
+T Large Language Models |  |  | 大语言模型 | mlb | Deep Learning with a specific algorithm (Transformer) and a lot of texts as data. | 用 Transformer 和海量文本的深度学习. |  | 10:ml | LLMs
+T unsupervised learning |  |  | 无监督学习 | mlb | A model that learns patterns, structures, similarities or groups from unlabeled data. | 从无标签数据里学模式和分组. | supervised learning | 10:types
+T supervised learning |  |  | 监督学习 | mlb | A model that learns the relationship between inputs and outputs to predict outputs on unseen data. | 学输入和输出的关系, 预测新数据的输出. | unsupervised learning | 10:types
+T Clustering |  |  | 聚类 | mlb | Grouping similar data points without labels. | 无标签地把相似的点分组. | classification | 10:unsup
+T Hard Clustering |  |  | 硬聚类 | mlb | Each data point belongs to exactly one cluster. | 每点恰属一组. | Soft Clustering | 10:unsup
+T Soft Clustering |  |  | 软聚类 | mlb | A data point can belong to several clusters or to a degree. | 一点可属多组或按程度. | Hard Clustering | 10:unsup
+T Hierarchical Clustering |  |  | 层次聚类 | mlb | Clusters are divided into sub-clusters, forming a tree. | 组再分小组, 成一棵树. |  | 10:unsup
+T one-hot encoding |  |  | 独热编码 | mlb | Each entry in the vector corresponds to one word in the vocabulary. | 向量每一维对应词表里一个词. |  | 10:vec
+T Euclidean distance |  |  | 欧氏距离 | mlb | Square root of the sum of squared differences of the vector entries. | 分量差平方和的平方根. | cosine similarity | 10:vec
+T k-means |  |  | K 均值 | mlb | Clustering algorithm that builds k clusters by alternating assignment to the nearest centroid and recomputing centroids. | 交替归组和重算质心, 分出 k 组. | k-nearest neighbors | 10:kmeans
+T centroid |  |  | 质心 | mlb | Center of a cluster, the mean of its points. | 簇的中心, 组内点的平均. |  | 10:kmeans
+T Elbow method |  |  | 肘部法 | mlb | Choosing k where the decrease of within-cluster distances flattens. | 组内距离下降变缓处取 k. |  | 10:kmeans
+T outlier |  |  | 离群点 | mlb | A point far away from all clusters that can distort a cluster mean. | 远离各簇、会拉偏平均值的点. |  | 10:kmeans
+T classification |  |  | 分类 | mlb | Supervised learning where y is a discrete valued output (category/class/label). | 输出是离散类别的监督学习. | Regression | 10:sup
+T Regression |  |  | 回归 | mlb | Supervised learning where y is a numerical output. | 输出是数值的监督学习. | classification | 10:sup
+T k-nearest neighbors |  |  | k 近邻 | mlb | Predict the majority label of the k closest training instances. | 取最近 k 个训练实例的多数标签. | k-means | 10:knn | k-NN
+T majority vote |  |  | 多数投票 | mlb | Taking the most frequent label among the nearest k neighbors. | 取 k 个邻居里最多的标签. |  | 10:knn
+M Machine Learning | mldef
+M generalization | mldef
+M Deep Learning | aihier
+M Large Language Models | aihier
+M unsupervised learning | mltypes
+M supervised learning | mltypes
+M Clustering | cluster
+M Hard Clustering | clustypes
+M Soft Clustering | clustypes
+M Hierarchical Clustering | clustypes
+M one-hot encoding | onehot
+M Euclidean distance | eucl
+M k-means | kmeans
+M centroid | kmeans
+M Elbow method | goodk
+M outlier | kmlimit
+M classification | clfreg
+M Regression | clfreg
+M k-nearest neighbors | knn
+M majority vote | knn
+SKIP SP 10: 开篇导读, 各块见下面的概念 | 今日安排
+DROP SP 10: 德语对应词, 已收录为英文术语 | Ausreißer; Distanzmaß; Instanz; K-Means K; Klassifikation; Mehrheitsentscheidung; One-hot-Kodierung; Zentroid; k-nächste-Nachbarn k; unüberwachtes Lernen; überwachtes Lernen; Künstliche Intelligenz
+DROP SP 10: 归入概念 mldef (机器学习的定义用语) | examples; generalize; model; training; unseen examples
+DROP SP 10: 记号, 归入 kmeans / knn | k
+ZH 描述性名称 | 其他类型; 文档层分类; 更新质心; 词层分类; 机器学习在 AI 中的位置; k 的选择; K-means 的局限; 监督学习三步; 机器学习导论; 无监督学习与监督学习; 聚类类型
+ZH 学科标准译名 | 机器学习; 聚类; 独热编码; 欧氏距离; K-means 算法; 分类与回归; k 近邻分类; 泛化; 深度学习; 大语言模型; 无监督学习; 监督学习; 硬聚类; 软聚类; 层次聚类; K 均值; 质心; 肘部法; 离群点; 分类; 回归; 实例; 训练数据; k 近邻; 多数投票
+DE 课件写法 | Introduction to Machine Learning; generalization; unsupervised learning; supervised learning; one-hot encoding; Euclidean distance; k-means; centroid; outlier; classification; instance; training data; k-nearest neighbors; majority vote

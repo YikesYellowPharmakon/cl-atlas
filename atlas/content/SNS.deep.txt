@@ -627,3 +627,32 @@ X desc | 路径是特征的序列, F@p 是沿路径走到的结点, 空路径停
 
 D mgsat | Zu jeder konsistenten Beschreibung d gibt es einen allgemeinsten Erfüller MGSat(d): F erfüllt d genau dann, wenn MGSat(d) ⊑ F.
 X mgsat | 构造按描述的四种形式递归, 合取由两边的 MGSat 合一. 所以约束检查归结为合一: NP[CAS=?y] → DET[GEN=?x, CAS=?y] N[GEN=?x] 的每个成分条件写成描述, 转成特征结构, 再和词条合一; 共享的标记把冠词的格传给 NP. 这正是 NLTK 的 FCFG 分析器做的事.
+
+# ===== SNS 09 · Merkmalsbasierte Grammatiken 2026-12-11 =====
+D subcat | Subkategorisierung: Unterteilung der Verbklassen nach ihrer Valenz, d. h. nach Anzahl und Art der Argumente.
+X subcat | 形式文法必须考虑配价, 否则会过度生成: 论元类型错 (*Er jagt, dass er kommt) 或个数错 (*Der Hund bellt den Vogel). 次范畴化可以看成对动词所在句法环境的约束. 这一讲给出三种表示办法: 上下文相关规则、SUBCAT 特征、把配价直接写进 SUBCAT.
+D scrahmen | Der Subkategorisierungsrahmen ist die formale Repräsentation der syntaktischen Valenz eines Wortes; ein Verb kann nur in einer Umgebung vorkommen, die seinem Rahmen entspricht.
+X scrahmen | rennen 只要一个主格 NP, jagen 要主格 NP 和宾格 NP; 下划线 _ 标出动词自己的位置. 次范畴化原则: 动词只能出现在和框架相符的环境里.
+D kscs | Die einheitliche Kategorie V bleibt erhalten; kontextsensitive Regeln bestimmen, durch welche Unterklasse V ersetzt werden darf.
+X kscs | 规则左边不止一个非终结符, 多出来的就是上下文: V 右边紧跟 NP 时, V 只能推导成 Vtrans. 缺点: 上下文相关文法分析起来复杂得多; Vintrans 是 V 的子类只能间接从规则看出.
+D subcatfeat | Subkategorisierung wird als Merkmal SUBCAT im Lexikoneintrag des Verbs kodiert und dient als Index der Phrasenstrukturregeln.
+X subcatfeat | 类别还是 V, 只是多了特征值 V[SUBCAT=intrans], 子类关系直接看得出. 每条 VP 规则只接受某一个 SUBCAT 值的动词, 规则本身仍是上下文无关的. bellt 是 intrans, 只能用不及物规则, 所以 *der Hund bellt den Vogel 推不出来. GPSG 用这种做法.
+D valenzkod | Der Wert von SUBCAT gibt direkt an, welche Struktur die geforderten Ergänzungen haben.
+X valenzkod | bellt 的 SUBCAT 是 NONE, jagt 的 SUBCAT 是 [CAT NP, CASE ACC]. 类别本身说明它还缺什么, 这是范畴语法的基本思想, HPSG 用这种做法. 这里 SUBCAT 只列宾语, 主语由 S 规则处理.
+D sccons | Die transitive Regel verlangt, dass der SUBCAT-Wert von V mit der folgenden Konstituente unifiziert wird: <V SUBCAT> = <NP>.
+X sccons | 不及物规则: VP 和 V 共享 AGR, V 的 SUBCAT 是 NONE. 及物规则一条就能处理宾格、与格、介词宾语, 区别全在词条里. *bellt den Hund 被拒绝: NONE 是原子值, den Hund 是复杂结构, 合一失败.
+D agrsubj | S → NP[CASE NOM, AGR [1]] VP[AGR [1]]: der Kasus des Subjekts muss mit NOM unifizierbar sein, NP und VP teilen dieselbe AGR-Struktur.
+X agrsubj | der Hund bellt: NP 和 VP 的 AGR 都是单数第三人称, 主格也满足. *die Katze bellen: NUM 一个 SG 一个 PL, 失败; die 没写 CASE, 和 NOM 合一照样成功. *den Hund bellt: 一致相容, 但 den 把 CASE 定成 ACC, 主语格失败. 两个约束分开检查.
+D gpsghpsg | In GPSG ist SUBCAT ein atomarer Wert und Index der VP-Regeln; in HPSG ist SUBCAT die Liste der noch benötigten Argumente.
+X gpsghpsg | NLTK 写法里 ?t、?n 是变量, 同名变量取同一个值, 相当于共享标记. HPSG 里 put 是 V[SUBCAT=<NP, NP, PP>], 吃掉 the book 和 on the table 后剩 V[SUBCAT=<NP>], 就是传统的 VP; 再和 Kim 组合, 列表为空, 就是句子. 结构信息写在类别里, 不写在规则里.
+D germfcfg | Die TV hat das Merkmal OBJCASE, das mit dem CASE der Objekt-NP unifiziert werden muss: <TV OBJCASE> = <NP CASE>.
+X germfcfg | NLTK 书 9.3.5 的德语文法只有 5 条句法规则, 其余是词条. 论元个数用 IV / TV 两类处理, 所以 *der Hund kommt den Vogel 推不出; folgt 的 OBJCASE 是 DAT, 只能接 mir 不能接 mich. 单数 Hund 不写 CASE, 格由冠词决定. 用 german.fcfg 实测, den Hund kommt、die Katze kommen、der Hund folgt mich 都得到 0 个分析.
+D auxinv | S[+INV] → V[+AUX] NP VP[-AUX]: ein invertierter Satz besteht aus einem Hilfsverb, der Subjekt-NP und einer VP, die nicht mit einem Hilfsverb beginnt.
+X auxinv | 是非问句 Do you like children? 把限定助动词提到主语前. 布尔特征 INV 标句子是否倒装, AUX 标动词是否助动词, NLTK 里写成 +INV / -INV. Penn Treebank 不用特征: SQ 是倒装的是非问句, SINV 是倒装的陈述句 (Rarely do you see Kim).
+S auxinv | sqsinv | SQ 与 SINV |  | Penn Treebank 的倒装类别.
+D ldd | Bei Ergänzungsfragen wird die Objekt-NP aus der VP an den Satzanfang verschoben; zwischen dem verschobenen Element und seiner Position kann beliebig viel stehen (Long Distance / Unbounded Dependency).
+X ldd | Who do you like _? 的宾语移到句首, 原位置留下空位 (语迹). 每多嵌入一层从句, 依存就多跨一层: who do you claim that you like _. 用 feat1.fcfg 实测: who do you like cats 得到 0 个分析, 因为宾语位置已被 cats 占了, 空位无处落脚.
+D slash | Slash-Kategorie: VP/NP ist eine VP, der eine NP fehlt; NP/NP leitet die leere Kette ab.
+X slash | 五步: 引入 S/NP; 用 S → NP S/NP 让句首的填充语 (Filler) 后面跟一个缺 NP 的句子; 斜线范畴写成特征 SLASH; 用变量 ?x 把空位一层层往下传; NP/NP 推出空串. Penn Treebank 的做法不同: 句首 WHNP-1, 原位置 -NONE- *T*-1, 只在两端用编号对应.
+S slash | filler | 填充语 | Filler | 句首的疑问代词.
+S slash | npnp | 空位 | NP/NP | 推出空串.

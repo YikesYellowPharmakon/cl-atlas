@@ -619,3 +619,15 @@ S bigramlm | bgstart | 起始符号 |  | w₀ 让第一个词也有条件.
 S bigramlm | bgml | 最大似然估计 | Maximum likelihood | C(w₁w₂)/C(w₁); 没见过的二元组得 0.
 S bigramlm | bgsparse | 数据稀疏 | Sparseness | Dr. Cooper 没出现过, 含它的句子概率为 0.
 S bigramlm | bglaplace | 加一平滑 | Laplace smoothing | 分母加 |V|, 但给没见过的词分了太多概率.
+
+# ===== EICL 12 · CYK 2026-12-11 =====
+D cnf | Jede Regel ist entweder Nichtterminal → zwei Nichtterminale oder Nichtterminal → ein Terminal.
+X cnf | 课上的文法 S → AB、A → a 这类规则都满足这个形式. CYK 每次把两段相邻子串合成一段, 所以规则右边要么正好两个非终结符, 要么一个终结符. 别的上下文无关文法要先改写成 CNF 才能用 CYK.
+D cyktab | Leere Dreieckstabelle; Zelle 1,1 unten links, 7,7 unten rechts, 1,7 an der Spitze.
+X cyktab | 7 个符号的输入 a a b b a b a 对应底边 7 格, 每往上一层格子覆盖的子串长 1, 顶格 1,7 是整串. 格子 i,j 存能推出第 i 到第 j 个符号的所有非终结符. Jurafsky & Martin 用词间空隙编号, 整句是 [0,n], 内容相同只是格子名不同.
+D cykfill | Die Zellen werden Schicht für Schicht von unten nach oben gefüllt; für jede Zelle werden alle Zellenpaare kombiniert, die die Teilkette aufteilen.
+X cykfill | 第 1 层只看 X → 终结符: a 由 A 推出, b 由 B 和 C 推出. 从第 2 层起对格子 i,j 试遍切分点 k: 左半 i,k, 右半 k+1,j, 有规则 X → YZ 且 Y 在左、Z 在右就写 X. 例: 3,4 (b b) 的组合 BC、CB 用 A → BC 和 S → CB 得到 A,S. 格子约 n²/2 个, 每格最多 n−1 个切分点, 时间 O(n³·|G|).
+S cykfill | cykl1 | 第 1 层 |  | 只用终结符规则.
+S cykfill | cyksplit | 切分点 |  | 左半 i,k, 右半 k+1,j.
+D cykacc | Word is in language if S appears here.
+X cykacc | 顶格覆盖整个输入串; 里面有 S, 说明 S 能推出 aabbaba. 例子里顶格的 S 只来自切分 1|2–7: 左 {A}, 右 {B,C}, 规则 S → AB. 表本身只能识别; 要得到句法树, 每个非终结符还要记下由哪两个格子、哪条规则得到 (回指针), 再从顶格往下走.

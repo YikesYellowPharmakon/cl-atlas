@@ -451,3 +451,216 @@ M PARTITION BY | qpart
 
 SKIP DBS 06: 本章目录, 五个主题各有概念 | 概览
 ZH 描述性名称 | 四类函数对照; 字符串聚合; 访问控制; 高级 SQL; 递归查询的安全性; 窗口函数的类型; 字符串中的模式匹配; 树和图的遍历
+
+# ===== DBS 07 · 概念数据库设计 (Kapitel 7) 2026-12-11 =====
+B erm | 概念设计与 ER 模型 | Konzeptioneller Datenbankentwurf | 用 ER 模型描述微型世界: 实体、联系、基数和 Min-Max, 多元联系、弱实体、泛化与聚合; 再按规则转成关系模式.
+
+N dbdesign | erm | 数据库设计步骤 | Wie entsteht eine Datenbank? | 07:entwurf | 需求分析 → 概念设计 → 逻辑设计 → 数据定义 → 物理设计 → 实现与维护; 概念设计和实现无关. | 需求写成功能规格书 ;; 业务规则是要满足的限制
+N ermodel | erm | ER 模型 | Entity-Relationship-Modell | 07:er | Chen 1976 年提出, 只描述有哪些东西和它们之间的关系, 不考虑实现, 能按规则机械地转成关系模式. | 对应三层架构的概念层 ;; 画成 ER 图
+N entset | erm | 实体、实体类型与实体集 | Entitätstyp | 07:er | 实体是能区分的具体对象, 实体类型是有相同属性的一类 (矩形), 实体集是某时刻实际存在的那些实体. | 像一行、关系模式、关系 ;; 主键加下划线
+N erattr | erm | ER 模型的属性 | Attribut | 07:er | 属性描述实体的性质 (椭圆), 有值域; 分原子与复合、单值与多值、存储与派生. | 地址是复合属性 ;; 年龄由生日派生
+N ermbez | erm | 联系类型 | Beziehungstyp | 07:bez | 联系集是实体集笛卡尔积的子集 (菱形); 联系可以有属性, 由参与实体的键确定. | 订购日期属于联系 ;; 同一对实体只能出现一次
+N rolle | erm | 角色与递归联系 | Rolle | 07:bez | 同一实体类型多次参与一个联系时, 用角色名区分身份; 度数的是角色个数. | reports to: 下属和上级 ;; 递归联系是二元的
+N kardv | erm | 基数比 | Kardinalitätsverhältnis | 07:kard | 二元联系的上限约束: 1:1、1:N、N:1、N:M; 1 是至多一个, N、M 是任意多个. | 默认 N:M ;; 函数式联系的属性可挪到「至多 1」一侧
+N teiln | erm | 参与约束 | Teilnahmebedingung | 07:kard | 下限约束: 部分参与 (单线) 可不参加, 完全参与 (双线) 必须至少参加一次, 即存在依赖. | 员工 N:1 部门 + 员工完全参与 = 恰好一个部门
+N minmaxn | erm | Min-Max 记法 | Min-Max-Notation | 07:minmax | 实体一侧写 (min, max), 表示每个该实体参加联系的次数范围; min = 0 部分参与, max = * 不限. | 数写在自己一侧, Chen 记法写在对面 ;; N:1 对应 (0,1) 和 (0,*)
+N naryb | erm | 多元联系 | N-äre Beziehungen | 07:nary | 某一侧标 1 表示其余实体定下来后这一侧至多一个实体, 即一个偏函数. | Thema × Student → Professor ;; 两个实例左边相同右边不同就违反
+N weakent | erm | 弱实体 | Schwache Entitäten | 07:schwach | 自己的属性不足以唯一识别, 要借助强实体的键; 总是完全参与识别联系. | 楼号 + 房间号 ;; 双框, 部分键虚下划线
+N generali | erm | 泛化 | Generalisierung | 07:gen | 把几个实体类型的共同属性提到超类型, 子类型用 is-a 继承全部属性; 反方向是特化. | 不相交: 不能同时属于两个子类型 ;; 完全: 每个都属于某个子类型
+N erpartof | erm | 部分–整体聚合 | Aggregation | 07:gen | 描述整体由部分组成, 画成标 part-of 的普通联系, 不继承属性. | 物料清单 ;; 泛化是「是一种」, 聚合是「是一部分」
+N entscheid | erm | ER 模型里的设计决策 | Entwurfsentscheidungen im ER-Modell | 07:entscheid | 实体还是属性、实体还是联系、二元还是多元, 看数据怎么用; 局部视图最后合并成全局模式. | 地址要按城市查就做成结构 ;; 合并时消除同义词和同形异义词
+N er2rel | erm | 把 ER 模式转成关系模式 | Übersetzung eines ER-Schemas in ein relationales Schema | 07:rel | 实体类型一张表; 联系类型一张表, 列是参与实体的主键 (外键) 加联系属性; N:M 的主键是外键组合. | 函数式联系的主键是 N 一侧的键 ;; 三元联系: 标 1 的键不进主键
+N relmerge | erm | 函数式联系表的合并 | Übersetzung eines ER-Schemas in ein relationales Schema | 07:rel | 主键相同的表可以合并: 1:N 联系表并入 N 一侧实体表; 合并太多会得到稀疏关系. | 1:1 合成一张表时没设备的手册无处存放 ;; 泛化: 超类型表加子类型表
+
+E dbdesign > ermodel | 概念设计的工具.
+E ermodel > entset | ER 模型的基本单位.
+E entset > erattr | 实体用属性描述.
+E key > entset | 键的概念和关系模型相同.
+E entset > ermbez | 联系连接实体.
+E relation ~ ermbez | 联系集也是笛卡尔积的子集.
+E ermbez > rolle | 同一实体类型多次参与.
+E ermbez > kardv | 联系上的上限约束.
+E integ > kardv | 基数是一种完整性约束.
+E kardv > teiln | 上限之外还有下限.
+E teiln > minmaxn | Min-Max 把上下限写在一起.
+E kardv > minmaxn | Chen 记法和 Min-Max 可以换算.
+E kardv > naryb | 多元联系里标 1 是偏函数.
+E teiln > weakent | 弱实体完全参与识别联系.
+E entset > generali | 提取共同属性.
+E generali ~ erpartof | 是一种和是一部分.
+E ermbez > erpartof | 聚合画成普通联系.
+E ermodel > entscheid | 同一现实有多种正确模型.
+E ermbez > er2rel | 联系类型也变成表.
+E fremd > er2rel | 联系表的列是外键.
+E naryb > er2rel | 偏函数决定三元联系表的主键.
+E er2rel > relmerge | 主键相同的表可以合并.
+E generali > relmerge | 泛化要单独转换.
+
+T ER-Modell | das |  | ER 模型 | erm | Entity-Relationship-Modell zur konzeptionellen Modellierung von Entitäten und ihren Beziehungen. | 描述实体及其联系的概念模型. | Relationales Modell | 07:er | Entity-Relationship-Modell
+T ER-Diagramm | das | ER-Diagramme | ER 图 | erm | Grafische Darstellung eines ER-Modells mit Rechtecken, Rauten und Ellipsen. | 用矩形、菱形、椭圆画出的 ER 模型. |  | 07:er
+T Miniwelt | die |  | 微型世界 | erm | Der relevante Ausschnitt der realen Welt, der modelliert wird. | 要建模的那一小块现实世界. |  | 07:entwurf
+T Anforderungsanalyse | die |  | 需求分析 | erm | Erster Schritt des Datenbankentwurfs. | 数据库设计的第一步. |  | 07:entwurf
+T Pflichtenheft | das |  | 功能规格书 | erm | Beschreibung der Anforderungen in natürlicher Sprache. | 用自然语言写的需求描述. |  | 07:entwurf
+T konzeptioneller Entwurf | der |  | 概念设计 | erm | Implementierungsunabhängige formale Beschreibung der Miniwelt. | 和实现无关的微型世界形式描述. | logischer Entwurf | 07:entwurf
+T logischer Entwurf | der |  | 逻辑设计 | erm | Übersetzung des konzeptionellen Modells in ein relationales Schema. | 把概念模型转成关系模式. | konzeptioneller Entwurf | 07:entwurf
+T Geschäftsregel | die | Geschäftsregeln | 业务规则 | erm | Einschränkung, die die Daten erfüllen müssen. | 数据必须满足的限制. |  | 07:entwurf
+T Entitätstyp | der | Entitätstypen | 实体类型 | erm | Klasse von Entitäten mit gleichen Attributen. | 有相同属性的一类实体. | Entitätsmenge | 07:er
+T Entitätsmenge | die | Entitätsmengen | 实体集 | erm | Menge der zu einem Zeitpunkt existierenden Entitäten eines Typs. | 某时刻实际存在的这一类实体. | Entitätstyp | 07:er
+T Wertdomäne | die |  | 值域 | erm | Menge der möglichen Werte eines Attributs. | 属性可取值的集合. |  | 07:er
+T Beziehungstyp | der | Beziehungstypen | 联系类型 | erm | Klasse gleichartiger Beziehungen zwischen Entitätstypen. | 实体类型之间同类联系的总称. |  | 07:bez
+T Beziehungsattribut | das | Beziehungsattribute | 联系属性 | erm | Attribut, das zu einer Beziehung und nicht zu einer der beteiligten Entitäten gehört. | 属于联系而非参与实体的属性. |  | 07:bez
+T Rolle | die | Rollen | 角色 | erm | Name, der angibt, in welcher Funktion ein Entitätstyp an einer Beziehung teilnimmt. | 说明实体类型以什么身份参与联系. |  | 07:bez
+T rekursive Beziehung | die |  | 递归联系 | erm | Beziehung, an der derselbe Entitätstyp mehrfach teilnimmt. | 同一实体类型多次参与的联系. |  | 07:bez
+T Kardinalitätsverhältnis | das |  | 基数比 | erm | Obergrenze der Teilnahme an einer binären Beziehung: 1:1, 1:N, N:1 oder N:M. | 二元联系参与次数的上限. | Teilnahmebedingung | 07:kard
+T Teilnahmebedingung | die |  | 参与约束 | erm | Gibt an, ob eine Entität an einer Beziehung teilnehmen muss (total) oder nicht (partiell). | 实体是否必须参加联系. | Kardinalitätsverhältnis | 07:kard
+T Existenzabhängigkeit | die |  | 存在依赖 | erm | Totale Teilnahme: ohne die Beziehung kann die Entität nicht existieren. | 完全参与: 没有联系实体就不能存在. |  | 07:kard
+T Min-Max-Notation | die |  | Min-Max 记法 | erm | Angabe (min, max) für die Anzahl der Teilnahmen jeder Entität an einer Beziehung. | 每个实体参加联系次数的 (min, max). |  | 07:minmax
+T partielle Funktion | die |  | 偏函数 | erm | Funktion, die nicht für jedes Argument definiert ist; beschreibt die 1-Seiten n-ärer Beziehungen. | 不是每个自变量都有定义的函数. |  | 07:nary
+T schwache Entität | die | schwache Entitäten | 弱实体 | erm | Entität, die nur zusammen mit dem Schlüssel einer starken Entität eindeutig identifizierbar ist. | 要借助强实体的键才能识别的实体. | starke Entität | 07:schwach
+T starke Entität | die | starke Entitäten | 强实体 | erm | Entität, die durch ihre eigenen Attribute identifiziert wird und eine schwache Entität identifiziert. | 自身可识别并识别弱实体的实体. | schwache Entität | 07:schwach
+T Generalisierung | die |  | 泛化 | erm | Herausziehen gemeinsamer Attribute in einen Supertyp; Subtypen erben über is-a. | 把共同属性提到超类型. | Aggregation | 07:gen | Spezialisierung
+T Supertyp | der | Supertypen | 超类型 | erm | Allgemeiner Entitätstyp mit den gemeinsamen Attributen. | 存共同属性的一般实体类型. | Subtyp | 07:gen
+T Subtyp | der | Subtypen | 子类型 | erm | Spezieller Entitätstyp, der alle Attribute des Supertyps erbt. | 继承超类型全部属性的特殊实体类型. | Supertyp | 07:gen
+T Stückliste | die | Stücklisten | 物料清单 | erm | Typische Anwendung der Aggregation: Teile und ihre Bestandteile. | 部件及其组成部分的清单. |  | 07:gen
+T Synonym | das | Synonyme | 同义词 | erm | Verschiedene Namen in zwei Sichten für dasselbe Objekt. | 两个视图里同一对象的不同名字. | Homonym | 07:entscheid
+T Homonym | das | Homonyme | 同形异义词 | erm | Gleicher Name in zwei Sichten für verschiedene Objekte. | 两个视图里不同对象的同一个名字. | Synonym | 07:entscheid
+T spärlich besetzte Relation | die |  | 稀疏关系 | erm | Relation mit sehr vielen NULL-Werten. | 有大量 NULL 的关系. |  | 07:rel
+M ER-Modell | ermodel
+M ER-Diagramm | ermodel
+M Miniwelt | dbdesign
+M Anforderungsanalyse | dbdesign
+M Pflichtenheft | dbdesign
+M konzeptioneller Entwurf | dbdesign
+M logischer Entwurf | dbdesign
+M Geschäftsregel | dbdesign
+M Entitätstyp | entset
+M Entitätsmenge | entset
+M Wertdomäne | erattr
+M Beziehungstyp | ermbez
+M Beziehungsattribut | ermbez
+M Rolle | rolle
+M rekursive Beziehung | rolle
+M Kardinalitätsverhältnis | kardv
+M Teilnahmebedingung | teiln
+M Existenzabhängigkeit | teiln
+M Min-Max-Notation | minmaxn
+M partielle Funktion | naryb
+M schwache Entität | weakent
+M starke Entität | weakent
+M Generalisierung | generali
+M Supertyp | generali
+M Subtyp | generali
+M Stückliste | erpartof
+M Synonym | entscheid
+M Homonym | entscheid
+M spärlich besetzte Relation | relmerge
+DROP DBS 07: 属性分类的取值, 归入概念 erattr | atomar; zusammengesetzt; einwertig; mehrwertig; gespeichert; abgeleitet
+DROP DBS 07: 归入概念 generali (泛化的性质和联系名) | IS-A; disjunkt; total
+DROP DBS 07: 归入概念 kardv / teiln | funktionale Beziehung; partiell
+DROP DBS 07: 归入概念 entscheid (局部视图合并) | verschmelzen
+DROP DBS 07: 已收录为术语 ER-Diagramm / Min-Max-Notation; 记号 | ER-Diagramm ER; Min-Max-Notation Min-Max; ER →
+
+# ===== DBS 08 · 数据库规范化 (Kapitel 8) 2026-12-11 =====
+B norm | 关系模式设计与规范化 | Entwurf relationaler Datenbanken | 用函数依赖量化冗余: 闭包、正则覆盖、无损且保持依赖的分解, 1NF 到 BCNF 和 4NF, 合成算法.
+
+N normziel | norm | 关系模式设计的目标 | Entwurf relationaler Datenbanken | 08:ziel | 拆开关系以消除冗余, 但不丢语义 (保持依赖) 也不丢数据 (无损); 冗余程度用范式衡量. | 坏模式: 冗余、性能、可维护性 ;; 必要时有意反规范化
+N anomal | norm | 更新异常 | Anomalie | 08:anomalie | 冗余在插入、更新、删除时引起三种异常. | 更新异常: 漏改一行就矛盾 ;; 删除异常: 删订单丢掉供应商
+N fdep | norm | 函数依赖 | Funktionale Abhängigkeiten | 08:fd | X → Y: 任意两行在 X 上相同, 在 Y 上也必须相同. | 数据只能否定 FD, 不能证明 ;; 平凡 FD: 右边含在左边里
+N fdvoll | norm | 完全与部分函数依赖 | Funktionale Abhängigkeiten | 08:fd | 左边极小时是完全依赖; 左边的真子集已经决定右边时是部分依赖. | (学号, 课程号) → 成绩是完全的 ;; (学号, 课程号) → 姓名是部分的
+N fdkey | norm | 函数依赖与键 | Funktionale Abhängigkeiten vs. Schlüssel | 08:schluessel | S 是超键当且仅当 S → R; 是候选键当且仅当这个依赖是完全的. | FD 是键的推广 ;; 其余 FD 是冗余的来源
+N armstr | norm | 阿姆斯特朗公理 | Armstrong-Axiome | 08:armstrong | 自反律、增广律、传递律可靠且完备, 能推出闭包 F⁺ 里的全部 FD; 分解律、合并律、伪传递律可由它们导出. | 只有右边能拆 ;; 增广律两边加同一个 Z
+N attrhull | norm | 属性闭包 | Attributhülle | 08:huelle | X⁺ 是由 X 能推出的全部属性, 用不动点循环计算. | 判断 X → Y: Y ⊆ X⁺ ;; X⁺ 是全部属性则 X 是超键
+N kanon | norm | 正则覆盖 | Kanonische Überdeckung | 08:kanon | 和 F 等价、左右两边都没有多余属性、左边两两不同的最精简 FD 集. | 左归约、右归约、删空 FD、合并 ;; 例: {A → B, B → C}
+N verlfrei | norm | 无损分解 | verlustfreie Zerlegung | 08:zerlegung | 投影再自然连接恰好得回原表; 公共属性决定某一张子表时分解无损. | 有损指多出假行 ;; 条件: Y ⊆ X⁺ 或 Z ⊆ X⁺
+N abherh | norm | 保持依赖的分解 | abhängigkeitserhaltende Zerlegung | 08:zerlegung | 每条原来的 FD 都能在某一张子表内部检查, 不必先连接. | 收集子表内的 FD 要和 F 等价
+N nf1 | norm | 第一范式 | 1. Normalform | 08:nf12 | 每个属性值都是原子的, 不能是列表或集合. | 办法是拍平 ;; 拍平后产生新的冗余
+N nf2 | norm | 第二范式 | 2. Normalform | 08:nf12 | 1NF 且每个非主属性完全依赖于每个候选键. | 部分依赖 B → E 拆出 (B, E) ;; 单属性键自动满足 2NF
+N nf3 | norm | 第三范式 | 3. Normalform | 08:nf3 | 每条非平凡 FD X → B 要么 X 是超键, 要么 B 是主属性; 禁止传递依赖. | 3NF 蕴含 2NF ;; 违规的 X → A 拆出 (X, A)
+N synth | norm | 合成算法 | Synthese-Algorithmus | 08:nf3 | 由正则覆盖每条 X → Y 生成一张表, 缺候选键时再加一张, 删掉被包含的表; 结果 3NF、无损、保持依赖. | 例: 候选键 AC 和 AF
+N bcnf | norm | Boyce-Codd 范式 | Boyce-Codd-Normalform | 08:bcnf | 每条非平凡 FD 的左边都是超键, 主属性也不豁免. | 老师 → 课程的例子在 3NF 不在 BCNF ;; 分解后不一定保持依赖
+N mvd | norm | 多值依赖 | Mehrwertige Abhängigkeiten | 08:mvd | X ↠ Y: 固定 X 后, Y 值集合和其余属性值集合独立, 表里要有所有组合. | 外语和编程语言 2 × 2 行 ;; 每个 FD 都是 MVD
+N nf4 | norm | 第四范式 | 4. Normalform | 08:mvd | 每条非平凡多值依赖的左边都是超键; 4NF 蕴含 BCNF. | 拆成 (Student, Kurs) 和 (Student, Hobby)
+
+E er2rel > normziel | 第 7 章得到的模式要检查并改进.
+E warum > anomal | 第 1 章的冗余问题在模式设计里重新出现.
+E normziel > anomal | 设计要消除异常.
+E anomal > fdep | 用函数依赖把冗余形式化.
+E fdep > fdvoll | 按左边是否极小区分.
+E fdep > fdkey | 用 FD 定义键.
+E key > fdkey | 键是决定一切的 FD.
+E fdep > armstr | 从给定 FD 推出新的 FD.
+E armstr > attrhull | 属性闭包代替列出整个 F⁺.
+E attrhull > kanon | 每一步归约都靠闭包判断.
+E attrhull > verlfrei | 用公共属性的闭包判断无损.
+E natjoin > verlfrei | 用自然连接还原.
+E verlfrei ~ abherh | 分解的两个要求.
+E normziel > nf1 | 范式衡量冗余.
+E nf1 > nf2 | 在 1NF 上禁止部分依赖.
+E fdvoll > nf2 | 2NF 要求完全依赖.
+E nf2 > nf3 | 再禁止传递依赖.
+E kanon > synth | 合成算法从正则覆盖开始.
+E nf3 > synth | 合成算法得到 3NF.
+E abherh > synth | 每条 FD 落在一张表里.
+E nf3 > bcnf | 去掉主属性的豁免.
+E abherh > bcnf | BCNF 分解不一定保持依赖.
+E fdep > mvd | 每个 FD 都是 MVD.
+E bcnf > nf4 | 把 FD 换成 MVD.
+E mvd > nf4 | 4NF 管多值依赖.
+
+T Anomalie | die | Anomalien | 异常 | norm | Problem beim Einfügen, Ändern oder Löschen, das durch Redundanz entsteht. | 冗余在插入、修改、删除时引起的问题. |  | 08:anomalie
+T Update-Anomalie | die |  | 更新异常 | norm | Eine Änderung muss in mehreren Tupeln durchgeführt werden, sonst wird die Datenbank inkonsistent. | 要改多行, 漏改就不一致. | Lösch-Anomalie | 08:anomalie
+T Lösch-Anomalie | die |  | 删除异常 | norm | Beim Löschen eines Tupels gehen ungewollt andere Informationen verloren. | 删一行时连带丢掉别的信息. | Einfüge-Anomalie | 08:anomalie
+T Einfüge-Anomalie | die |  | 插入异常 | norm | Informationen können nicht eingefügt werden, ohne andere, noch unbekannte Informationen anzugeben. | 不给出别的信息就插不进去. | Lösch-Anomalie | 08:anomalie
+T Normalisierung | die |  | 规范化 | norm | Schrittweise Zerlegung in ein äquivalentes Schema ohne Redundanzen und Anomalien. | 逐步分解成等价且无冗余的模式. |  | 08:anomalie
+T Normalform | die | Normalformen | 范式 | norm | Maß für die Redundanzfreiheit eines Relationenschemas. | 衡量关系模式冗余程度的标准. |  | 08:ziel
+T funktionale Abhängigkeit | die | funktionale Abhängigkeiten | 函数依赖 | norm | X → Y gilt, wenn zwei Tupel mit gleichen X-Werten auch gleiche Y-Werte haben. | X 相同的两行 Y 也相同. | mehrwertige Abhängigkeit | 08:fd | FD
+T Abschluss | der |  | 闭包 | norm | Menge F⁺ aller aus F ableitbaren funktionalen Abhängigkeiten. | 由 F 能推出的全部 FD. | Attributhülle | 08:armstrong
+T Armstrong-Axiome | die |  | 阿姆斯特朗公理 | norm | Reflexivität, Augmentation und Transitivität als korrekte und vollständige Ableitungsregeln für FDs. | 推导 FD 的可靠且完备的规则. |  | 08:armstrong
+T Reflexivität | die |  | 自反律 | norm | Aus Y ⊆ X folgt X → Y. | Y ⊆ X 时 X → Y. |  | 08:armstrong
+T Augmentation | die |  | 增广律 | norm | Aus X → Y folgt XZ → YZ. | 两边加同一组属性. |  | 08:armstrong
+T Transitivität | die |  | 传递律 | norm | Aus X → Y und Y → Z folgt X → Z. | 依赖可以串起来. |  | 08:armstrong
+T Dekomposition | die |  | 分解律 | norm | Aus X → YZ folgt X → Y und X → Z. | 右边可以拆开. |  | 08:armstrong
+T Pseudotransitivität | die |  | 伪传递律 | norm | Aus X → Y und WY → Z folgt WX → Z. | 由 X → Y 和 WY → Z 得 WX → Z. |  | 08:armstrong
+T Attributhülle | die |  | 属性闭包 | norm | Menge X⁺ aller Attribute, die aus X funktional ableitbar sind. | 由 X 能推出的全部属性. | Abschluss | 08:huelle | Attributabschluss
+T kanonische Überdeckung | die |  | 正则覆盖 | norm | Zu F äquivalente Menge von FDs ohne überflüssige Attribute mit paarweise verschiedenen linken Seiten. | 和 F 等价、没有多余属性的最精简 FD 集. |  | 08:kanon
+T Linksreduktion | die |  | 左归约 | norm | Entfernen überflüssiger Attribute auf der linken Seite einer FD. | 去掉左边多余的属性. | Rechtsreduktion | 08:kanon
+T Rechtsreduktion | die |  | 右归约 | norm | Entfernen überflüssiger Attribute auf der rechten Seite einer FD. | 去掉右边多余的属性. | Linksreduktion | 08:kanon
+T verlustfreie Zerlegung | die |  | 无损分解 | norm | Zerlegung, deren Projektionen durch natürlichen Verbund wieder die ursprüngliche Relation ergeben. | 投影再连接能还原原表的分解. | abhängigkeitserhaltende Zerlegung | 08:zerlegung
+T abhängigkeitserhaltende Zerlegung | die |  | 保持依赖的分解 | norm | Zerlegung, in der jede FD innerhalb einer Teilrelation überprüft werden kann. | 每条 FD 都能在子表内检查的分解. | verlustfreie Zerlegung | 08:zerlegung
+T Nicht-Schlüsselattribut | das | Nicht-Schlüsselattribute | 非主属性 | norm | Attribut, das zu keinem Kandidatenschlüssel gehört. | 不属于任何候选键的属性. |  | 08:nf12
+T transitive Abhängigkeit | die |  | 传递依赖 | norm | Abhängigkeit eines Nicht-Schlüsselattributs vom Schlüssel über ein anderes Nicht-Schlüsselattribut. | 非主属性经另一个非主属性依赖于键. |  | 08:nf3
+T Synthese-Algorithmus | der |  | 合成算法 | norm | Erzeugt aus der kanonischen Überdeckung ein verlustfreies, abhängigkeitserhaltendes Schema in 3NF. | 由正则覆盖生成 3NF 模式. |  | 08:nf3
+T Boyce-Codd-Normalform | die |  | Boyce-Codd 范式 | norm | Für jede nicht-triviale FD X → A ist X ein Superschlüssel. | 每条非平凡 FD 的左边都是超键. |  | 08:bcnf | BCNF
+T mehrwertige Abhängigkeit | die | mehrwertige Abhängigkeiten | 多值依赖 | norm | X ↠ Y: zu jedem X-Wert sind die Y-Werte und die übrigen Werte unabhängig kombiniert. | 固定 X 后 Y 值和其余值独立组合. | funktionale Abhängigkeit | 08:mvd | MVD
+M Anomalie | anomal
+M Update-Anomalie | anomal
+M Lösch-Anomalie | anomal
+M Einfüge-Anomalie | anomal
+M Normalisierung | normziel
+M Normalform | normziel
+M funktionale Abhängigkeit | fdep
+M Abschluss | armstr
+M Armstrong-Axiome | armstr
+M Reflexivität | armstr
+M Augmentation | armstr
+M Transitivität | armstr
+M Dekomposition | armstr
+M Pseudotransitivität | armstr
+M Attributhülle | attrhull
+M kanonische Überdeckung | kanon
+M Linksreduktion | kanon
+M Rechtsreduktion | kanon
+M verlustfreie Zerlegung | verlfrei
+M abhängigkeitserhaltende Zerlegung | abherh
+M Nicht-Schlüsselattribut | nf2
+M transitive Abhängigkeit | nf3
+M Synthese-Algorithmus | synth
+M Boyce-Codd-Normalform | bcnf
+M mehrwertige Abhängigkeit | mvd
+DROP DBS 08: 归入概念 fdep / fdvoll (FD 的分类) | trivial; voll
+DROP DBS 08: 归入概念 armstr (规则的可靠性和完备性) | korrekt; vollständig
+DROP DBS 08: 已收录为术语 verlustfreie Zerlegung / abhängigkeitserhaltende Zerlegung | verlustfrei; abhängigkeitserhaltend
+DROP DBS 08: 归入概念 nf1 (把多值格子拆成多行) | flachklopfen
+ZH 描述性名称 | 派生属性; 数据库设计步骤; 实体、实体类型与实体集; ER 模型的属性; 角色与递归联系; 部分–整体聚合; 函数式联系表的合并; 完全与部分函数依赖; 函数依赖与键; 关系模式设计的目标; 关系模式设计与规范化; 概念设计与 ER 模型
+ZH 学科标准译名 | ER 模型; ER 图; 微型世界; 需求分析; 功能规格书; 概念设计; 逻辑设计; 业务规则; 实体类型; 实体集; 值域; 联系类型; 联系属性; 角色; 递归联系; 基数比; 参与约束; 存在依赖; Min-Max 记法; 偏函数; 弱实体; 强实体; 泛化; 超类型; 子类型; 物料清单; 同义词; 同形异义词; 稀疏关系; 多元联系; 异常; 更新异常; 删除异常; 插入异常; 规范化; 范式; 函数依赖; 闭包; 阿姆斯特朗公理; 自反律; 增广律; 传递律; 分解律; 伪传递律; 属性闭包; 正则覆盖; 左归约; 右归约; 无损分解; 保持依赖的分解; 非主属性; 传递依赖; 合成算法; Boyce-Codd 范式; 多值依赖; 第一范式; 第二范式; 第三范式; 第四范式
+DE 课件写法 | Konzeptioneller Datenbankentwurf; Wie entsteht eine Datenbank?; Entwurf relationaler Datenbanken; Schwache Entitäten

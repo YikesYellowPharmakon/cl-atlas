@@ -498,3 +498,60 @@ X pcmutex | 方案 1 把 mutex 放在最外层: 消费者拿着 mutex 在 fullBu
 
 D seminit | Die Initialisierung hängt von der Verwendung ab: 1 für Mutex / Lock, 0 für Join, N für die Anzahl verfügbarer Ressourcen.
 X seminit | 信号量既能用于互斥也能用于顺序. 整讲的线索: 锁的等待方式 (自旋、阻塞、两阶段), 条件变量的两条法则, 信号量的计数.
+
+# ===== BS 09 · Probleme und Lösungen 2026-12-11 =====
+D cbugs | Lu et al. (ASPLOS 2008) identifizierten Concurrency Bugs in über 500K Bug Reports von MySQL, Apache, Mozilla und OpenOffice und kategorisierten sie in Atomicity, Order, Deadlock und Other.
+X cbugs | 研究的用处是告诉我们该防什么: 非死锁错误里绝大部分是原子性违反和顺序违反, 死锁在每个项目里都出现. 所以本讲先用 MySQL 和 Mozilla 的真实代码讲前两类, 再系统讲死锁.
+
+D atomviol | Test (thd->proc_info != NULL) und Verwendung (von thd->proc_info) müssten atomar sein.
+X atomviol | 典型模式是先检查再行动 (check-then-act): 线程 1 判断指针非空, 被切走, 线程 2 把它置为 NULL, 线程 1 回来解引用空指针. 修法是让检查、使用和置空都在同一把锁里; 只给一边加锁没有用.
+S atomviol | checkact | 先检查再行动 | check-then-act | 检查和使用之间被插入.
+
+D ordviol | Thread 1 erzeugt Thread 2, dieser kann sofort laufen; Thread 1 schreibt anschließend den Wert von mThread, der von Thread 2 benötigt wird.
+X ordviol | 新线程可能在 PR_CreateThread 返回、mThread 赋值之前就开始运行并读 mThread. 修法: 状态变量 mtInit 加条件变量, 读的一方在锁内 while 检查, 写的一方赋值后在锁内置 1 并 signal. 两种先后顺序都正确; 没有 mtInit 的话, 先发的 signal 会丢失.
+S ordviol | mtinit | 状态变量 | mtInit | 记录初始化是否完成.
+
+D deadlock | Deadlock (Verklemmung): Kein Fortschritt mehr möglich; zwei oder mehr Threads warten darauf, dass der jeweils andere eine Aktion durchführt.
+X deadlock | 课件用右先于左的十字路口举例: 四个方向各来一辆车, 都占住自己的车道, 都在等右边的车道, 谁也走不了. 车是线程, 车道是锁. 死锁的线程通常都在睡眠, 程序就是卡住不动; 是否发生取决于调度, 测试时可能很久都碰不到.
+S deadlock | rvl | 右先于左 | Rechts-vor-Links | 课件的十字路口比喻.
+
+D zirkdep | Thread 1 hält Lock A, das von Thread 2 benötigt wird; Thread 2 hält Lock B, das von Thread 1 benötigt wird.
+X zirkdep | 资源分配图里「持有」从线程指向锁, 「被需要」从锁指向等它的线程; 沿箭头能回到起点就是环. lock(A); lock(B) 和 lock(B); lock(A) 交错时成环; 改成两个线程都先 A 后 B, 环就断了. set_intersection(s1, s2) 按参数顺序加锁, 两个线程传参顺序相反时同样成环, 应按锁的地址排序.
+S zirkdep | rag | 资源分配图 | hält / benötigt von | 线程和锁之间的两种边.
+S zirkdep | setint | 参数顺序造成的环 | set_intersection | 加锁顺序随参数而变.
+
+D coffman | Deadlocks benötigen vier Bedingungen: wechselseitiger Ausschluss, Hold-and-wait, keine Präemption und zirkuläres Warten; durch Elimination einer der Bedingungen kann der Deadlock verhindert werden.
+X coffman | 四个条件要同时成立才会死锁, 所以打破任何一个就够. 每个条件对应一种策略: 互斥 → 无锁算法; 占有并等待 → 元锁一次拿齐; 不可抢占 → trylock 失败就放锁; 循环等待 → 统一加锁顺序. 这是本讲的核心考点.
+S coffman | mutexc | 互斥 | Wechselseitiger Ausschluss | 线程要求独占资源.
+S coffman | holdw | 占有并等待 | Hold-and-wait | 持有已得资源时等待别的.
+S coffman | nopre | 不可抢占 | Keine Präemption | 资源不能被强行拿走.
+S coffman | circw | 循环等待 | Zirkuläres Warten | 线程环上各持下一个要的资源.
+
+D lockfree | Locks nach Möglichkeit durch atomare Primitive ersetzen, z.B. Compare-and-Swap; kritische Operationen werden atomar ausgeführt und wenn nötig wiederholt.
+X lockfree | add 的无锁版: 读出旧值 old, 用 CAS 尝试把 old 换成 old + amt; 返回值不等于 old 说明别人抢先改了, 重读再试. 没有锁就没有等锁, 死锁的互斥条件不成立. 代价是竞争激烈时反复重试, 链表实验里无锁版比加锁版慢.
+S lockfree | casloop | CAS 重试循环 |  | 读旧值, 尝试写入, 失败重试.
+
+D metalock | Alle Locks zusammen in einer atomaren Aktion sperren, implementiert über ein Meta-Lock; Locks können einzeln freigegeben werden, aber nicht wieder neu gesperrt werden bis alle freigegeben wurden.
+X metalock | 先拿 meta, 再拿所有需要的锁, 然后放 meta; 两个线程不可能各拿一半, 占有并等待的条件被消除. 缺点: 要事先知道用哪些锁, 保守起见只能全拿, 最后退化成一把大锁, 并发度很低.
+
+D trylock | Wenn der Thread sein Lock nicht bekommen kann, bestehende Locks freigeben; trylock versucht acquire einmal, ohne zu blockieren.
+X trylock | 拿 A, trylock B 失败就放 A 从头再来, 消除不可抢占. 问题是活锁: 两个线程同时拿、同时失败、同时放, 状态一直变却没有进展. 经典解法是指数退避, 每次失败后随机等一段越来越长的时间.
+S trylock | livelock | 活锁 | Livelock | 没有进展但状态不断变化.
+S trylock | backoff | 指数退避 | Exponential back-off | 失败后等得越来越久.
+
+D lockorder | Entscheiden, welche Locks vor anderen angefragt werden sollten: wenn A vor B, dann niemals A sperren, wenn B bereits gehalten wird.
+X lockorder | 所有线程按同一个全局顺序加锁, 等待关系只能从前指向后, 不可能绕回来成环, 循环等待被消除. 要写进文档, 代码照着写; 系统分层清楚时最好用. Linux 的 fs.h 给 inode 锁规定了父目录 → 子 → 孙 → 普通文件 → xattr 的顺序, lockdep 运行时检查.
+S lockorder | linuxord | Linux 的锁层级 | inode->i_mutex nesting | 父目录先于子目录.
+
+D dining | Fünf Philosophen sitzen um einen runden Tisch mit fünf Gabeln zwischen den Tellern; Essen erfordert die zwei Gabeln links und rechts vom Teller, die nacheinander aufgenommen werden.
+X dining | 每把叉子一个初值 1 的信号量. 每人先拿 chopstick[i] 再拿 chopstick[(i+1) % 5] 时, 五人可能同时拿起第一把, 形成环. 四种解法: 互斥无法消除; 两把同时拿要全局锁; 拿不到第二把就放下第一把可能饿死; 让 P0 反过来拿, 打破对称, 是标准解法.
+S dining | asym | 打破对称 | Symmetrie der Situation brechen | 一个人反方向拿叉子.
+
+D lflist | Nebenläufiges Einfügen in eine verkettete Liste ohne Synchronisation führt zu einer Race Condition; List Insert mit Locking oder lock-freies Insert mit Compare-and-Swap verhindern sie.
+X lflist | list_insert 先让新结点指向 head, 再把 head 改成新结点; 两个线程读到同一个 head 时, 后写的覆盖先写的, 结点丢失. 实测 20 个线程时链表只剩约 5%–25%. 加锁版只把这两行放进临界区; 无锁版用 __sync_val_compare_and_swap, head 被别人改过就重试.
+S lflist | lockins | 加锁插入 | List Insert mit Locking | 临界区只包住读写 head.
+S lflist | cfreeins | 无锁插入 | Lock-freies Insert | CAS 失败就重读 head.
+
+D rwlock | Mehrere Reader-Threads dürfen gemeinsam lesen; nur ein Writer-Thread darf das Lock auf einmal halten, ohne Reader und ohne weitere Writer.
+X rwlock | 用两个初值 1 的信号量: lock 保护读者计数 readers, writelock 是写权. 第一个读者替所有读者拿走 writelock, 最后一个读者还回; 中间的读者只改计数, 所以可以同时读. 只要不断有读者进来, 写者就一直等, 可能饿死.
+S rwlock | firstreader | 第一个读者拿写锁 | readers == 1 | 读者整体占住写权.

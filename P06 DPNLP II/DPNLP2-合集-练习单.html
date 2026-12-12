@@ -210,6 +210,7 @@
   /* 正文段落 */
   p { margin: 10px 0; }
   ul, ol { padding-left: 1.4em; margin: 8px 0; }
+  ol[type="i"], ol[type="I"] { padding-left: 2.4em; }  /* 罗马数字编号 (viii.) 比 1.4em 宽, 否则向左溢出 */
   li { margin: 4px 0; }
   /* 原文卡片与各类框：统一宽度、圆角、内边距 */
   .card { box-sizing: border-box; width: 100%; border-radius: 12px; padding: 14px 18px; margin: 14px 0; }
@@ -1145,6 +1146,7 @@
       <a href="#n1">练习 1 · 分词</a>
       <a href="#n2">练习 2 · RAG</a>
       <a href="#n3">练习 3 · 推测解码</a>
+      <a href="#n4">练习 4 · LoRA</a>
     </nav>
   </div>
 </header>
@@ -2631,6 +2633,655 @@ hf_assisted = measure_speed(hf_generate_fn(**GREEDY, assistant_model=draft_model
 </details>
 </article>
 </section>
+
+<section class="part" id="n4">
+<h2>练习 4: 微调与 LoRA<br><span class="de-title">Notebook 4: Fine-tuning and LoRA</span><small><span class="rl">对应 <a href="DPNLP2-09-大语言模型微调.html#s9-full">DPNLP II 09 · 大规模全量微调的问题</a>、<a href="DPNLP2-09-大语言模型微调.html#s9-lora">LoRA</a>、<a href="DPNLP2-09-大语言模型微调.html#s9-lorawhere">LoRA 加在哪里</a>;</span><span class="rl">源文件 notebook04_LoRA.ipynb;</span><span class="rl">notebook 是题目版, 要在 Colab 的 T4 GPU 上下载 Qwen2.5-0.5B-Instruct 和 E2E 数据集运行;</span><span class="rl">3a 修好的 LoRALayer 用 PyTorch 2.15 在 CPU 上实测过 (初始输出相同、合并前后输出相同、错误版本报错和零梯度), 参数量按 Qwen2.5-0.5B 的配置逐层算出, 训练时间、显存和 BLEU 需要在 GPU 上自己跑.</span></small></h2>
+
+<article id="n4-0">
+<h3>概览与学习目标<br><span class="de-title"><span class="seg">Fine-tuning and LoRA ·</span> <span class="seg">Overview ·</span> <span class="seg">Learning Goals</span></span></h3>
+<div class="card de">
+  <span class="folie">Notebook 4 · Einleitung</span>
+  <p>Pre-trained and instruction-tuned language models are good generalists, but to make them follow a specific task, format or domain we usually have to <b>fine-tune</b> them. The classical approach updates <i>every</i> parameter of the <span class="nb">model.</span></p>
+  <p><b>LoRA (Low-Rank Adaptation)</b> freezes the pre-trained weights and only trains a small low-rank update <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord">Δ</span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mord mathnormal">A</span></span></span></span> next to selected weight matrices. In this notebook you will fine-tune a small instruction-tuned model twice and compare <span class="nb">them.</span></p>
+  <div class="tablewrap"><table>
+    <tr><th>Part</th><th>Task</th></tr>
+    <tr><td>Part 1</td><td class="wide">Load the Model and Data</td></tr>
+    <tr><td>Part 2</td><td class="wide">Traditional (Full) Fine-tuning</td></tr>
+    <tr><td>Part 3</td><td class="wide">Fine-tuning with LoRA</td></tr>
+    <tr><td>Part 4</td><td class="wide">Full Fine-tuning vs. LoRA</td></tr>
+    <tr><td>Part 5</td><td>LoRA with PEFT</td></tr>
+  </table></div>
+  <p><b>Learning Goals</b> — This notebook asks <span class="nb">you to:</span></p>
+  <ul>
+    <li>Understand and use foreign <span class="nb">code.</span></li>
+    <li>Find mistakes made in <span class="nb">implementations.</span></li>
+    <li>Analyze the cost (memory, time, parameters, storage) and the performance of different fine-tuning <span class="nb">strategies.</span></li>
+    <li>Work with HuggingFace <span class="nb">PEFT.</span></li>
+  </ul>
+  <p><b>A note on using AI for these exercises</b> — This notebook can obviously be solved by an AI assistant. We know this, and you know this. But the exam will ask you to use the skills you acquire by working through these exercises yourself. If you use AI to complete the tasks, you will have correct-looking code, but you will learn less. […] Turn to AI only after you have genuinely worked through a problem yourself as a way to check your understanding or explore a follow-up <span class="nb">question.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 预训练并经过指令微调的语言模型是好的通才, 但要让它遵循某个具体任务、格式或领域, 通常得再微调. 传统做法更新模型的<b>每一个</b>参数. LoRA (低秩适配) 冻结预训练权重, 只在选定的权重矩阵旁训练一个小的低秩更新 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord">Δ</span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mord mathnormal">A</span></span></span></span>.</span><!--/mt--> 这个 notebook 把一个小的指令模型微调两次 (全量和 LoRA) 并比较. 学习目标: 读懂并使用别人的代码; 找出实现里的错误; 分析不同微调策略的成本 (显存、时间、参数量、存储) 和效果; 会用 HuggingFace PEFT. 最后一段和前几个 notebook 一样, <span class="nb">提醒先自己做再用 AI.</span></p>
+  <p><b>思路:</b> 理论都在 <a href="DPNLP2-09-大语言模型微调.html#s9-lora">DPNLP II 09 的 LoRA 一节</a>: <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal">h</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.0404em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6954em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">r</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0037em;">α</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mord mathnormal">A</span><span class="mord mathnormal">x</span></span></span></span>,</span><!--/mt--> A 随机初始化、B 初始化为零. 3a 的五个错误都能对着这一个公式和它的初始化找出来; 第 4 部分的成本比较要会估算参数量、<span class="nb">显存和文件大小.</span></p>
+</div>
+</article>
+
+<article id="n4-1">
+<h3>第 1 部分: 加载模型和数据<br><span class="de-title"><span class="seg">1 ·</span> <span class="seg">Load the Model and Data</span></span></h3>
+<div class="card de">
+  <span class="folie">Notebook 4 · Part 1</span>
+  <p>Throughout this notebook we fine-tune <b><code class="lc">Qwen/Qwen2.5-0.5B-Instruct</code></b>, a small model that has already been <span class="nb">instruction-tuned.</span></p>
+  <p><b>1a) Load the Model</b> — Load the model and its tokenizer. Check out its architecture and parameter count in the output of this <span class="nb">cell!</span></p>
+<pre data-lang="python">MODEL_NAME = <span class="tk-s">"Qwen/Qwen2.5-0.5B-Instruct"
+
+</span>tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+tokenizer.padding_side = <span class="tk-s">"left"  </span><span class="tk-c"># needed for batched generation
+
+
+</span><span class="tk-k">def </span><span class="tk-f">load_model</span>():
+    <span class="tk-s">"""Loads a fresh copy of the pre-trained model in fp32 onto the GPU."""
+    </span><span class="tk-k">return </span>AutoModelForCausalLM.from_pretrained(MODEL_NAME, dtype=torch.float32).to(DEVICE)
+
+
+<span class="tk-k">def </span><span class="tk-f">count_params</span>(model):
+    total = <span class="tk-b">sum</span>(p.numel() <span class="tk-k">for </span>p <span class="tk-k">in </span>model.parameters())
+    trainable = <span class="tk-b">sum</span>(p.numel() <span class="tk-k">for </span>p <span class="tk-k">in </span>model.parameters() <span class="tk-k">if </span>p.requires_grad)
+    <span class="tk-k">return </span>total, trainable
+
+
+model = load_model()
+<span class="tk-b">print</span>(model)
+
+total, _ = count_params(model)
+embedding = model.model.embed_tokens.weight.numel()
+<span class="tk-b">print</span>(<span class="tk-s">f"\nTotal parameters:     {</span>total<span class="tk-s">:,}"</span>)
+<span class="tk-b">print</span>(<span class="tk-s">f"Embedding parameters: {</span>embedding<span class="tk-s">:,} ({</span>embedding / total<span class="tk-s">:.1%})"</span>)</pre>
+  <p><b>1b) Load the Data</b> — We fine-tune on the <b>E2E NLG dataset</b>, which is also used in the LoRA paper: given a structured description of a restaurant (a <i>meaning representation</i>), the model has to write a short text that mentions all of the information. We load it from the HuggingFace Hub: <code>tuetschek/e2e_nlg</code>. These are the same train/validation/test splits as in the <span class="nb">paper.</span></p>
+  <p>Each meaning representation comes with several human-written reference texts. For training, every (meaning representation, reference) pair is one example. For evaluation, we generate <b>one</b> text per meaning representation and compare it to <b>all</b> of its <span class="nb">references.</span></p>
+<pre data-lang="python">N_TRAIN = <span class="tk-n">None  </span><span class="tk-c"># use e.g. 1000 while debugging, None = all training examples
+
+
+</span>dataset = load_dataset(<span class="tk-s">"tuetschek/e2e_nlg"</span>, revision=<span class="tk-s">"refs/convert/parquet"</span>)
+<span class="tk-b">print</span>(dataset)
+
+
+<span class="tk-k">def </span><span class="tk-f">group_references</span>(split) -&gt; <span class="tk-b">list</span>[<span class="tk-b">dict</span>]:
+    <span class="tk-s">"""Collects all references of the same meaning representation."""
+    </span>references = defaultdict(<span class="tk-b">list</span>)
+    <span class="tk-k">for </span>example <span class="tk-k">in </span>split:
+        references[example[<span class="tk-s">"meaning_representation"</span>]].append(example[<span class="tk-s">"human_reference"</span>])
+    <span class="tk-k">return </span>[{<span class="tk-s">"meaning_representation"</span>: meaning, <span class="tk-s">"references"</span>: refs} <span class="tk-k">for </span>meaning, refs <span class="tk-k">in </span>references.items()]
+
+
+train_data = dataset[<span class="tk-s">"train"</span>].select(<span class="tk-b">range</span>(N_TRAIN)) <span class="tk-k">if </span>N_TRAIN <span class="tk-k">else </span>dataset[<span class="tk-s">"train"</span>]
+eval_data  = group_references(dataset[<span class="tk-s">"test"</span>])
+
+SYSTEM_PROMPT = <span class="tk-s">"Write a short restaurant description that contains all of the given information."
+
+
+</span><span class="tk-k">def </span><span class="tk-f">build_prompt</span>(example) -&gt; <span class="tk-b">str</span>:
+    <span class="tk-s">"""Wraps the meaning representation in the chat template."""
+    </span>messages = [
+        {<span class="tk-s">"role"</span>: <span class="tk-s">"system"</span>, <span class="tk-s">"content"</span>: SYSTEM_PROMPT},
+        {<span class="tk-s">"role"</span>: <span class="tk-s">"user"</span>,   <span class="tk-s">"content"</span>: example[<span class="tk-s">"meaning_representation"</span>]},
+    ]
+    <span class="tk-k">return </span>tokenizer.apply_chat_template(messages, tokenize=<span class="tk-n">False</span>, add_generation_prompt=<span class="tk-n">True</span>)
+
+
+<span class="tk-k">def </span><span class="tk-f">build_training_example</span>(example) -&gt; <span class="tk-b">dict</span>:
+    <span class="tk-s">"""Tokenizes prompt + answer. Only the answer tokens are used in the loss (label -100 is ignored)."""
+    </span>prompt_ids = tokenizer(build_prompt(example)).input_ids
+    answer_ids = tokenizer(example[<span class="tk-s">"human_reference"</span>] + tokenizer.eos_token).input_ids
+    <span class="tk-k">return </span>{
+        <span class="tk-s">"input_ids"</span>: prompt_ids + answer_ids,
+        <span class="tk-s">"labels"</span>:    [-<span class="tk-n">100</span>] * <span class="tk-b">len</span>(prompt_ids) + answer_ids,
+    }
+
+
+train_examples = [build_training_example(example) <span class="tk-k">for </span>example <span class="tk-k">in </span>train_data]
+
+<span class="tk-b">print</span>(<span class="tk-s">f"\nTraining examples: {</span><span class="tk-b">len</span>(train_data)<span class="tk-s">:,}"</span>)
+<span class="tk-b">print</span>(<span class="tk-s">f"Evaluation meaning representations: {</span><span class="tk-b">len</span>(eval_data)<span class="tk-s">:,}\n"</span>)
+<span class="tk-b">print</span>(train_data[<span class="tk-n">0</span>])
+<span class="tk-b">print</span>(eval_data[<span class="tk-n">0</span>])
+<span class="tk-b">print</span>()
+<span class="tk-b">print</span>(build_prompt(train_data[<span class="tk-n">0</span>]) + train_data[<span class="tk-n">0</span>][<span class="tk-s">"human_reference"</span>])
+
+lengths = [<span class="tk-b">len</span>(example[<span class="tk-s">"input_ids"</span>]) <span class="tk-k">for </span>example <span class="tk-k">in </span>train_examples]
+<span class="tk-b">print</span>(<span class="tk-s">f"\nTokens per training example: mean {</span><span class="tk-b">sum</span>(lengths) / <span class="tk-b">len</span>(lengths)<span class="tk-s">:.0f}, max {</span><span class="tk-b">max</span>(lengths)<span class="tk-s">}"</span>)</pre>
+  <p><b>1c) Baseline: The Model Before Fine-tuning</b> — How well does the model already solve our task? Look at a few outputs. What does the model already do well, and where does it <span class="nb">fail?</span></p>
+<pre data-lang="python"><span class="tk-f">@torch</span>.no_grad()
+<span class="tk-k">def </span><span class="tk-f">generate_answers</span>(model, prompts: <span class="tk-b">list</span>[<span class="tk-b">str</span>], batch_size: <span class="tk-b">int </span>= <span class="tk-n">32</span>, max_new_tokens: <span class="tk-b">int </span>= <span class="tk-n">128</span>) -&gt; <span class="tk-b">list</span>[<span class="tk-b">str</span>]:
+    <span class="tk-s">"""Greedy batched generation. Returns only the newly generated text for each prompt."""
+    </span>model.eval()
+    answers = []
+    <span class="tk-k">for </span>i <span class="tk-k">in </span>tqdm(<span class="tk-b">range</span>(<span class="tk-n">0</span>, <span class="tk-b">len</span>(prompts), batch_size), desc=<span class="tk-s">"Generating"</span>):
+        inputs = tokenizer(prompts[i:i + batch_size], return_tensors=<span class="tk-s">"pt"</span>, padding=<span class="tk-n">True</span>).to(DEVICE)
+        <span class="tk-k">with </span>torch.autocast(<span class="tk-s">"cuda"</span>, dtype=torch.float16):
+            outputs = model.generate(
+                **inputs,
+                max_new_tokens=max_new_tokens,
+                do_sample=<span class="tk-n">False</span>,
+                temperature=<span class="tk-n">None</span>, top_p=<span class="tk-n">None</span>, top_k=<span class="tk-n">None</span>,
+                pad_token_id=tokenizer.pad_token_id,
+            )
+        new_tokens = outputs[:, inputs.input_ids.shape[<span class="tk-n">1</span>]:]
+        answers += tokenizer.batch_decode(new_tokens, skip_special_tokens=<span class="tk-n">True</span>)
+    <span class="tk-k">return </span>answers
+
+
+<span class="tk-k">def </span><span class="tk-f">tokenize_words</span>(text: <span class="tk-b">str</span>) -&gt; <span class="tk-b">list</span>[<span class="tk-b">str</span>]:
+    <span class="tk-k">return </span>re.findall(<span class="tk-s">r"\w+|[^\w\s]"</span>, text)
+
+
+<span class="tk-k">def </span><span class="tk-f">evaluate</span>(model, examples) -&gt; <span class="tk-b">tuple</span>[<span class="tk-b">float</span>, <span class="tk-b">list</span>[<span class="tk-b">str</span>]]:
+    <span class="tk-s">"""Corpus BLEU (0-100) of one generated text per meaning representation against all of its references."""
+    </span>predictions = generate_answers(model, [build_prompt(example) <span class="tk-k">for </span>example <span class="tk-k">in </span>examples])
+    references  = [[tokenize_words(ref) <span class="tk-k">for </span>ref <span class="tk-k">in </span>example[<span class="tk-s">"references"</span>]] <span class="tk-k">for </span>example <span class="tk-k">in </span>examples]
+    hypotheses  = [tokenize_words(pred) <span class="tk-k">for </span>pred <span class="tk-k">in </span>predictions]
+    <span class="tk-k">return </span><span class="tk-n">100 </span>* corpus_bleu(references, hypotheses), predictions
+
+
+<span class="tk-k">def </span><span class="tk-f">show_examples</span>(predictions: <span class="tk-b">list</span>[<span class="tk-b">str</span>], n: <span class="tk-b">int </span>= <span class="tk-n">5</span>):
+    <span class="tk-k">for </span>example, pred <span class="tk-k">in </span><span class="tk-b">list</span>(<span class="tk-b">zip</span>(eval_data, predictions))[:n]:
+        <span class="tk-b">print</span>(<span class="tk-s">"Input:     "</span>, example[<span class="tk-s">"meaning_representation"</span>])
+        <span class="tk-b">print</span>(<span class="tk-s">"Reference: "</span>, example[<span class="tk-s">"references"</span>][<span class="tk-n">0</span>])
+        <span class="tk-b">print</span>(<span class="tk-s">"Prediction:"</span>, pred)
+        <span class="tk-b">print</span>()</pre>
+<pre data-lang="python">baseline_score, baseline_predictions = evaluate(model, eval_data)
+<span class="tk-b">print</span>(<span class="tk-s">f"BLEU before fine-tuning: {</span>baseline_score<span class="tk-s">:.1f}\n"</span>)
+show_examples(baseline_predictions)</pre>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 全程微调 Qwen2.5-0.5B-Instruct. 1a) 加载模型和分词器, 看架构和参数量. 1b) 数据是 LoRA 论文也用过的 E2E NLG: 输入是餐馆的结构化描述 (<b>meaning representation 意义表示</b>, 如 <code class="lc">name[The Eagle], food[French], priceRange[high]</code>), 输出是一段覆盖全部信息的短文. 每个意义表示有好几条人写的参考文本: 训练时每个 (意义表示, 参考) 对算一个样本, 评估时每个意义表示只生成一段, 和它的<b>所有</b>参考比较. 1c) 微调前的基线: 模型已经能做好什么, <span class="nb">哪里不行?</span></p>
+  <p><b>思路:</b> 先读懂两段给好的代码: <code>build_training_example</code> 把提示部分的标签设成 −100 (交叉熵忽略这些位置), 所以只在<b>回答</b>上算损失; <code>evaluate</code> 用贪心解码生成, 再用 NLTK 的 corpus BLEU 把一段生成和多条参考比较. 基线要从「格式」和「内容」两<span class="nb">方面观察.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>1a)</b> 打印出的结构是 24 个 <code>Qwen2DecoderLayer</code>, 每层有自注意力 (<code>q_proj</code>、<code>k_proj</code>、<code>v_proj</code>、<code>o_proj</code>) 和 SwiGLU 前馈层 (<code>gate_proj</code>、<code>up_proj</code>、<code>down_proj</code>). 维度: 隐藏层 896, 前馈层 4864, 14 个查询头、2 个键值头 (GQA, 每头 64 维), 所以 <code>q_proj</code> 是 896 → 896, 而 <code>k_proj</code>、<code>v_proj</code> 只有 896 → 128. <span class="nb">参数量按配置逐层算:</span></p>
+  <div class="tablewrap"><table>
+    <tr><th>部分</th><th>参数</th></tr>
+    <tr><td class="wide">每层: q、k、v (带偏置) + o + 3 个 MLP 矩阵 + 2 个 RMSNorm</td><td>14,912,384</td></tr>
+    <tr><td>24 层</td><td>357,897,216</td></tr>
+    <tr><td class="wide">词嵌入 151,936 × 896 (和输出层共享)</td><td>136,134,656</td></tr>
+    <tr><td>合计 (加最后的 norm)</td><td>494,032,768</td></tr>
+  </table></div>
+  <p>所以输出应为 <code class="lc">Total parameters: 494,032,768</code>、<code class="lc">Embedding parameters: 136,134,656 (27.6%)</code>. 小模型里词嵌入占了四分之一以上, 因为词表很大 (15 万) <span class="nb">而隐藏层很窄.</span></p>
+  <p><b>1b)</b> 训练集约 4.2 万个 (意义表示, 参考) 对, 测试集有 630 个不同的意义表示, 每个平均七八条参考. <code>print(build_prompt(...))</code> 能看到 Qwen 的聊天模板: <code>&lt;|im_start|&gt;system</code> 里是系统提示, <code>&lt;|im_start|&gt;user</code> 里是意义表示, 最后 <code class="lc">&lt;|im_start|&gt;assistant</code> 后面接参考文本. 回答后面加了 <code>eos_token</code>, <span class="nb">模型才能学会写完就停.</span></p>
+  <p><b>1c)</b> 微调前模型的语言流畅、通常能把大部分属性写进去 (它是指令模型, 能听懂「写一段描述」), 但风格不对: 写得太长、像广告, 常加 markdown 或标题, 编造原文没有的细节, 有时漏掉或改写属性 (把 <code>familyFriendly[no]</code> 写反, 把 <code class="lc">customer rating[low]</code> 说得很委婉). 参考文本是一两句平实的话, 所以基线 BLEU 很低. 微调要教的主要是<b>任务格式和风格</b>, <span class="nb">不是新知识.</span></p>
+</details>
+</article>
+
+<article id="n4-2">
+<h3>第 2 部分: 传统的全量微调<br><span class="de-title"><span class="seg">2 ·</span> <span class="seg">Traditional (Full) Fine-tuning</span></span></h3>
+<div class="card de">
+  <span class="folie">Notebook 4 · Part 2</span>
+  <p>In traditional fine-tuning, <b>every</b> parameter of the model receives a gradient and is updated by the <span class="nb">optimizer.</span></p>
+  <p><b>2a) Train the Model</b> — Adjust the batch size if necessary to fit your GPU <span class="nb">memory.</span></p>
+<pre data-lang="python">BATCH_SIZE = <span class="tk-n">8
+</span>FULL_LR    = <span class="tk-n">1e-5
+
+
+</span><span class="tk-k">def </span><span class="tk-f">collate</span>(batch: <span class="tk-b">list</span>[<span class="tk-b">dict</span>]) -&gt; <span class="tk-b">dict</span>:
+    <span class="tk-s">"""Pads all examples of a batch on the right to the same length."""
+    </span>max_len = <span class="tk-b">max</span>(<span class="tk-b">len</span>(example[<span class="tk-s">"input_ids"</span>]) <span class="tk-k">for </span>example <span class="tk-k">in </span>batch)
+    input_ids, labels, attention_mask = [], [], []
+    <span class="tk-k">for </span>example <span class="tk-k">in </span>batch:
+        n_pad = max_len - <span class="tk-b">len</span>(example[<span class="tk-s">"input_ids"</span>])
+        input_ids.append(example[<span class="tk-s">"input_ids"</span>] + [tokenizer.pad_token_id] * n_pad)
+        labels.append(example[<span class="tk-s">"labels"</span>] + [-<span class="tk-n">100</span>] * n_pad)
+        attention_mask.append([<span class="tk-n">1</span>] * <span class="tk-b">len</span>(example[<span class="tk-s">"input_ids"</span>]) + [<span class="tk-n">0</span>] * n_pad)
+    <span class="tk-k">return </span>{
+        <span class="tk-s">"input_ids"</span>:      torch.tensor(input_ids),
+        <span class="tk-s">"labels"</span>:         torch.tensor(labels),
+        <span class="tk-s">"attention_mask"</span>: torch.tensor(attention_mask),
+    }
+
+
+<span class="tk-k">def </span><span class="tk-f">train</span>(model, examples: <span class="tk-b">list</span>[<span class="tk-b">dict</span>], lr: <span class="tk-b">float</span>, epochs: <span class="tk-b">int </span>= <span class="tk-n">1</span>, batch_size: <span class="tk-b">int </span>= BATCH_SIZE) -&gt; <span class="tk-b">dict</span>:
+    <span class="tk-s">"""Trains all parameters with requires_grad=True in mixed precision. Returns training time and peak memory."""
+    </span>optimizer = torch.optim.AdamW([p <span class="tk-k">for </span>p <span class="tk-k">in </span>model.parameters() <span class="tk-k">if </span>p.requires_grad], lr=lr)
+    scaler = torch.amp.GradScaler()
+    loader = DataLoader(examples, batch_size=batch_size, shuffle=<span class="tk-n">True</span>, collate_fn=collate)
+
+    torch.cuda.reset_peak_memory_stats()
+    torch.cuda.synchronize()
+    start = time.perf_counter()
+
+    model.train()
+    <span class="tk-k">for </span>epoch <span class="tk-k">in </span><span class="tk-b">range</span>(epochs):
+        progress = tqdm(loader, desc=<span class="tk-s">f"Epoch {</span>epoch + <span class="tk-n">1</span><span class="tk-s">}/{</span>epochs<span class="tk-s">}"</span>)
+        <span class="tk-k">for </span>batch <span class="tk-k">in </span>progress:
+            batch = {key: value.to(DEVICE) <span class="tk-k">for </span>key, value <span class="tk-k">in </span>batch.items()}
+            <span class="tk-k">with </span>torch.autocast(<span class="tk-s">"cuda"</span>, dtype=torch.float16):
+                loss = model(**batch).loss
+            scaler.scale(loss).backward()
+            scaler.step(optimizer)
+            scaler.update()
+            optimizer.zero_grad()
+            progress.set_postfix(loss=<span class="tk-s">f"{</span>loss.item()<span class="tk-s">:.3f}"</span>)
+
+    torch.cuda.synchronize()
+    <span class="tk-k">return </span>{
+        <span class="tk-s">"train_time_min"</span>: (time.perf_counter() - start) / <span class="tk-n">60</span>,
+        <span class="tk-s">"peak_memory_gb"</span>: torch.cuda.max_memory_allocated() / <span class="tk-n">1e9</span>,
+    }
+
+
+<span class="tk-k">def </span><span class="tk-f">size_on_disk_mb</span>(path: <span class="tk-b">str</span>) -&gt; <span class="tk-b">float</span>:
+    <span class="tk-k">if </span>os.path.isfile(path):
+        <span class="tk-k">return </span>os.path.getsize(path) / <span class="tk-n">1e6
+    </span><span class="tk-k">return </span><span class="tk-b">sum</span>(os.path.getsize(os.path.join(path, f)) <span class="tk-k">for </span>f <span class="tk-k">in </span>os.listdir(path)) / <span class="tk-n">1e6</span></pre>
+<pre data-lang="python">total, trainable = count_params(model)
+<span class="tk-b">print</span>(<span class="tk-s">f"Trainable parameters: {</span>trainable<span class="tk-s">:,} ({</span>trainable / total<span class="tk-s">:.1%})\n"</span>)
+
+full_stats = train(model, train_examples, lr=FULL_LR)
+<span class="tk-b">print</span>(full_stats)</pre>
+  <p><b>2b) Save the Model</b> — Training took a while — let's make sure we don't lose the result. Save the fully fine-tuned model locally. You will evaluate it on further benchmarks later in the course. In Colab, local files are deleted when the runtime ends, so download the folder or save it to your Google <span class="nb">Drive.</span></p>
+<pre data-lang="python">FULL_MODEL_DIR = <span class="tk-s">"full_finetuned"
+
+</span>model.save_pretrained(FULL_MODEL_DIR)
+tokenizer.save_pretrained(FULL_MODEL_DIR)
+<span class="tk-b">print</span>(<span class="tk-s">f"Size on disk: {</span>size_on_disk_mb(FULL_MODEL_DIR)<span class="tk-s">:.0f} MB"</span>)
+
+shutil.make_archive(FULL_MODEL_DIR, <span class="tk-s">"zip"</span>, FULL_MODEL_DIR)
+<span class="tk-b">print</span>(<span class="tk-s">f"Saved {</span>FULL_MODEL_DIR<span class="tk-s">}.zip ({</span>size_on_disk_mb(FULL_MODEL_DIR + <span class="tk-s">'.zip'</span>)<span class="tk-s">:.0f} MB)"</span>)</pre>
+  <p><b>Resume from here</b> — If your runtime was reset after training, you do not have to train again: run the imports, data and evalutation cells and load your saved model <span class="nb">here.</span></p>
+<pre data-lang="python">FULL_MODEL_DIR = <span class="tk-s">"full_finetuned"
+
+</span><span class="tk-k">if not </span>os.path.isdir(FULL_MODEL_DIR):
+    shutil.unpack_archive(FULL_MODEL_DIR + <span class="tk-s">".zip"</span>, FULL_MODEL_DIR)
+
+model = <span class="tk-n">None
+</span>torch.cuda.empty_cache()
+model = AutoModelForCausalLM.from_pretrained(FULL_MODEL_DIR, dtype=torch.float32).to(DEVICE)</pre>
+  <p><b>2d) Evaluate the Fine-tuned Model</b> — Evaluate the fully fine-tuned model on the same evaluation set as in 1c and compare a few outputs before and after <span class="nb">fine-tuning.</span></p>
+<pre data-lang="python">full_score, full_predictions = evaluate(model, eval_data)
+<span class="tk-b">print</span>(<span class="tk-s">f"BLEU after full fine-tuning: {</span>full_score<span class="tk-s">:.1f}\n"</span>)
+show_examples(full_predictions)</pre>
+  <div class="tablewrap"><table>
+    <tr><th>Model</th><th class="wide">Trainable params</th><th class="wide">% of all params</th><th class="wide">Peak memory (GB)</th><th>Training time</th><th>Size on disk</th><th>Score</th></tr>
+    <tr><td class="wide">Before fine-tuning (1c)</td><td>–</td><td>–</td><td>–</td><td>–</td><td></td><td></td></tr>
+    <tr><td class="wide">Full fine-tuning</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  </table></div>
+  <p>Note down two <span class="nb">observations.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 全量微调时每个参数都得到梯度并被优化器更新. 2a) 训练, 显存不够就调小批量. 2b) 保存模型 (Colab 关掉后本地文件会丢, 要下载或存到 Google Drive). 运行时重置后可以从「Resume from here」直接加载保存的模型. 2d) 在同一评估集上评估, 比较微调前后的输出. <span class="nb">填表并写两条观察.</span></p>
+  <p><b>思路:</b> <code>train</code> 是混合精度训练: 前向在 <code>autocast(float16)</code> 里算, 权重和 AdamW 状态仍是 fp32, <code>GradScaler</code> 放大损失防止 fp16 梯度下溢. 估算显存时按「每个可训练参数要存权重、梯度、两个 Adam <span class="nb">动量」来算.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>参数和存储</b>: 可训练参数 494,032,768, 占 100%. 保存的 fp32 模型约 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">494</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">032</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">768</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord">4</span><span class="mspace"> </span><span class="mord text"><span class="mord">B</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord">1976</span><span class="mspace"> </span><span class="mord text"><span class="mord">MB</span></span></span></span></span> (safetensors 里共享的嵌入只存一次), zip 压缩后几乎不变小 <span class="nb">(浮点数压不动).</span></p>
+  <p><b>显存</b>: 只算模型状态就有 权重 2 GB + 梯度 2 GB + AdamW 的两个动量 4 GB ≈ 8 GB, 再加激活值 (随批量和序列长度增长), T4 的 16 GB 里峰值大约在 9–12 GB, <code>BATCH_SIZE = 8</code> 放得下. 训练一个 epoch (约 5300 步) 在 T4 <span class="nb">上要几十分钟.</span></p>
+  <p><b>两条观察</b> <span class="nb">(典型结果):</span></p>
+  <ul>
+    <li>BLEU 大幅提高: 输出变成参考那样一两句平实的话, 不再有 markdown 和多余的形容, 属性基本都覆盖到. 一个 epoch 就够, 因为任务简单、<span class="nb">数据充足.</span></li>
+    <li>代价很高: 为了学一种输出风格, 更新并存了整整 2 GB 的权重, 而且优化器状态让显存需求是推理时的好几倍. 每多一个任务就要多存一份<span class="nb">完整模型.</span></li>
+  </ul>
+  <p>Resume 那格先 <code>model = None</code> 再 <code>torch.cuda.empty_cache()</code>, 是为了先释放旧模型占的显存, 否则新旧两份同时<span class="nb">在显卡上.</span></p>
+</details>
+<div class="warn"><p><b>原题笔误:</b> 「evalutation cells」应为 evaluation. 小节编号从 2b) 直接跳到 2d), <span class="nb">没有 2c).</span></p></div>
+</article>
+
+<article id="n4-3a">
+<h3>第 3a 部分: 实现全错了<br><span class="de-title"><span class="seg">3 ·</span> <span class="seg">Fine-tuning with LoRA ·</span> <span class="seg">3a) This is all wrong!</span></span></h3>
+<div class="card de">
+  <span class="folie">Notebook 4 · Part 3a</span>
+  <p>Instead of updating a weight matrix <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8491em;"></span><span class="mord"><span class="mord mathbb">R</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">d</span><span class="mbin mtight">×</span><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span></span></span></span></span></span></span></span></span></span> directly, LoRA keeps <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> frozen and learns a low-rank <span class="nb">update:</span></p>
+  <div class="math-block"><div class="math-block"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal">h</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.7936em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1076em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">r</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mord mathnormal">A</span><span class="mord mathnormal">x</span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.0935em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathbb">R</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8991em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">d</span><span class="mbin mtight">×</span><span class="mord mathnormal mtight" style="margin-right:0.0278em;">r</span></span></span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.0935em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathbb">R</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8991em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">r</span><span class="mbin mtight">×</span><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≪</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">min</span><span class="mopen">(</span><span class="mord mathnormal">d</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mclose">)</span></span></span></span></span></div></div>
+  <p>📄 <b>Read the paper:</b> LoRA: Low-Rank Adaptation of Large Language Models (arXiv 2106.<span class="nb">09685)</span></p>
+  <p><b>3a) This is all wrong!</b> — <b>Read the code carefully before you use it</b>, and find the 5 mistakes that were made in this implementation. Fix all 5 errors by comparing the code closely to the paper (especially <span class="nb">Section 4.1)!</span></p>
+<pre data-lang="python"><span class="tk-k">class </span><span class="tk-f">LoRALayer</span>(nn.Linear):
+
+    <span class="tk-k">def </span><span class="tk-f">__init__</span>(
+        <span class="tk-b">self</span>,
+        in_features: <span class="tk-b">int</span>,
+        out_features: <span class="tk-b">int</span>,
+        r: <span class="tk-b">int</span>,
+        lora_alpha: <span class="tk-b">int </span>= <span class="tk-n">1</span>,
+        lora_dropout: <span class="tk-b">float </span>= <span class="tk-n">0.</span>,
+        merge_weights: <span class="tk-b">bool </span>= <span class="tk-n">True</span>,
+        **kwargs
+    ):
+        nn.Linear.<span class="tk-f">__init__</span>(<span class="tk-b">self</span>, in_features, out_features, **kwargs)
+        <span class="tk-b">self</span>.r = r
+        <span class="tk-b">self</span>.lora_alpha = lora_alpha
+
+        <span class="tk-k">if </span>lora_dropout &gt; <span class="tk-n">0.</span>:
+            <span class="tk-b">self</span>.lora_dropout = nn.Dropout(p=lora_dropout)
+        <span class="tk-k">else</span>:
+            <span class="tk-b">self</span>.lora_dropout = <span class="tk-k">lambda </span>x: x
+
+        <span class="tk-b">self</span>.merged = <span class="tk-n">False
+        </span><span class="tk-b">self</span>.merge_weights = merge_weights
+
+        
+        <span class="tk-b">self</span>.lora_A = nn.Parameter(<span class="tk-b">self</span>.weight.new_zeros((in_features,r)))
+        <span class="tk-b">self</span>.lora_B = nn.Parameter(<span class="tk-b">self</span>.weight.new_zeros((out_features, r)))
+        <span class="tk-b">self</span>.scaling = <span class="tk-b">self</span>.lora_alpha / math.sqrt(<span class="tk-b">self</span>.r)
+        
+        <span class="tk-b">self</span>.weight.requires_grad = <span class="tk-n">False
+        </span><span class="tk-b">self</span>.reset_parameters()
+
+    <span class="tk-k">def </span><span class="tk-f">reset_parameters</span>(<span class="tk-b">self</span>):
+        nn.Linear.reset_parameters(<span class="tk-b">self</span>)
+        <span class="tk-k">if </span><span class="tk-b">hasattr</span>(<span class="tk-b">self</span>, <span class="tk-s">'lora_A'</span>):
+            nn.init.zeros_(<span class="tk-b">self</span>.lora_A)
+            nn.init.zeros_(<span class="tk-b">self</span>.lora_B)
+
+    <span class="tk-k">def </span><span class="tk-f">train</span>(<span class="tk-b">self</span>, mode: <span class="tk-b">bool </span>= <span class="tk-n">True</span>):
+        nn.Linear.train(<span class="tk-b">self</span>, mode)
+        <span class="tk-k">if </span>mode:
+            <span class="tk-k">if </span><span class="tk-b">self</span>.merge_weights <span class="tk-k">and </span><span class="tk-b">self</span>.merged:
+                <span class="tk-c"># Make sure that the weights are not merged
+                </span><span class="tk-b">self</span>.weight.data += (<span class="tk-b">self</span>.lora_B @ <span class="tk-b">self</span>.lora_A) * <span class="tk-b">self</span>.scaling
+                <span class="tk-b">self</span>.merged = <span class="tk-n">False
+        </span><span class="tk-k">else</span>:
+            <span class="tk-k">if </span><span class="tk-b">self</span>.merge_weights <span class="tk-k">and not </span><span class="tk-b">self</span>.merged:
+                <span class="tk-c"># Merge the weights and mark it
+                </span><span class="tk-b">self</span>.weight.data -= (<span class="tk-b">self</span>.lora_B @ <span class="tk-b">self</span>.lora_A) * <span class="tk-b">self</span>.scaling
+                <span class="tk-b">self</span>.merged = <span class="tk-n">True
+
+    </span><span class="tk-k">def </span><span class="tk-f">forward</span>(<span class="tk-b">self</span>, x: torch.Tensor):
+        <span class="tk-k">if not </span><span class="tk-b">self</span>.merged:
+            result = F.linear(x, <span class="tk-b">self</span>.weight, bias=<span class="tk-b">self</span>.bias)
+            result = (<span class="tk-b">self</span>.lora_dropout(x) @ <span class="tk-b">self</span>.lora_A.transpose(<span class="tk-n">0</span>, <span class="tk-n">1</span>) @ <span class="tk-b">self</span>.lora_B.transpose(<span class="tk-n">0</span>, <span class="tk-n">1</span>)) * <span class="tk-b">self</span>.scaling
+            <span class="tk-k">return </span>result
+        <span class="tk-k">else</span>:
+            <span class="tk-k">return </span>F.linear(x, <span class="tk-b">self</span>.weight, bias=<span class="tk-b">self</span>.bias)
+
+
+<span class="tk-k">def </span><span class="tk-f">mark_only_lora_as_trainable</span>(model: nn.Module) -&gt; <span class="tk-n">None</span>:
+    <span class="tk-k">for </span>n, p <span class="tk-k">in </span>model.named_parameters():
+        p.requires_grad = <span class="tk-s">'lora_' </span><span class="tk-k">in </span>n
+
+
+<span class="tk-k">def </span><span class="tk-f">lora_state_dict</span>(model: nn.Module) -&gt; Dict[<span class="tk-b">str</span>, torch.Tensor]:
+    my_state_dict = model.state_dict()
+    <span class="tk-k">return </span>{k: my_state_dict[k] <span class="tk-k">for </span>k <span class="tk-k">in </span>my_state_dict <span class="tk-k">if </span><span class="tk-s">'lora_' </span><span class="tk-k">in </span>k}</pre>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> LoRA 不直接更新 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> <span class="mt">(<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">d</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span>),</span><!--/mt--> 而是冻结它, 学一个低秩更新: <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal">h</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.0404em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6954em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">r</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0037em;">α</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mord mathnormal">A</span><span class="mord mathnormal">x</span></span></span></span>,</span><!--/mt--> 其中 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span> 是 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">d</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span></span></span></span>,</span><!--/mt--> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal">A</span></span></span></span> 是 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span>,</span><!--/mt--> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span></span></span></span> 远小于 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span></span></span></span> 和 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span>.</span><!--/mt--> 下面的代码改自 Microsoft 的 <code>loralib</code>, 但被埋了 5 个错误, 对照论文 (尤其 4.<span class="nb">1 节) 找出并改正.</span></p>
+  <p><b>思路:</b> 逐项对照公式: ① <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal">A</span></span></span></span>、</span><!--/mt--><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span> 的形状 (注意 <code>nn.Linear</code> 的权重是 <code>(out, in)</code>, 即 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">d</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span>);</span><!--/mt--> ② 缩放因子是不是 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span></span></span></span>;</span><!--/mt--> ③ 初始化: 论文 4.1 节写「A 用随机高斯初始化, B 初始化为零, 所以训练开始时 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord">Δ</span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>」;</span><!--/mt--> ④ 合并 / 拆开权重时加减号对不对 (eval 时把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mord mathnormal">A</span></span></span></span> 加进 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span>,</span><!--/mt--> 回到训练模式要减掉); ⑤ <code>forward</code> 是否真的是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathnormal">x</span></span></span></span> <b>加上</b> LoRA <span class="nb">分支.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p>五个错<span class="nb">误和改法:</span></p>
+  <ol>
+    <li><b>A 的形状</b>: <code class="lc">new_zeros((in_features, r))</code> 应为 <code class="lc">new_zeros((r, in_features))</code>. 公式里 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7224em;vertical-align:-0.0391em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8491em;"></span><span class="mord"><span class="mord mathbb">R</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">r</span><span class="mbin mtight">×</span><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span></span></span></span></span></span></span></span></span></span>,</span><!--/mt--> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span> 是输入维度; <code>forward</code> 里的 <code class="lc">lora_A.transpose(0, 1)</code> 和合并时的 <code class="lc">lora_B @ lora_A</code> 也都要求 <code>(r, in)</code>. 用错误形状实测会报 <code class="lc">mm: mat1 and mat2 shapes cannot be multiplied (3x16 and 2x16)</code>.</li>
+    <li><b>缩放因子</b>: <code class="lc">lora_alpha / math.sqrt(self.r)</code> 应为 <code class="lc">lora_alpha / self.r</code>. 论文用 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span></span></span></span>,</span><!--/mt--> 这样换 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span></span></span></span> <span class="nb">时不必重新调学习率.</span></li>
+    <li><b>初始化</b>: A 和 B 都被初始化为零. 这样两个矩阵的梯度永远是零 <span class="mt">(<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord" style="margin-right:0.0556em;">∂</span><span class="mord mathnormal">L</span><span class="mord">/</span><span class="mord" style="margin-right:0.0556em;">∂</span><span class="mord mathnormal">A</span></span></span></span></span><!--/mt--> 里乘着 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span>,</span><!--/mt--> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord" style="margin-right:0.0556em;">∂</span><span class="mord mathnormal">L</span><span class="mord">/</span><span class="mord" style="margin-right:0.0556em;">∂</span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span> 里乘着 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal">A</span><span class="mord mathnormal">x</span></span></span></span>),</span><!--/mt--> LoRA 根本学不动; 实测两者梯度之和都是 0.0. 应只把 B 置零, A 随机初始化, loralib 用的是 <code class="lc">nn.init.kaiming_uniform_(self.lora_A, a=math.sqrt(5))</code> (和 <code>nn.Linear</code> 的默认初始化相同; 论文写的是高斯, <span class="nb">关键是随机且不为零).</span></li>
+    <li><b>合并与拆分的符号反了</b>: 切回训练模式 (<code>mode=True</code>) 且已合并时, 要把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mord mathnormal">A</span></span></span></span> 从权重里<b>减掉</b> (<code>-=</code>); 切到 eval 时把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mord mathnormal">A</span></span></span></span> <b>加进</b>权重 (<code>+=</code>). 原代码正好反过来, 第一次 eval 就把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mord mathnormal">A</span></span></span></span> <span class="nb">当成了权重.</span></li>
+    <li><b>forward 覆盖了主干结果</b>: <code>result = (...)</code> 应为 <code class="lc">result += (...)</code>. 原代码丢掉了 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal">b</span></span></span></span>,</span><!--/mt--> 未合并时输出只剩 LoRA 分支 <span class="nb">(初始时全是零).</span></li>
+  </ol>
+  <p>改好后的<span class="nb">关键几行:</span></p>
+<pre data-lang="python"><span class="tk-b">self</span>.lora_A = nn.Parameter(<span class="tk-b">self</span>.weight.new_zeros((r, in_features)))
+<span class="tk-b">self</span>.lora_B = nn.Parameter(<span class="tk-b">self</span>.weight.new_zeros((out_features, r)))
+<span class="tk-b">self</span>.scaling = <span class="tk-b">self</span>.lora_alpha / <span class="tk-b">self</span>.r
+
+<span class="tk-k">def </span><span class="tk-f">reset_parameters</span>(<span class="tk-b">self</span>):
+    nn.Linear.reset_parameters(<span class="tk-b">self</span>)
+    <span class="tk-k">if </span><span class="tk-b">hasattr</span>(<span class="tk-b">self</span>, <span class="tk-s">'lora_A'</span>):
+        nn.init.kaiming_uniform_(<span class="tk-b">self</span>.lora_A, a=math.sqrt(<span class="tk-n">5</span>))
+        nn.init.zeros_(<span class="tk-b">self</span>.lora_B)
+
+<span class="tk-k">def </span><span class="tk-f">train</span>(<span class="tk-b">self</span>, mode: <span class="tk-b">bool </span>= <span class="tk-n">True</span>):
+    nn.Linear.train(<span class="tk-b">self</span>, mode)
+    <span class="tk-k">if </span>mode:
+        <span class="tk-k">if </span><span class="tk-b">self</span>.merge_weights <span class="tk-k">and </span><span class="tk-b">self</span>.merged:
+            <span class="tk-b">self</span>.weight.data -= (<span class="tk-b">self</span>.lora_B @ <span class="tk-b">self</span>.lora_A) * <span class="tk-b">self</span>.scaling
+            <span class="tk-b">self</span>.merged = <span class="tk-n">False
+    </span><span class="tk-k">else</span>:
+        <span class="tk-k">if </span><span class="tk-b">self</span>.merge_weights <span class="tk-k">and not </span><span class="tk-b">self</span>.merged:
+            <span class="tk-b">self</span>.weight.data += (<span class="tk-b">self</span>.lora_B @ <span class="tk-b">self</span>.lora_A) * <span class="tk-b">self</span>.scaling
+            <span class="tk-b">self</span>.merged = <span class="tk-n">True
+
+</span><span class="tk-k">def </span><span class="tk-f">forward</span>(<span class="tk-b">self</span>, x: torch.Tensor):
+    <span class="tk-k">if not </span><span class="tk-b">self</span>.merged:
+        result = F.linear(x, <span class="tk-b">self</span>.weight, bias=<span class="tk-b">self</span>.bias)
+        result += (<span class="tk-b">self</span>.lora_dropout(x) @ <span class="tk-b">self</span>.lora_A.transpose(<span class="tk-n">0</span>, <span class="tk-n">1</span>) @ <span class="tk-b">self</span>.lora_B.transpose(<span class="tk-n">0</span>, <span class="tk-n">1</span>)) * <span class="tk-b">self</span>.scaling
+        <span class="tk-k">return </span>result
+    <span class="tk-k">else</span>:
+        <span class="tk-k">return </span>F.linear(x, <span class="tk-b">self</span>.weight, bias=<span class="tk-b">self</span>.bias)</pre>
+  <p>在 CPU 上用一个 16 → 4 的小层实测修好的版本 (证据脚本另存): 初始输出和原 <code>nn.Linear</code> 完全相同 (<code>True</code>); 训练一步后, 合并 (eval) 和未合并 (train) 的输出相同, 切回训练模式后也相同. 第一步 A 的梯度是零、B 的不是: B 为零时 A 收不到信号, 但 B 先被更新, 第二步起 A 也开始学. 这正是「一个零、一个随机」的用意: 起点 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord">Δ</span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>,</span><!--/mt--> <span class="nb">又不会卡死.</span></p>
+  <p><code>merge_weights</code> 的意义: 推理时把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mord mathnormal">A</span></span></span></span> 合进 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span>,</span><!--/mt--> 前向只算一次矩阵乘法, <b>没有额外延迟</b>, 这是 LoRA 相对 Adapter 的优点 (<span class="nb"><a href="DPNLP2-09-大语言模型微调.html#s9-lora">DPNLP II 09</a>).</span></p>
+</details>
+<div class="add"><p>错误 ② 的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0503em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mord">/</span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8003em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord mathnormal" style="margin-right:0.0278em;">r</span></span></span><span style="top:-2.7603em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2397em;"><span></span></span></span></span></span></span></span></span> 并非凭空捏造: 它正是 rsLoRA (rank-stabilized LoRA, 2023) 的缩放, PEFT 里用 <code class="lc">LoraConfig(use_rslora=True)</code> 打开. rsLoRA 认为秩很大时 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span></span></span></span> 让更新太小, 学不动. 但本题要求照原论文, 所以是 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span></span></span></span>.</span><!--/mt--></p></div>
+</article>
+
+<article id="n4-3b">
+<h3>第 3b–3e 部分: 给模型加上 LoRA 并训练<br><span class="de-title"><span class="seg">3b) Add LoRA to the Model ·</span> <span class="seg">3c) Train ·</span> <span class="seg">3d) Save ·</span> <span class="seg">3e) Evaluate</span></span></h3>
+<div class="card de">
+  <span class="folie">Notebook 4 · Part 3b–3e</span>
+  <p><b>3b) Add LoRA to the Model</b> — <code>loralib</code> gives us LoRA layers, but no function that inserts them into an existing HuggingFace model — that is <span class="nb">your job.</span></p>
+  <p><b>Your Tasks</b></p>
+  <ul>
+    <li>Replace the attention projections <code>q_proj</code> and <code>v_proj</code> in every decoder block with <code>LoRALayer</code>s. Make sure the new layers start from the <b>pre-trained</b> weights (and <span class="nb">biases!).</span></li>
+    <li>Freeze everything except the LoRA <span class="nb">parameters.</span></li>
+    <li>Verify your implementation: before training, the outputs of the LoRA model must be identical to the original model's. Count the trainable <span class="nb">parameters.</span></li>
+  </ul>
+<pre data-lang="python">LORA_R       = <span class="tk-n">8
+</span>LORA_ALPHA   = <span class="tk-n">16
+</span>LORA_DROPOUT = <span class="tk-n">0.05
+</span>LORA_LR      = <span class="tk-n">2e-4
+
+</span>ATTENTION_LAYERS = [<span class="tk-s">"q_proj"</span>, <span class="tk-s">"k_proj"</span>, <span class="tk-s">"v_proj"</span>, <span class="tk-s">"o_proj"</span>]
+
+
+<span class="tk-k">def </span><span class="tk-f">add_lora</span>(model, target_modules=(<span class="tk-s">"q_proj"</span>, <span class="tk-s">"v_proj"</span>), r=LORA_R, lora_alpha=LORA_ALPHA, lora_dropout=LORA_DROPOUT):
+    <span class="tk-s">"""Replaces the target linear layers in every decoder block with LoRALayers and freezes everything else."""
+    </span><span class="tk-k">for </span>block <span class="tk-k">in </span>model.model.layers:
+        <span class="tk-k">for </span>name <span class="tk-k">in </span>target_modules:
+            parent = block.self_attn <span class="tk-k">if </span>name <span class="tk-k">in </span>ATTENTION_LAYERS <span class="tk-k">else </span>block.mlp
+            old = <span class="tk-b">getattr</span>(parent, name)
+            new = LoRALayer(old.in_features, old.out_features, r=r, lora_alpha=lora_alpha,
+                            lora_dropout=lora_dropout, bias=old.bias <span class="tk-k">is not </span><span class="tk-n">None</span>)
+            new.weight.data = old.weight.data
+            <span class="tk-k">if </span>old.bias <span class="tk-k">is not </span><span class="tk-n">None</span>:
+                new.bias.data = old.bias.data
+            <span class="tk-b">setattr</span>(parent, name, new.to(DEVICE))
+    mark_only_lora_as_trainable(model)
+    <span class="tk-k">return </span>model
+
+
+<span class="tk-c"># free the memory of the fully fine-tuned model and start from the pre-trained one
+</span>model = <span class="tk-n">None
+</span>torch.cuda.empty_cache()
+model = load_model()
+
+test_inputs = tokenizer([build_prompt(example) <span class="tk-k">for </span>example <span class="tk-k">in </span>eval_data[:<span class="tk-n">4</span>]],
+                        return_tensors=<span class="tk-s">"pt"</span>, padding=<span class="tk-n">True</span>).to(DEVICE)
+
+model.eval()
+<span class="tk-k">with </span>torch.no_grad():
+    logits_before = model(**test_inputs).logits
+
+model = add_lora(model)
+
+model.eval()
+<span class="tk-k">with </span>torch.no_grad():
+    logits_after = model(**test_inputs).logits
+
+<span class="tk-b">print</span>(<span class="tk-s">"Outputs identical to the pre-trained model:"</span>, torch.allclose(logits_before, logits_after))
+
+total, trainable = count_params(model)
+<span class="tk-b">print</span>(<span class="tk-s">f"Trainable parameters: {</span>trainable<span class="tk-s">:,} ({</span>trainable / total<span class="tk-s">:.2%})"</span>)</pre>
+  <p><b>3c) Train the LoRA Model</b> — Fine-tune the LoRA model on the same data. Look at training time, peak GPU memory and trainable <span class="nb">parameters.</span></p>
+<pre data-lang="python">lora_stats = train(model, train_examples, lr=LORA_LR)
+<span class="tk-b">print</span>(lora_stats)</pre>
+  <p><b>3d) Save the LoRA Model</b> — With LoRA, we do not need to save the whole model again: the pre-trained weights did not change. You will evaluate this model again later in the course, so download them or save them to your Google <span class="nb">Drive.</span></p>
+<pre data-lang="python">LORA_PATH = <span class="tk-s">"lora_weights.pt"
+
+</span>torch.save(lora_state_dict(model), LORA_PATH)
+<span class="tk-b">print</span>(<span class="tk-s">f"Size on disk: {</span>size_on_disk_mb(LORA_PATH)<span class="tk-s">:.1f} MB"</span>)</pre>
+  <p><b>Resume from here</b> — If your runtime was reset after training, load your LoRA weights <span class="nb">here.</span></p>
+<pre data-lang="python">LORA_PATH = <span class="tk-s">"lora_weights.pt"
+
+
+</span>model.train()
+missing, unexpected = model.load_state_dict(torch.load(LORA_PATH, map_location=DEVICE), strict=<span class="tk-n">False</span>)
+<span class="tk-k">assert not </span>unexpected, unexpected
+<span class="tk-k">assert not </span>[key <span class="tk-k">for </span>key <span class="tk-k">in </span>missing <span class="tk-k">if </span><span class="tk-s">"lora_" </span><span class="tk-k">in </span>key], <span class="tk-s">"Not all LoRA weights were found in the file"</span></pre>
+  <p><b>3e) Evaluate the LoRA Model</b> — Evaluate the LoRA model on the same evaluation set as before and compare its outputs with those of the fully fine-tuned <span class="nb">model.</span></p>
+<pre data-lang="python">lora_score, lora_predictions = evaluate(model, eval_data)
+<span class="tk-b">print</span>(<span class="tk-s">f"BLEU after LoRA fine-tuning: {</span>lora_score<span class="tk-s">:.1f}\n"</span>)
+show_examples(lora_predictions)</pre>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 3b) loralib 只提供 LoRA 层, 没有把它插进 HuggingFace 模型的函数, 这要自己写: 把每个解码块的 <code>q_proj</code>、<code>v_proj</code> 换成 <code>LoRALayer</code>, 新层要从<b>预训练</b>的权重 (和偏置!) 开始; 冻结除 LoRA 参数外的一切; 验证训练前 LoRA 模型的输出和原模型完全相同, 并数可训练参数. 3c) 用同样的数据训练, 看时间、峰值显存、可训练参数. 3d) 只保存 LoRA 权重, 预训练权重没变. 3e) 评估并和全量微调的<span class="nb">输出比较.</span></p>
+  <p><b>思路:</b> <code>add_lora</code> 已经给出, 要读懂每一步: 按名字找到父模块 (注意力层在 <code>block.self_attn</code>, MLP 层在 <code>block.mlp</code>), 新建同尺寸的 <code>LoRALayer</code>, 把旧权重和偏置接过来, 用 <code>setattr</code> 替换. 「输出相同」能成立, 靠的正是 3a 修好的初始化 (B = 0). 可训练参数按每个被替换的矩阵 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">d</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mclose">)</span></span></span></span> <span class="nb">计算.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>3b)</b> 代码可以原样使用 (前提是 3a 已修好). 要点: <code class="lc">bias=old.bias is not None</code> 让新层有没有偏置和旧层一致, Qwen2 的 q、k、v 投影带偏置, o 投影不带, 所以偏置也要拷贝; <code class="lc">new.weight.data = old.weight.data</code> 直接共享预训练权重, 不复制; 最后 <code class="lc">mark_only_lora_as_trainable</code> 把名字里不含 <code>lora_</code> 的参数全部冻结. <span class="nb">输出应为:</span></p>
+<pre data-lang="output">Outputs identical to the pre-trained model: True
+Trainable parameters: 540,672 (0.11%)</pre>
+  <p>参数量的算法: 每层 <code>q_proj</code> (896 → 896) 加 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">8</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">896</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">896</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">14</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">336</span></span></span></span>,</span><!--/mt--> <code>v_proj</code> (896 → 128) 加 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">8</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">896</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">128</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">8</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">192</span></span></span></span>,</span><!--/mt--> 每层 22,528, 24 层共 540,672; 占加上 LoRA 后总参数 494,573,440 的 0.11%. 如果 3a 没修好, 这里就会报形状错误, 或者 <code>allclose</code> 是 <code>False</code> (合并符号反了或 forward <span class="nb">丢了主干).</span></p>
+  <p><b>3c)</b> 和全量微调比: 可训练参数少约 900 倍; 峰值显存明显降低 (梯度和 AdamW 状态只为 54 万个参数存, 剩下的是 2 GB 冻结权重和激活值, 激活值并不少, 因为反向传播仍要穿过整个网络); 每步时间只是略快, 因为前向和反向的计算量几乎没变, 省下的主要是优化器更新和梯<span class="nb">度的显存.</span></p>
+  <p><b>3d)</b> <code>lora_state_dict</code> 只取名字含 <code>lora_</code> 的张量: 540,672 个 fp32 数, 约 <b>2.2 MB</b>, 是全量模型 1976 MB 的约千分之一. 每个任务只需存这样一个小文件, <span class="nb">共用同一个基础模型.</span></p>
+  <p>Resume 那格先调用 <code>model.train()</code> 有原因: 如果模型此刻处于 eval 状态, 旧的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mord mathnormal">A</span></span></span></span> 已经合并进权重; 先切到训练模式把它减掉, 再载入新的 A、B, 下次 eval 合并的才是新权重. <code>strict=False</code> 是因为文件里只有 LoRA 参数, 其余键自然「missing」, 所以后面只检查 LoRA <span class="nb">键没有缺.</span></p>
+  <p><b>3e)</b> LoRA 的 BLEU 通常和全量微调很接近 (可能略低一点), 输出同样学会了参考文本的简短风格. 这正是论文的结论: 适配一个新任务需要的更新确实<span class="nb">是低秩的.</span></p>
+</details>
+</article>
+
+<article id="n4-4">
+<h3>第 4 部分: 全量微调和 LoRA 对比<br><span class="de-title"><span class="seg">4 ·</span> <span class="seg">Full Fine-tuning vs. LoRA</span></span></h3>
+<div class="card de">
+  <span class="folie">Notebook 4 · Part 4</span>
+  <p><b>4a) Compare the Results</b> — Fill in the table with your results from <span class="nb">Parts 1–3.</span></p>
+  <div class="tablewrap"><table>
+    <tr><th>Model</th><th class="wide">Trainable params</th><th class="wide">% of all params</th><th class="wide">Peak memory (GB)</th><th>Training time</th><th>Size on disk</th><th>Score</th></tr>
+    <tr><td class="wide">Before fine-tuning (1c)</td><td>–</td><td>–</td><td>–</td><td>–</td><td></td><td></td></tr>
+    <tr><td class="wide">Full fine-tuning (2)</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td class="wide">LoRA, <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">8</span></span></span></span>,</span><!--/mt--> q/v (3)</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  </table></div>
+  <p><b>4b) Where and How Much?</b> — Investigate how the choice of rank and of the adapted layers affects the result. Train LoRA models with different ranks <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span></span></span></span> and with LoRA applied to different sets of layers. Fill in the <span class="nb">table.</span></p>
+<pre data-lang="python">ALL_LINEAR_LAYERS = ATTENTION_LAYERS + [<span class="tk-s">"gate_proj"</span>, <span class="tk-s">"up_proj"</span>, <span class="tk-s">"down_proj"</span>]
+
+EXPERIMENTS = [
+    {<span class="tk-s">"target_modules"</span>: [<span class="tk-s">"q_proj"</span>, <span class="tk-s">"v_proj"</span>], <span class="tk-s">"r"</span>: <span class="tk-n">4</span>},
+    {<span class="tk-s">"target_modules"</span>: [<span class="tk-s">"q_proj"</span>, <span class="tk-s">"v_proj"</span>], <span class="tk-s">"r"</span>: <span class="tk-n">32</span>},
+    {<span class="tk-s">"target_modules"</span>: ATTENTION_LAYERS,     <span class="tk-s">"r"</span>: <span class="tk-n">8</span>},
+    {<span class="tk-s">"target_modules"</span>: ALL_LINEAR_LAYERS,    <span class="tk-s">"r"</span>: <span class="tk-n">8</span>},
+]
+
+results = []
+<span class="tk-k">for </span>experiment <span class="tk-k">in </span>EXPERIMENTS:
+    model = <span class="tk-n">None
+    </span>torch.cuda.empty_cache()
+    model = add_lora(load_model(), target_modules=experiment[<span class="tk-s">"target_modules"</span>],
+                     r=experiment[<span class="tk-s">"r"</span>], lora_alpha=<span class="tk-n">2 </span>* experiment[<span class="tk-s">"r"</span>])
+
+    _, trainable = count_params(model)
+    stats = train(model, train_examples, lr=LORA_LR)
+    score, _ = evaluate(model, eval_data)
+
+    results.append({**experiment, <span class="tk-s">"trainable"</span>: trainable, **stats, <span class="tk-s">"score"</span>: score})
+    <span class="tk-b">print</span>(results[-<span class="tk-n">1</span>], <span class="tk-s">"\n"</span>)</pre>
+  <div class="tablewrap"><table>
+    <tr><th>Adapted layers</th><th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span></span></span></span></th><th class="wide">Trainable params</th><th class="wide">Peak memory (GB)</th><th>Training time</th><th>Score</th></tr>
+    <tr><td>q, v</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>q, v</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>q, k, v, o</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>all linear</td><td></td><td></td><td></td><td></td><td></td></tr>
+  </table></div>
+  <p>Note down two observations on these <span class="nb">results.</span></p>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 4a) 把第 1–3 部分的结果填进表. 4b) 研究秩和适配哪些层的影响: 用不同的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span></span></span></span> 和不同的层集合训练 LoRA, 填表, <span class="nb">写两条观察.</span></p>
+  <p><b>思路:</b> 参数量能在训练前算出来: 每个矩阵 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mopen">(</span><span class="mord mathnormal">d</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mclose">)</span></span></span></span>,</span><!--/mt--> 乘层数. 注意循环里 <code class="lc">lora_alpha=2 * r</code>, 也就是缩放 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2</span></span></span></span> 保持不变, 这样不同秩之间可比. 论文 7.1–7.2 节和 <a href="DPNLP2-09-大语言模型微调.html#s9-lorawhere">DPNLP II 09</a> 讲过「加在哪里」和「秩多大<span class="nb">」的结论.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p><b>4a)</b> <span class="nb">能事先确定的列:</span></p>
+  <div class="tablewrap"><table>
+    <tr><th>Model</th><th class="wide">Trainable params</th><th>% of all</th><th>Size on disk</th></tr>
+    <tr><td class="wide">Before fine-tuning</td><td>–</td><td>–</td><td>(原模型)</td></tr>
+    <tr><td class="wide">Full fine-tuning</td><td>494,032,768</td><td>100%</td><td>≈ 1976 MB</td></tr>
+    <tr><td class="wide">LoRA, r = 8, q/v</td><td>540,672</td><td>0.11%</td><td>≈ 2.2 MB</td></tr>
+  </table></div>
+  <p>显存、时间、BLEU 要自己跑. 应看到的规律: 全量微调显存最高; LoRA 显存明显少但不是按参数比例减少 (激活值和冻结权重还在); 训练时间差不多; LoRA 的 BLEU 接近全量微调, <span class="nb">两者都远高于基线.</span></p>
+  <p><b>4b)</b> 可训练参数 (Qwen2.5-0.5B, <span class="nb">24 层):</span></p>
+  <div class="tablewrap"><table>
+    <tr><th>Adapted layers</th><th>r</th><th class="wide">Trainable params</th><th>LoRA 文件 (fp32)</th></tr>
+    <tr><td>q, v</td><td>4</td><td>270,336</td><td>1.1 MB</td></tr>
+    <tr><td>q, v</td><td>32</td><td>2,162,688</td><td>8.7 MB</td></tr>
+    <tr><td>q, k, v, o</td><td>8</td><td>1,081,344</td><td>4.3 MB</td></tr>
+    <tr><td>all linear</td><td>8</td><td>4,399,104</td><td>17.6 MB</td></tr>
+  </table></div>
+  <p>两条典型观察:</p>
+  <ul>
+    <li><b>秩的影响很小</b>: <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">32</span></span></span></span> 的 BLEU 相差不大, 参数却差 8 倍. 和论文 7.2 节一致: 下游任务需要的更新本身秩很低, <span class="nb">很小的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span></span></span></span> 就够.</span></li>
+    <li><b>加在更多层上比加大秩更有用</b>: 同样 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">8</span></span></span></span>,</span><!--/mt--> 给所有注意力矩阵甚至所有线性层 (包括 MLP) 加 LoRA, 分数通常更高, 参数量仍不到 1%. 但 MLP 矩阵大 (896 × 4864), 「all linear」的参数比只加注意力多四倍, <span class="nb">显存和时间也略增.</span></li>
+  </ul>
+  <p>数字的算法: 例如 all linear 每层 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">8</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[(</span><span class="mord">896</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">896</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">896</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">128</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">896</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">896</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">896</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">4864</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">3</span><span class="mclose">]</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">183</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">296</span></span></span></span>, 乘 24 得 4,399,104. 这些数已用脚本按<span class="nb">配置算过.</span></p>
+</details>
+</article>
+
+<article id="n4-5">
+<h3>第 5 部分: 用 PEFT 做 LoRA<br><span class="de-title"><span class="seg">5 ·</span> <span class="seg">LoRA with PEFT</span></span></h3>
+<div class="card de">
+  <span class="folie">Notebook 4 · Part 5</span>
+  <p>In practice, nobody replaces layers by hand: HuggingFace's <b>PEFT</b> library does it for us. Look up the documentation to understand how it <span class="nb">works.</span></p>
+  <p>📄 Documentation: PEFT — LoRA (huggingface.co/docs/peft/developer_guides/lora)</p>
+  <p><b>5a) Your Implementation vs. PEFT</b></p>
+  <ul>
+    <li>Create a <code>LoraConfig</code> that matches your setup from Part 3 as closely as possible and apply it to a fresh copy of the <span class="nb">model.</span></li>
+    <li>Check that PEFT gives you the same number of trainable parameters as your <span class="nb">implementation.</span></li>
+    <li>Train, save and evaluate the PEFT model with the same setup as <span class="nb">before.</span></li>
+  </ul>
+<pre data-lang="python">model = <span class="tk-n">None
+</span>torch.cuda.empty_cache()
+
+peft_config = LoraConfig(
+    r=LORA_R,
+    lora_alpha=LORA_ALPHA,
+    lora_dropout=LORA_DROPOUT,
+    target_modules=[<span class="tk-s">"q_proj"</span>, <span class="tk-s">"v_proj"</span>],
+    bias=<span class="tk-s">"none"</span>,
+    task_type=<span class="tk-s">"CAUSAL_LM"</span>,
+)
+model = get_peft_model(load_model(), peft_config)
+
+model.print_trainable_parameters()
+total, trainable = count_params(model)
+<span class="tk-b">print</span>(<span class="tk-s">f"Trainable parameters: {</span>trainable<span class="tk-s">:,} ({</span>trainable / total<span class="tk-s">:.2%})"</span>)</pre>
+<pre data-lang="python">peft_stats = train(model, train_examples, lr=LORA_LR)
+<span class="tk-b">print</span>(peft_stats)</pre>
+<pre data-lang="python">PEFT_DIR = <span class="tk-s">"peft_lora"
+
+</span>model.save_pretrained(PEFT_DIR)
+<span class="tk-b">print</span>(<span class="tk-s">f"Size on disk: {</span>size_on_disk_mb(PEFT_DIR)<span class="tk-s">:.1f} MB"</span>)</pre>
+<pre data-lang="python">peft_score, peft_predictions = evaluate(model, eval_data)
+<span class="tk-b">print</span>(<span class="tk-s">f"BLEU after PEFT LoRA fine-tuning: {</span>peft_score<span class="tk-s">:.1f}\n"</span>)
+show_examples(peft_predictions)</pre>
+  <div class="tablewrap"><table>
+    <tr><th>Model</th><th class="wide">Trainable params</th><th class="wide">Peak memory (GB)</th><th>Training time</th><th>Size on disk</th><th>Score</th></tr>
+    <tr><td>Own LoRA (3)</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>PEFT LoRA</td><td></td><td></td><td></td><td></td><td></td></tr>
+  </table></div>
+</div>
+<div class="zh">
+  <p><b>翻译:</b> 实际中没人手工替换层, HuggingFace 的 PEFT 库会做. 查文档理解它怎么工作. 5a) 建一个尽量和第 3 部分设置相同的 <code>LoraConfig</code>, 用在一份新的模型上; 检查 PEFT 的可训练参数和自己的实现相同; 用同样的设置训练、保存、评估, <span class="nb">填表.</span></p>
+  <p><b>思路:</b> 逐个参数对应: <code>r</code>、<code>lora_alpha</code>、<code>lora_dropout</code>、<code>target_modules</code> 和第 3 部分一样; <code>bias="none"</code> 表示偏置不训练 (我们的实现也冻结了偏置); <code>task_type="CAUSAL_LM"</code> 让 PEFT 包上因果语言模型的接口. 再想想 PEFT 默认的初始化和缩放是不是和修好的 3a <span class="nb">一样.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+  <p>给出的 <code>LoraConfig</code> 就是对应的设置. <code class="lc">print_trainable_parameters()</code> <span class="nb">应输出</span></p>
+<pre data-lang="output">trainable params: 540,672 || all params: 494,573,440 || trainable%: 0.1093</pre>
+  <p>和自己的实现一样是 540,672. PEFT 的默认值也和修好的 loralib 一致: A 用 Kaiming-uniform 初始化、B 为零, 缩放 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span></span></span></span> (除非设 <code>use_rslora=True</code>). 所以两者训练后的 BLEU、显存、时间应基本相同, 差别只来自随机性 (dropout、<span class="nb">数据打乱的顺序).</span></p>
+  <p><code class="lc">model.save_pretrained(PEFT_DIR)</code> 只保存适配器: <code class="lc">adapter_model.safetensors</code> (约 2.2 MB) 加一个 <code>adapter_config.json</code>, 大小和自己的 <code>lora_weights.pt</code> 相当. 以后用 <code class="lc">PeftModel.from_pretrained(load_model(), PEFT_DIR)</code> 载入, 还能用 <code>merge_and_unload()</code> 把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mord mathnormal">A</span></span></span></span> 合进权重, 得到一个普通的、<span class="nb">推理无额外开销的模型.</span></p>
+  <p>PEFT 比手写方便的地方: <code>target_modules</code> 按名字匹配, 不用自己遍历 <code>block.self_attn</code> / <code>block.mlp</code>; 同一个基础模型可以挂多个适配器并切换 (<code>set_adapter</code>); 还支持 QLoRA (4 比特量化的基础模型 + LoRA, <span class="nb">见 <a href="DPNLP2-09-大语言模型微调.html#s9-qlora">DPNLP II 09</a>).</span></p>
+</details>
+</article>
+</section>
+
 
 </main>
 <script id="glass-js">

@@ -10,4 +10,4 @@ META = re.compile(r'学习目标|Lernziel|Learning goals?|^(本章|本讲)?(总�
 # 语言技能课: 内容本身是写作和表达方法, 不做图谱和术语 (用户 2026-11-06 确认). 笔记栏照常显示
 NOGRAPH = {'STE', 'AEAL'}
 # 名称里不许出现的说法: 把比喻或字面翻译当术语 (2026-11-06: 「免费估计 / Free Estimate」来自笔记里的比喻「相当于一次免费的测试」)
-BADNAME = re.compile(r'免费|白送|白拿|便宜|廉价|硬核|黑科技|万金油|傻瓜|聪明|神奇|魔法|大法|套路|\bFree\b(?! List)')
+BADNAME = re.compile(r'免费|白送|白拿|便宜|廉价|硬核|黑科技|万金油|傻瓜|聪明|神奇|魔法|大法|套路|(?<!Context-)(?<!Context )\bFree\b(?! List)')

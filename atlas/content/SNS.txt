@@ -915,3 +915,54 @@ ZH 描述性名称 | 特征建模的动机; 合一的应用领域; 德语的屈�
 ZH 学科标准译名 | 合一文法; 不完全指定; 类型层级; 最一般满足者; 屈折; 包含; 合一; 语言类型学; 特征; 特征值; 语素; 加词缀; 元音交替; 重叠; 语素变体; 零语素; 无标记; 黏着的; 屈折的; 孤立型; 分析型; 综合型; 变格; 变位; 依存特征; 次范畴化; 复杂特征; 复杂值; 共指; 路径; 最小上界; 偏序; 再入; 描述; 满足
 DE 课件标题 (SNS 08 的总标题) | Grammatische Merkmale und Merkmalstrukturen
 ZH 描述性名称 | 拆分原子类别
+
+# ===== SNS 09 · 基于特征的文法 (Merkmalsbasierte Grammatiken) 2026-12-11 =====
+B featgr | 基于特征的文法 | Merkmalsbasierte Grammatiken | 把特征写进文法规则: 次范畴化、格支配和一致都靠合一检查; NLTK 的 FCFG 文法、倒装和用 SLASH 特征处理长距离依存.
+
+N subcat | featgr | 次范畴化 | Subkategorisierung | 09:sc-def | 按配价把动词类再分成小类: 动词要几个论元、要什么样的论元. | 不考虑配价会过度生成 ;; *Der Hund bellt den Vogel
+N scrahmen | featgr | 次范畴化框架 | Subkategorisierungsrahmen | 09:sc-def | 一个词句法配价的形式表示; 动词只能出现在和它的框架相符的环境里. | jagen: 主格 NP 和宾格 NP ;; 是对动词句法环境的约束
+N kscs | featgr | 用上下文相关规则表示次范畴化 | Subkategorisierung mit kontextsensitiven Regeln | 09:sc-cs | 保留统一的类别 V, 用左边带上下文的规则决定 V 能换成哪个小类. | 分析比 CFG 难得多 ;; 子类关系只能间接看出
+N subcatfeat | featgr | SUBCAT 特征 | CFG-Regeln mit SUBCAT-Feature | 09:sc-fs | 次范畴化写成动词词条里的特征 SUBCAT, 当作 VP 规则的索引, 规则仍是上下文无关的. | V[SUBCAT=intrans] ;; GPSG 的做法
+N valenzkod | featgr | 把配价直接写进 SUBCAT | Subkategorisierung als direkte Valenzkodierung | 09:sc-hpsg | SUBCAT 的值直接写出动词要的补足语结构, 类别本身说明它还缺什么. | 范畴语法的思想 ;; HPSG 的做法
+N sccons | featgr | 次范畴化的约束规则 | Constraintregeln für Subkategorisierung | 09:sc-rules | 及物规则要求 V 的 SUBCAT 和后面的成分合一; 不及物规则只接受 SUBCAT 为 NONE 的动词. | <V SUBCAT> = <NP> ;; NONE 和复杂结构合一失败
+N agrsubj | featgr | 动词一致与主语格 | Verbales Agreement und Subjektkasus | 09:agr | S 规则要求主语 NP 的格能和 NOM 合一, 并和 VP 共享同一个 AGR. | *Der Hund bellen 违反一致 ;; *Den Hund bellt 违反主语格
+N gpsghpsg | featgr | GPSG 和 HPSG 中的次范畴化 | Subkategorisierung in GPSG und HPSG | 09:gpsg | GPSG 的 SUBCAT 取原子值做规则索引; HPSG 的 SUBCAT 是还缺的论元列表, 每吃掉一个少一项. | V[SUBCAT=<NP>] 就是 VP ;; 列表为空就是句子
+N germfcfg | featgr | 德语的格与一致 | Kasus und Agreement im Deutschen | 09:german | 小德语 FCFG 文法: IV / TV 分开处理论元个数, TV 的 OBJCASE 和宾语的 CASE 合一处理格支配. | folgt 的 OBJCASE 是 DAT ;; 只有 5 条句法规则
+N auxinv | featgr | 助动词与倒装 | Auxiliare und Inversion | 09:inv | 是非问句把助动词提到主语前; 用布尔特征 INV 和 AUX 写一条倒装规则. | S[+INV] → V[+AUX] NP VP[-AUX] ;; Penn Treebank 用 SQ、SINV
+N ldd | featgr | 长距离依存 | Long Distance Dependency | 09:gap | 疑问句里移到句首的成分和它原来的位置之间可以隔任意多层, 原位置留下空位. | Who do you like _? ;; 也叫无界依存
+N slash | featgr | 斜线范畴 | Slash-Kategorie | 09:gap | VP/NP 是缺一个 NP 的 VP; 写成特征 SLASH, 用变量把空位一层层往下传, 最后 NP/NP 推出空串. | S → NP S/NP 引入空位 ;; Treebank 用编号的语迹 *T*-1
+
+E fmotiv > subcat | 次范畴化是特征建模要管的三件事之一.
+E subcat > scrahmen | 次范畴化的形式表示.
+E scrahmen > kscs | 第一种表示办法.
+E scrahmen > subcatfeat | 第二种表示办法.
+E subcatfeat > valenzkod | SUBCAT 的值从名字变成结构.
+E constr > sccons | 约束规则用在次范畴化上.
+E unif > sccons | 规则靠合一成功或失败.
+E valenzkod > sccons | 词条里的 SUBCAT 和后面的成分合一.
+E constr > agrsubj | 约束规则用在主谓一致和主语格上.
+E unterspez > agrsubj | 未指定格的 die 能和 NOM 合一.
+E subcatfeat > gpsghpsg | GPSG 的原子值做法.
+E valenzkod > gpsghpsg | HPSG 的论元列表.
+E agrsubj > germfcfg | 同样的约束写成 NLTK 文法.
+E subcatfeat > auxinv | 倒装规则同样靠特征.
+E ldd > slash | 用斜线范畴建模.
+E auxinv > slash | 空位从倒装句往下传.
+E kscs ~ subcatfeat | 上下文相关规则和特征两种办法对照.
+
+T Subkategorisierungsrahmen | der | Subkategorisierungsrahmen | 次范畴化框架 | featgr | Formale Repräsentation der syntaktischen Valenz eines Wortes. | 一个词句法配价的形式表示. |  | 09:sc-def
+T kontextsensitive Regel | die | kontextsensitive Regeln | 上下文相关规则 | featgr | Regel, deren linke Seite neben dem Nichtterminal einen Kontext enthält. | 左边除了非终结符还带上下文的规则. |  | 09:sc-cs
+T Kategorialgrammatik | die | Kategorialgrammatiken | 范畴语法 | featgr | Grammatik, in der die Kategorie selbst angibt, welche Ergänzungen ihr noch fehlen. | 类别本身说明还缺哪些补足语的文法. |  | 09:sc-hpsg
+T Long Distance Dependency |  |  | 长距离依存 | featgr | Abhängigkeit zwischen einem vorangestellten Element und seiner ursprünglichen Position über beliebig viele Ebenen. | 前置成分和原位置之间跨越任意层的依存. |  | 09:gap | Unbounded Dependency
+T Slash-Kategorie | die | Slash-Kategorien | 斜线范畴 | featgr | Kategorie wie VP/NP: eine VP, der eine NP fehlt. | VP/NP 这样缺一个 NP 的类别. |  | 09:gap
+T Filler |  |  | 填充语 | featgr | Vorangestelltes Element, z. B. das Fragepronomen, das die Lücke füllt. | 句首填补空位的成分, 如疑问代词. | Spur | 09:gap
+M Subkategorisierungsrahmen | scrahmen
+M kontextsensitive Regel | kscs
+M Kategorialgrammatik | valenzkod
+M Long Distance Dependency | ldd
+M Slash-Kategorie | slash
+M Filler | slash
+DROP SNS 09: 已收录为术语 Long Distance Dependency 的其他写法 | Unbounded Dependency
+ZH 描述性名称 | SQ 与 SINV; 用上下文相关规则表示次范畴化; 把配价直接写进 SUBCAT; 次范畴化的约束规则; 动词一致与主语格; 基于特征的文法; SUBCAT 特征
+ZH 学科标准译名 | 次范畴化框架; 上下文相关规则; 范畴语法; 长距离依存; 斜线范畴; 填充语
+DE 课件写法 | Merkmalsbasierte Grammatiken; Long Distance Dependency; CFG-Regeln mit SUBCAT-Feature

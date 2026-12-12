@@ -210,6 +210,7 @@
   /* 正文段落 */
   p { margin: 10px 0; }
   ul, ol { padding-left: 1.4em; margin: 8px 0; }
+  ol[type="i"], ol[type="I"] { padding-left: 2.4em; }  /* 罗马数字编号 (viii.) 比 1.4em 宽, 否则向左溢出 */
   li { margin: 4px 0; }
   /* 原文卡片与各类框：统一宽度、圆角、内边距 */
   .card { box-sizing: border-box; width: 100%; border-radius: 12px; padding: 14px 18px; margin: 14px 0; }

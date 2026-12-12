@@ -304,3 +304,22 @@ D greedy | Quantifiers are greedy by default and match as much as possible; a fo
 X greedy | (Bla)+ 吃下四个 Bla, (Bla)+? 只吃一个. 从 <b>x</b> und <b>y</b> 抽内容时 <b>.*</b> 从第一个 <b> 吃到最后一个 </b>, .*? 才分别得到两个. 标志: re.IGNORECASE 不区分大小写, re.DOTALL 让点匹配换行, re.MULTILINE 让 ^ $ 匹配每一行.
 S greedy | lazy | 惰性匹配 | lazy | 量词后加 ?.
 S greedy | flags | 标志 | Flags | IGNORECASE、DOTALL、MULTILINE.
+
+# ===== FS 06 · Context-Free Grammars 2026-12-11 =====
+D cfguse | Context-free grammars were first used by Chomsky (1956) to describe natural language; they also describe programming languages, document formats, protocols and rule-based NLP.
+X cfguse | 形式化结构有三个目的: 规定应该怎么写, 检查输入是否合乎规则, 理解并处理输入 (编译器先分析出结构). BNF / EBNF 把规则写成 <symbol> ::= expansion, DTD、XSD、JSON 规范都是写上下文无关语言的不同记法.
+D cfgdef | A grammar is a 4-tuple G = (N, Σ, P, S) with non-terminals N, terminals Σ, productions A → α and start symbol S.
+X cfgdef | N 和 Σ 不能有公共元素; 规则左边恰好一个非终结符, 右边是任意串, 可以为空. 「上下文无关」就是 A 不管在什么环境里都能换成 α. CFG 比有限自动机和正则表达式强, 能描述 aⁿbⁿ, 但不能描述所有语言.
+D shortform | Rules with the same left-hand side can be combined with ∣; capital letters are non-terminals, lowercase letters terminals, the first rule's left-hand side is the start symbol.
+X shortform | S → ε ∣ SS ∣ a 是三条规则的简写. 有了书写惯例, 只写规则就能确定整个四元组. 例题文法 S → aaSB ∣ ε, B → bB ∣ b 的语言是 {a²ⁿbᵐ ∣ n ≥ 1, m ≥ n} ∪ {ε}.
+D cfgderiv | Derivation = application of productions: α ⇒ β; ⇒ᵏ in exactly k steps, ⇒* in zero or more steps.
+X cfgderiv | 一步推导把 α 里某个非终结符 A 换成某条规则 A → γ 的右边. 规则箭头 → 写在文法里, 推导箭头 ⇒ 是对串的操作. aaaabbbbb 的推导用了 8 步: 两次 S → aaSB、一次 S → ε、三次 B → bB、两次 B → b.
+D lmrm | A leftmost derivation always replaces the leftmost non-terminal, a rightmost derivation the rightmost one.
+X lmrm | 串里有好几个非终结符时每步可以任选一个. 总是换最左边的那个, 选择就是确定的, 容易自动化, 所以分析器一般用最左推导. 同一个串的不同推导可能对应不同的分析树.
+D parsetree | The root is labelled S, inner nodes are non-terminals, leaves are terminals or ε, and the children X₁…Xₙ of a node A require a rule A → X₁…Xₙ.
+X parsetree | 树的产出 (yield) 是叶子从左到右连起来的串. 树只记录哪个节点用了哪条规则, 不记录展开顺序, 所以一棵树对应唯一一个最左推导. 标 ε 的叶子没有兄弟.
+S parsetree | yield | 产出 | yield | 叶子从左到右的串.
+D cfgamb | A grammar is ambiguous if some string has more than one parse tree.
+X cfgamb | a boy sees a girl with a telescope 里 with a telescope 可以挂在 VP 上 (用望远镜看), 也可以挂在 girl 上 (拿望远镜的女孩), 两棵树产出同一个串. 例题文法里 aaaabbbbb 也有不止一棵树: 两个 B 各产生几个 b 可以不同.
+D cfl | A language L is context-free if L = L(G) for some CFG G: every string in L can be derived from G, and every string derived from G is in L.
+X cfl | L(G) 只含从开始符号推出的终结符串; 中途带非终结符的串是句型, 不属于语言. 证明 L = L(G) 两个方向都要成立. 配对括号 S → ε ∣ (S) ∣ SS 是上下文无关的, 但不是正则的: 有限自动机记不住任意深的嵌套.

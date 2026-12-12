@@ -364,3 +364,88 @@ X qwtyp | ROW_NUMBER 连续编号, RANK 同值同号后面跳号 (1, 1, 3), DENS
 S qwtyp | aggw | 聚合类 | Aggregatfunktionen | SUM … OVER.
 S qwtyp | rangw | 排名类 |  | ROW_NUMBER、RANK、DENSE_RANK.
 S qwtyp | wertw | 取值类 |  | LAG、LEAD、FIRST_VALUE.
+
+# ===== DBS 07 · Konzeptioneller Datenbankentwurf 2026-12-11 =====
+D dbdesign | Anforderungsanalyse → konzeptioneller Entwurf → logischer Entwurf → Datendefinition → physischer Entwurf → Implementierung und Wartung.
+X dbdesign | 概念设计要给微型世界 (Miniwelt) 一个和实现无关的形式描述: 有哪些实体和联系, 存什么信息, 满足哪些业务规则 (Geschäftsregel). 同一个需求先写成功能规格书 (Pflichtenheft), 再画 ER 图, 最后写成关系模式; 最后一步严格说已是逻辑设计.
+D ermodel | Das Entity-Relationship-Modell (Chen 1976) beschreibt Entitäten und ihre Beziehungen unabhängig von der Implementierung.
+X ermodel | ER 模型比关系模型更抽象, 不考虑性能和实现, 画出来就是 ER 图: 矩形是实体类型, 椭圆是属性, 菱形是联系类型. 它对应三层架构的概念层, 好处是能按几条简单规则机械地转成关系模式.
+D entset | Eine Entität ist ein unterscheidbares Objekt; ein Entitätstyp fasst Entitäten mit gleichen Attributen zusammen; die Entitätsmenge ist die Menge der zu einem Zeitpunkt existierenden Entitäten.
+X entset | 学生「Anna, 学号 1」是实体, 「学生」是实体类型, 今天注册的所有学生是实体集. 对照关系模型: 实体类型像关系模式, 实体集像某一时刻的表内容, 实体像一行. 键的概念和第 2 章相同, 主键属性在 ER 图里加下划线.
+D erattr | Attribute beschreiben Eigenschaften von Entitäten und haben eine Wertdomäne; sie sind atomar oder zusammengesetzt, einwertig oder mehrwertig, gespeichert oder abgeleitet.
+X erattr | 地址 = 街道 + 邮编 + 城市是复合属性; 一个人的几个电话号码是多值属性; 年龄能从生日算出, 是派生属性, 不必存. 属性可以没有值, 到表里就是 NULL.
+S erattr | composite | 复合属性 | zusammengesetzt | 由几个部分组成.
+S erattr | multival | 多值属性 | mehrwertig | 一个实体可以有多个值.
+S erattr | derived | 派生属性 | abgeleitet | 能由别的属性算出.
+D ermbez | Eine Beziehungsmenge ist eine Teilmenge des kartesischen Produkts der beteiligten Entitätsmengen; ein Beziehungstyp fasst gleichartige Beziehungen zusammen.
+X ermbez | 「顾客 Bob 订购了产品 SkyPhone」是一个联系, 即元组 (Bob, SkyPhone). 订购日期既不属于顾客也不属于产品, 是联系属性. 联系由参与实体的键确定, 所以同一对 (Bob, SkyPhone) 只能出现一次; 要记多次订购就得改模型.
+D rolle | Nimmt derselbe Entitätstyp mehrfach an einer Beziehung teil, unterscheiden Rollennamen die Funktion; der Grad zählt die Rollen.
+X rolle | 员工向员工汇报 (reports to) 是递归联系, 一端是下属, 一端是上级; 不写角色名就看不出 (Anna, Bob) 是谁管谁. 它只涉及一个实体类型, 但有两个角色, 所以是二元联系.
+D kardv | Kardinalitätsverhältnisse binärer Beziehungen sind 1:1, 1:N, N:1 und N:M; 1 bedeutet höchstens eins, N und M beliebig viele.
+X kardv | 基数比只说上限, 默认是 N:M. 在函数式联系里, 「至多 1」一侧的每个实体最多参与一个联系, 联系属性可以挂到这个实体上: 员工 N:1 部门时, 入职日期可以作员工的属性, 放在部门一侧就不行.
+D teiln | Partielle Teilnahme (Standard) erlaubt, dass eine Entität nicht teilnimmt; totale Teilnahme verlangt mindestens eine Teilnahme (Existenzabhängigkeit).
+X teiln | 部分参与画单线, 完全参与画双线. 员工 N:1 部门加员工完全参与, 就是每个员工恰好在一个部门; 部门部分参与, 部门可以暂时没有员工.
+D minmaxn | (min, max) an der Kante von E gibt an, wie oft jede Entität von E mindestens und höchstens an R teilnimmt.
+X minmaxn | min = 0 是部分参与, min ≥ 1 是完全参与, max = * 不限次数. 数写在实体自己一侧, 说的是「我参加几次」; Chen 记法的 1 / N 写在对面. 所以员工 N:1 部门在 Min-Max 里是员工 (0,1)、部门 (0,*). 多面体例子: 每个面恰好属于一个多面体 (1,1).
+D naryb | Ist E_k in einer n-ären Beziehung mit 1 markiert, gibt es zu jeder Kombination der übrigen n−1 Entitäten höchstens eine Entität aus E_k: eine partielle Funktion.
+X naryb | 论文指导的学生、教授、题目: Professor 标 1 表示 Thema × Student → Professor, Thema 标 1 表示 Professor × Student → Thema, Student 标 N 没有函数. 检查实例时找两个实例在函数左边相同、右边不同.
+D weakent | Eine schwache Entität ist nur zusammen mit dem Schlüssel einer starken Entität eindeutig identifizierbar und nimmt total an der identifizierenden Beziehung teil.
+X weakent | 房间号 101 在很多楼里都有, 只有楼号加房间号才确定一个房间; 删掉楼, 房间也随之消失. 弱实体和识别联系画双框, 弱实体一侧双线; 弱实体自己的部分键 (Diskriminator) 用虚下划线.
+D generali | Generalisierung zieht gemeinsame Attribute mehrerer Entitätstypen in einen Supertyp; die Subtypen erben über is-a alle Attribute.
+X generali | 助教和教授都有 EmpNo、Name, 提到超类型员工; 助教另有 Department, 教授另有 RoomNo. 反方向叫特化. 不相交 (disjunkt): 一个员工不能既是助教又是教授; 完全 (total): 每个员工都属于某个子类型.
+S generali | disjoint | 不相交 | disjunkt | 不能同时属于两个子类型.
+S generali | totalgen | 完全 | total | 每个实体都属于某个子类型.
+D erpartof | Aggregation beschreibt, dass ein Ganzes aus Teilen besteht (part-of); typische Anwendung ist die Stückliste.
+X erpartof | 自行车由车架和车轮组成, 车轮由轮圈和辐条组成. 画法是标 part-of 的普通联系. 泛化是「是一种」并继承属性, 聚合是「是一部分」不继承. 物料清单在表里常存成部件到上级部件的自引用, 查整棵树要用递归查询.
+D entscheid | Typische Entwurfsentscheidungen: Entität oder Attribut, Entität oder Beziehung, binär oder n-är; Sichten werden zu einem globalen Schema verschmolzen.
+X entscheid | 地址只用来打印信封就是一个字符串属性, 要按城市查就要结构, 一个顾客有几个地址就做成实体类型. 价格做成实体后 offers 变成三元联系, 同一对供应商和产品可以有不同价格. 合并局部视图时要消除同义词 (Kunde 和 Auftraggeber) 和同形异义词 (两种 Adresse).
+D er2rel | Jeder Entitätstyp wird eine Relation; jeder Beziehungstyp wird eine Relation aus den Primärschlüsseln der beteiligten Entitäten (als Fremdschlüssel) und den Beziehungsattributen.
+X er2rel | N:M 联系 besucht 的主键是 (MatrNr, KursId); 1:N 联系的主键只需 N 一侧的键. 三元联系一张表, 标 1 的实体的键不进主键: Professor 标 1 时主键是 (MatrNr, KursId), 在 PostgreSQL 实测, 同一学生同一课程插第二位教授被主键拦下. 递归联系的两个外键要改名.
+D relmerge | Relationen mit gleichem Schlüssel können zusammengefasst werden: die Relation einer funktionalen Beziehung geht in die Relation der N-Seite auf.
+X relmerge | hält 的主键和 Kurs 相同, 教授号作外键 gehaltenVon 放进 Kurs. N:M 联系表是组合键, 不能合并. 1:1 合成 Gerät(GeraetId, HandbuchId) 后, 没有设备的手册无处存放. 合并太多得到稀疏关系, 所以只少数人参与的联系单独建表. 泛化最简单的转换是超类型一张表、每个子类型一张表 (加超类型主键作外键).
+S relmerge | sparsity | 稀疏关系 | spärlich besetzte Relation | 大量 NULL.
+S relmerge | genconv | 泛化的转换 | Generalisierung | 超类型表加子类型表.
+
+# ===== DBS 08 · Entwurf relationaler Datenbanken 2026-12-11 =====
+D normziel | Relationen werden zerlegt, um Redundanz zu beseitigen, ohne Semantik (abhängigkeitserhaltend) oder Daten (verlustfrei) zu verlieren; die Redundanzfreiheit wird mit Normalformen gemessen.
+X normziel | 坏模式带来冗余和不一致、性能问题和可维护性问题, 本章主要解决第一类. 第 7 章机械得到的模式要在逻辑设计这一步检查: 用函数依赖量化好坏, 用分解和合成算法系统地改进. 必要时为查询速度有意保留冗余, 那是有意识的取舍.
+D anomal | Redundanz führt bei DML-Operationen zu Update-, Lösch- und Einfüge-Anomalien.
+X anomal | 订单、顾客、供应商、产品放一张表, John Smith 的邮箱存了三遍. 改供应商名要改所有相关行 (更新异常); 删掉唯一的订单, 供应商信息也没了 (删除异常); 没有订单的新顾客插不进去 (插入异常). 拆成四张表后每个事实只存一次, 需要宽表时建视图.
+S anomal | updanom | 更新异常 | Update-Anomalie | 漏改一行就矛盾.
+S anomal | delanom | 删除异常 | Lösch-Anomalie | 连带丢信息.
+S anomal | insanom | 插入异常 | Einfüge-Anomalie | 缺别的信息就插不进.
+D fdep | X → Y gilt, wenn je zwei Tupel, die in allen Attributen von X übereinstimmen, auch in allen Attributen von Y übereinstimmen.
+X fdep | 学号 → 姓名成立, 反过来不一定. 检查时找 X 上相同的行组, 看 Y 是否也相同; 一对反例就能否定, 但数据永远证明不了一个 FD. 平凡 FD 的右边包含在左边里, 对任何数据都成立, 判断范式时要排除.
+D fdvoll | Eine FD ist voll, wenn keine echte Teilmenge der linken Seite die rechte Seite bestimmt; sonst ist sie partiell.
+X fdvoll | 成绩由 (学号, 课程号) 一起决定, 少一个都不行, 是完全依赖. 姓名只需学号, (学号, 课程号) → 姓名是部分依赖, 姓名会在这个学生的每门课里重复. 部分依赖正是 2NF 要消除的.
+D fdkey | S ist Superschlüssel genau dann, wenn S → R gilt, und Kandidatenschlüssel, wenn diese FD voll ist.
+X fdkey | FD 是键的推广: 键是决定一切的 FD, 其余 FD 描述非键属性决定别的属性 (3NF 的问题) 或键的一部分决定某个属性 (2NF 的问题), 这两种就是冗余的来源.
+D armstr | Armstrong-Axiome: Reflexivität (Y ⊆ X ⇒ X → Y), Augmentation (X → Y ⇒ XZ → YZ), Transitivität (X → Y, Y → Z ⇒ X → Z); sie sind korrekt und vollständig.
+X armstr | 三条公理都能直接由 FD 定义证明; 分解律、合并律、伪传递律可由它们导出. 可靠: 推出的 FD 一定成立; 完备: 必然成立的 FD 都能推出. 只有右边能拆, AB → C 推不出 A → C; 增广律两边加的是同一个 Z.
+S armstr | refl | 自反律 | Reflexivität | 给出平凡 FD.
+S armstr | augm | 增广律 | Augmentation | 两边加同一组属性.
+S armstr | trans | 传递律 | Transitivität | 依赖串起来.
+D attrhull | Die Attributhülle X⁺ enthält alle Attribute, die aus X funktional ableitbar sind; sie wird durch eine Fixpunktiteration berechnet.
+X attrhull | 从 X 开始, 只要某个 FD 的左边已全在集合里就加入右边, 直到不变. 用途: Y ⊆ X⁺ 就有 X → Y; X⁺ 是全部属性则 X 是超键, 再检查去掉每个属性后是否仍是超键就能找候选键. 正则覆盖、无损分解、合成算法都靠它.
+D kanon | Die kanonische Überdeckung F_c ist äquivalent zu F, ohne überflüssige Attribute auf linken und rechten Seiten und mit paarweise verschiedenen linken Seiten.
+X kanon | 四步: 左归约 (用原来的全部 F 判断 Y ⊆ (X−A)⁺), 右归约 (删掉 B 之后的集合仍能推出 B), 去掉右边空的 FD, 合并左边相同的 FD. 例: {A → B, B → C, AB → C} 的正则覆盖是 {A → B, B → C}; 课件大例题结果是 {A → BDE, CD → EF, F → BCD}.
+S kanon | lred | 左归约 | Linksreduktion | 去掉左边多余属性.
+S kanon | rred | 右归约 | Rechtsreduktion | 去掉右边多余属性.
+D verlfrei | Eine Zerlegung ist verlustfrei, wenn der natürliche Verbund der Projektionen für jede gültige Instanz wieder die ursprüngliche Relation ergibt; hinreichend ist R₁ ∩ R₂ → R₁ oder R₁ ∩ R₂ → R₂.
+X verlfrei | 连接结果总包含原表的行, 有损是指多出假行. 按 KursID 连接时 KursID 不决定成绩, 3 行变 5 行; 按 AbteilungID 连接时它决定部门名, 正好还原. 判断: 公共属性 X 的闭包包含某一边独有的属性.
+D abherh | Eine Zerlegung ist abhängigkeitserhaltend, wenn die in den Teilrelationen lokal prüfbaren FDs zusammen zu F äquivalent sind.
+X abherh | 对每个子表收集属性全在它里面的 FD (取自 F⁺), 合起来要和 F 等价. 若某条 FD 横跨两张子表, 每次插入都要先连接才能检查, 实际上就没法用 PRIMARY KEY、UNIQUE 这种局部约束保证.
+D nf1 | 1. Normalform: alle Attributwerte sind atomar.
+X nf1 | 「Äpfel, Orangen」放在一个格子里, 就没法查买了橙子的订单. 办法是拍平 (flachklopfen), 每个产品一行; 但顾客名和日期随之在每行重复, 要靠 2NF 解决. 1NF 是关系模型本身的要求.
+D nf2 | 2. Normalform: 1NF und jedes Nicht-Schlüsselattribut ist voll funktional abhängig von jedem Kandidatenschlüssel.
+X nf2 | 键是 (B_ID, ProduktID) 时, 产品名只依赖 ProduktID, 顾客名只依赖 B_ID, 都是部分依赖. 对部分依赖 B → E 新建表 (B, E), 原表去掉 E, 分解无损. 主属性的部分依赖不算违反; 单属性键自动满足 2NF.
+D nf3 | 3. Normalform: für jede nicht-triviale FD X → B ist X ein Superschlüssel oder B ein Schlüsselattribut.
+X nf3 | 键只有 BestellNr 时自动满足 2NF, 但顾客名经 KundenNr 传递地依赖于键, 仍然重复. 3NF 禁止「非超键决定非主属性」, 涵盖部分依赖和传递依赖, 所以蕴含 2NF. 对违规的 X → A 新建表 (X, A), 原表去掉 A, X 留作外键.
+D synth | Der Synthese-Algorithmus erzeugt aus F_c für jede FD X → Y eine Relation X ∪ Y, ergänzt eine Relation mit einem Kandidatenschlüssel und entfernt enthaltene Relationen.
+X synth | 每条 FD 整个落在某张表里, 所以保持依赖; 补上含候选键的表保证无损; 结果每张表都在 3NF. 课件例题的候选键是 AC 和 AF: A 不出现在任何右边, 每个键都含 A; A⁺ 还缺 C 和 F, 加 C 或加 F 都能得到全部. 已用脚本枚举核对.
+D bcnf | Boyce-Codd-Normalform: für jede nicht-triviale FD X → A ist X ein Superschlüssel.
+X bcnf | 每位老师只教一门课 (Dozent → Kurs), 候选键是 {Student, Dozent} 和 {Student, Kurs}; Kurs 是主属性, 表在 3NF, 但「谁教什么」对每个学生存一次. 拆成 (Dozent, Kurs) 和 (Student, Dozent) 后无损, 但 (Student, Kurs) → Dozent 放不进任何一张表, 不再保持依赖.
+D mvd | X ↠ Y gilt, wenn zu jedem X-Wert die Menge der Y-Werte und die Menge der übrigen Werte unabhängig voneinander in allen Kombinationen vorkommen.
+X mvd | 一个人会的外语和编程语言互不相关, 却写成所有组合: 4 种外语 × 5 种编程语言要 20 行, 拆开只要 9 行. 这张表的唯一键是全部三列, 已在 BCNF, FD 描述不了这种冗余. 每个 FD 都是 MVD; 公共属性多值决定其中一张子表时分解无损, 而且是充要条件.
+D nf4 | 4. Normalform: für jede nicht-triviale mehrwertige Abhängigkeit X ↠ Y ist X ein Superschlüssel.
+X nf4 | 定义形状和 BCNF 一样, 只是把 FD 换成 MVD; 平凡 MVD 是 Y ⊆ X 或 Y 是除 X 外的全部属性. Student ↠ Kurs 不平凡, Student 也不是超键, 所以 Fähigkeiten 不在 4NF, 拆成 (Student, Kurs) 和 (Student, Hobby).

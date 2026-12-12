@@ -354,3 +354,48 @@ SKIP FS 05: 阅读书目, 不是知识点 | 阅读
 ZH 描述性名称 | 正则表达式的递归定义; 正则表达式与自动机; 字符类与取反; 锚点与转义; 贪婪匹配与标志; findall、split 与 sub; search 与 match
 ZH 学科标准译名 | Kleene 星; 非捕获分组; 量词; 选择; 重复; 贪婪匹配; 惰性匹配
 DROP FS 05: 已收录为术语 regular language | reguläre Sprache
+
+# ===== FS 06 · 上下文无关文法 (Context-Free Grammars) 2026-12-11 =====
+B cfgb | 上下文无关文法 | Context-Free Grammars | 四元组 (N, Σ, P, S) 的形式定义, 推导和最左、最右推导, 分析树与歧义, 以及文法生成的语言.
+
+N cfguse | cfgb | 上下文无关文法及其用途 | Context-Free Grammars | 06:cfg | Chomsky 1956 年提出, 用来描述自然语言, 也描述编程语言、文档格式、协议等有固定结构的文本. | BNF / EBNF、DTD、XSD、JSON ;; 规定写法、检查输入、理解输入
+N cfgdef | cfgb | CFG 的形式定义 | Formal Definition of a Context Free Grammar | 06:def | 四元组 G = (N, Σ, P, S): 非终结符、终结符、产生式规则 A → α、开始符号. | 左边恰好一个非终结符 ;; 比正则表达式强, 能描述 aⁿbⁿ
+N shortform | cfgb | 简写形式与书写惯例 |  | 06:def | 左边相同的规则用 ∣ 合写成一行; 大写是非终结符, 小写是终结符, 第一条规则的左边是开始符号. | S → ε ∣ SS ∣ a 是三条规则 ;; α、β、γ 是混合串
+N cfgderiv | cfgb | 推导 | CFG Derivations | 06:der | 应用一条产生式规则, 把串里一个非终结符换成规则右边; ⇒* 表示零步或多步. | 规则箭头 → 和推导箭头 ⇒ 不同
+N lmrm | cfgb | 最左推导与最右推导 | Leftmost Derivation | 06:der | 每步都换最左 (最右) 边的非终结符; 最左推导的选择是确定的, 分析器一般用它. | 不同推导可以得到同一个串
+N parsetree | cfgb | 分析树 | Parse Trees | 06:tree | 根标 S, 内部节点标非终结符, 叶子标终结符或 ε, 每个节点和它的孩子对应一条规则; 叶子连起来是产出. | 一棵树对应唯一一个最左推导 ;; 不记录展开的先后
+N cfgamb | cfgb | 歧义 | Ambiguity | 06:tree | 同一个串有不止一棵分析树, 文法就有歧义. | a boy sees a girl with a telescope: PP 挂在 VP 或 NP 上
+N cfl | cfgb | CFG 的语言 | Language of a CFG | 06:lang | L(G) 是从开始符号能推导出的全部只含终结符的串; 存在 CFG 恰好生成的语言是上下文无关的. | 配对括号: S → ε ∣ (S) ∣ SS ;; 它不是正则的
+
+E cfguse > cfgdef | 用途之后给出形式定义.
+E cfgdef > shortform | 简写只是记法.
+E cfgdef > cfgderiv | 推导就是应用产生式规则.
+E cfgderiv > lmrm | 规定每步换哪个非终结符.
+E cfgderiv > parsetree | 推导画成树.
+E lmrm > parsetree | 一棵树对应唯一一个最左推导.
+E parsetree > cfgamb | 多棵树就是歧义.
+E cfgderiv > cfl | 能推导出的终结符串组成语言.
+E reauto ~ cfgdef | 正则表达式和自动机做不到的语言, CFG 能描述.
+E cfl ~ reauto | 配对括号不是正则语言.
+
+T context-free language |  |  | 上下文无关语言 | cfgb | A language L is context-free if L = L(G) for some CFG G. | 能由某个 CFG 恰好生成的语言. |  | 06:lang | CFL; kontextfreie Sprache
+T non-terminal |  |  | 非终结符 | cfgb | Finite set N of categories that are replaced during a derivation. | 推导中被替换的类别符号. | terminal | 06:def | Nichtterminal
+T terminal |  |  | 终结符 | cfgb | Symbol of the output alphabet Σ that appears in the final string. | 出现在最终串里的输出字母表符号. | non-terminal | 06:def | Terminal
+T CFG derivation |  |  | 推导 | cfgb | Application of production rules: α ⇒ β. | 应用产生式规则. |  | 06:der | Ableitung
+T leftmost derivation |  |  | 最左推导 | cfgb | Derivation that always replaces the leftmost non-terminal. | 每步替换最左边的非终结符. | rightmost derivation | 06:der | Linksableitung
+T rightmost derivation |  |  | 最右推导 | cfgb | Derivation that always replaces the rightmost non-terminal. | 每步替换最右边的非终结符. | leftmost derivation | 06:der | Rechtsableitung
+T parse tree |  |  | 分析树 | cfgb | Tree whose root is S, inner nodes non-terminals and leaves terminals or ε, each node expanded by a rule. | 根为 S、每个节点按一条规则展开的树. |  | 06:tree | Ableitungsbaum
+T ambiguity |  |  | 歧义 | cfgb | A grammar is ambiguous if a string has more than one parse tree. | 一个串有多棵分析树. |  | 06:tree | Ambiguität
+M context-free language | cfl
+M non-terminal | cfgdef
+M terminal | cfgdef
+M CFG derivation | cfgderiv
+M leftmost derivation | lmrm
+M rightmost derivation | lmrm
+M parse tree | parsetree
+M ambiguity | cfgamb
+DROP FS 06: 德语对应词, 已收录为英文术语的其他写法 | Ableitung; Ableitungsbaum; Ambiguität; Linksableitung; Nichtterminal; Rechtsableitung; Terminal; kontextfreie Grammatik; kontextfreie Sprache
+SKIP FS 06: 阅读书目, 不是知识点 | 阅读
+ZH 描述性名称 | 上下文无关文法及其用途; 简写形式与书写惯例; 最左推导与最右推导; CFG 的形式定义; CFG 的语言
+ZH 学科标准译名 | 上下文无关文法; 推导; 分析树; 歧义; 上下文无关语言; 非终结符; 终结符; 最左推导; 最右推导
+DE 学科标准叫法 | CFG derivation; Leftmost Derivation; Ambiguity; context-free grammar; context-free language; non-terminal; terminal; derivation; leftmost derivation; rightmost derivation; parse tree; ambiguity
