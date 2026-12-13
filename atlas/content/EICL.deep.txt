@@ -620,14 +620,92 @@ S bigramlm | bgml | 最大似然估计 | Maximum likelihood | C(w₁w₂)/C(w₁
 S bigramlm | bgsparse | 数据稀疏 | Sparseness | Dr. Cooper 没出现过, 含它的句子概率为 0.
 S bigramlm | bglaplace | 加一平滑 | Laplace smoothing | 分母加 |V|, 但给没见过的词分了太多概率.
 
-# ===== EICL 12 · CYK 2026-12-11 =====
-D cnf | Jede Regel ist entweder Nichtterminal → zwei Nichtterminale oder Nichtterminal → ein Terminal.
-X cnf | 课上的文法 S → AB、A → a 这类规则都满足这个形式. CYK 每次把两段相邻子串合成一段, 所以规则右边要么正好两个非终结符, 要么一个终结符. 别的上下文无关文法要先改写成 CNF 才能用 CYK.
-D cyktab | Leere Dreieckstabelle; Zelle 1,1 unten links, 7,7 unten rechts, 1,7 an der Spitze.
-X cyktab | 7 个符号的输入 a a b b a b a 对应底边 7 格, 每往上一层格子覆盖的子串长 1, 顶格 1,7 是整串. 格子 i,j 存能推出第 i 到第 j 个符号的所有非终结符. Jurafsky & Martin 用词间空隙编号, 整句是 [0,n], 内容相同只是格子名不同.
-D cykfill | Die Zellen werden Schicht für Schicht von unten nach oben gefüllt; für jede Zelle werden alle Zellenpaare kombiniert, die die Teilkette aufteilen.
-X cykfill | 第 1 层只看 X → 终结符: a 由 A 推出, b 由 B 和 C 推出. 从第 2 层起对格子 i,j 试遍切分点 k: 左半 i,k, 右半 k+1,j, 有规则 X → YZ 且 Y 在左、Z 在右就写 X. 例: 3,4 (b b) 的组合 BC、CB 用 A → BC 和 S → CB 得到 A,S. 格子约 n²/2 个, 每格最多 n−1 个切分点, 时间 O(n³·|G|).
-S cykfill | cykl1 | 第 1 层 |  | 只用终结符规则.
-S cykfill | cyksplit | 切分点 |  | 左半 i,k, 右半 k+1,j.
-D cykacc | Word is in language if S appears here.
-X cykacc | 顶格覆盖整个输入串; 里面有 S, 说明 S 能推出 aabbaba. 例子里顶格的 S 只来自切分 1|2–7: 左 {A}, 右 {B,C}, 规则 S → AB. 表本身只能识别; 要得到句法树, 每个非终结符还要记下由哪两个格子、哪条规则得到 (回指针), 再从顶格往下走.
+# ===== EICL 12 · 上下文无关文法 (15cfg.pdf) 2026-12-13; 取代 2026-12-11 的 CYK 动画版 =====
+D kfg | Eine kontextfreie Grammatik G über Alphabet Σ ist ein Quadrupel G = (V, Σ, P, S): Variablen, Terminalsymbole, Produktionen und Startsymbol.
+X kfg | 上下文无关文法 (kontextfreie Grammatik, CFG) 把 EICL 06 的短语结构语法写成形式定义: 变量 (Variablen) 就是非终结符, 终结符 (Terminalsymbole) 是词, 产生式 (Produktionen) 是改写规则, 开始符号 (Startsymbol) 是 S. 「上下文无关」是因为规则左边只有一个变量, 不带左右邻居, 所以一个 A 在任何环境里都能按 A → α 替换. 课件区分只含终结符的词 (Wort) 和可以混有变量的项 (Term). 它比正则语言更强, 能描述递归和成对嵌套的结构.
+S kfg | kfgv | 变量 | Variablen | 集合 V, 大写字母, 推导中被替换.
+S kfg | kfgsigma | 终结符 | Terminalsymbole | 字母表 Σ, 小写字母, 和 V 不相交.
+S kfg | kfgwort | 词与项 | Wort / Term | 词只含终结符 (Σ*), 项可以混有变量 ((V ∪ Σ)*).
+S kfg | kfgstart | 开始符号 | Startsymbol | V 里一个特定变量 S, 推导从它开始.
+S kfg | kfgllm | 生成式 AI 时代的用途 | Relevance in the age of generative AI | 合成训练数据, 生成和检查评测数据, 分析句子结构.
+S kfg | kfgling | 与语言学语法的对比 | CFGs vs “linguistic” grammars | 很多语言学语法不是为分析设计的, 但也有可计算的形式.
+
+D produkt | Eine Produktion A → α ∈ P wird auch als Regel bezeichnet, A als linke Seite und α als rechte Seite der Regel.
+X produkt | 产生式 (Produktion) 也叫规则 (Regel): 左边 (linke Seite) 是一个变量, 右边 (rechte Seite) 是一个项. 左边相同的几条规则可以用竖线合写: A → α₁ ∣ α₂ ∣ … ∣ αₙ 是 n 条规则, 例如 S → 0∣1∣…∣9 是 10 条.
+S produkt | prodlr | 左边与右边 | linke / rechte Seite | 左边一个变量, 右边一个项.
+S produkt | prodbar | 竖线合写 |  | 左边相同的规则合成一行, 仍是多条规则.
+
+D ablschritt | Ein Ableitungsschritt βAγ ⇒_G βαγ ersetzt genau eine Variable A; er ist zulässig, wenn es eine Produktion A → α ∈ P gibt.
+X ablschritt | 推导步 (Ableitungsschritt) 把项里恰好一个变量换掉, β 和 γ 原样保留. 合法 (zulässig) 的条件是文法里有对应的产生式. 例如有 VP → V NP 时, NP VP ⇒ NP V NP 合法; 一步同时换两个变量就不合法. 箭头 → 写在规则里, ⇒ 写在推导里. 在树上, 一个推导步就是给一个节点长出孩子.
+S ablschritt | zulaessig | 合法 | zulässig | 文法里要有规则 A → α.
+S ablschritt | pfeile | 两种箭头 |  | → 是规则, ⇒ 是使用规则的一步.
+
+D ableitung | Eine Ableitung ist eine beliebige Folge von zulässigen Ableitungsschritten α₁ ⇒ α₂ ⇒ … ⇒ αₙ, kurz α₁ ⇒* αₙ.
+X ableitung | 推导 (Ableitung) 是推导步连成的序列, 写成 α₁ ⇒* αₙ, 说 αₙ 可以从 α₁ 推出 (ableitbar). 星号包括零步. 例如 S ⇒ NP VP ⇒ John VP ⇒ … ⇒ John hit the ball. 只涉及一个文法时下标 G 省略.
+S ableitung | ableitbar | 可推出 | ableitbar | α₁ ⇒* αₙ 时 αₙ 可从 α₁ 推出.
+S ableitung | nullstep | 零步或多步 | ⇒* | 任何项都能从自己推出.
+
+D kfsprache | Die von G beschriebene Sprache ist L[G] := {w ∈ Σ* ∣ S ⇒* w}; eine Sprache L heißt kontextfrei, wenn L = L[G] für eine kontextfreie Grammatik G gilt.
+X kfsprache | 文法描述的形式语言 (formale Sprache) 只收从 S 推出的终结符串, 中间带变量的项不算. 一个语言只要存在某个 CFG 生成它, 就是上下文无关语言 (kontextfreie Sprache), 全部这样的语言记作 KF(Σ). 定义说的是「存在」一个文法, 同一个语言可以有很多文法, 例如 G₁ 和 G₂ 生成同样的算式.
+S kfsprache | lg | 文法的语言 | L[G] | 从 S 能推出的全部词.
+S kfsprache | kfclass | 上下文无关语言类 | KF(Σ) | 所有上下文无关语言的集合.
+
+D nichtkf | Jan säit das mer d’chind em Hans es huus lönd hälfe aastriiche: Schweizerdeutsch ist nicht kontextfrei (Shieber, 1985).
+X nichtkf | Shieber (1985) 用瑞士德语证明自然语言不一定是上下文无关的: 从句里名词 d’chind、em Hans、es huus 和动词 lönd、hälfe、aastriiche 按同样次序一一对应, 连线互相交叉, 而且格要对上 (hälfe 要与格). 抽象成 aᵐbⁿcᵐdⁿ 的模式, 它不是上下文无关的. CFG 能表达嵌套 (1-2-3 对 3-2-1), 表达不了交叉. 课件的结论: 自然语言不是上下文无关的, 但 CFG 仍可作近似 (Approximation).
+S nichtkf | kreuz | 交叉依存 |  | 名词和动词按同一次序对应, 连线交叉.
+S nichtkf | approx | 作为近似 | Approximation | CFG 不完全够, 但仍然好用.
+
+D abaum | Ableitungsbaum für S ⇒ T ⇒ T + T ⇒ 3 + T ⇒ 3 + 5; beide Varianten der Ableitung führen auf denselben Ableitungsbaum. Man bezeichnet den Ableitungsbaum auch als Analyse.
+X abaum | 推导树 (Ableitungsbaum) 只记录用了哪些规则、谁是谁的孩子, 不记录先换哪个变量. 所以 3 + 5 先换左边或先换右边是两个推导, 却是同一棵树. 要让推导和树一一对应, 就规定每步换最左边的变量, 即最左推导 (Linksableitung). 推导树给串指派结构, 所以也叫文法对串的分析 (Analyse).
+S abaum | linksabl | 最左推导 | Linksableitung | 每棵树恰好一个最左推导.
+S abaum | analyse | 分析 | Analyse | 推导树就是文法给串指派的结构.
+
+D kfamb | Eine Grammatik, in der es ein Wort w mit mehreren verschiedenen Ableitungsbäumen (bzw. Linksableitungen) gibt, heißt mehrdeutig / ambig.
+X kfamb | 3 + 5 ∗ 2 在 G₁ 下有两棵树: 一棵是 3 + (5 ∗ 2) = 13, 一棵是 (3 + 5) ∗ 2 = 16, 树决定语义. 计算器要左边那棵, 因为 ∗ 比 + 结合得紧. 只要有一个串有多棵树, 文法就有歧义 (ambig). 这是文法的性质: 一棵树的多个推导不算歧义. 课件强调歧义是自然语言的基本问题, 大多数句子都有歧义.
+S kfamb | semantik | 树决定语义 |  | 两棵树算出 13 和 16.
+S kfamb | ambsatz | 句子的歧义 | Ambiguitaet eines Satzes | 一个句子有多于一棵树.
+
+D verbgram | G₂ mit V₂ = {S, P} und P₂ = {S → S + S ∣ P, S → 0∣…∣9, P → P ∗ P, P → 0∣…∣9}: S und P stehen für Summe und Produkt.
+X verbgram | 改进的文法 (verbesserte Grammatik) 把加法和乘法分成两层: + 只能由 S 产生, ∗ 只能由 P 产生, P 推不出 +. 所以 ∗ 只能在 + 下面, 3 + 5 ∗ 2 只剩 3 + (5 ∗ 2) 一个分析. 但 G₂ 仍然有歧义: 3 + 5 + 2 有 3 + (5 + 2) 和 (3 + 5) + 2 两棵树, 加法有结合律, 对计算器无害.
+S verbgram | summprod | 和与积两层 | Summe / Produkt | 乘法在加法下面, 优先级由文法决定.
+S verbgram | nochamb | 仍有歧义 | immer noch mehrdeutig | 3 + 5 + 2 两棵树.
+
+D cnf | CYK is usually stated for grammars in Chomsky normal form: A → BC, A → a; every non-lexical derivation of a span must split into exactly two subspans.
+X cnf | 乔姆斯基范式 (Chomsky-Normalform) 只允许 A → BC 和 A → a 两种规则 (外加 S → ε). 这样一段长度大于 1 的子串, 推导第一步一定用 A → BC, 于是在某个位置 k 被切成两半, B 推出左半、C 推出右半. CYK 正是靠试遍切分点、查左右两格来填表. 课件的例子和练习文法都已经是 CNF.
+S cnf | cnfbin | 二元规则 | A → BC | 一个变量变成正好两个变量.
+S cnf | cnflex | 词汇规则 | A → a | 一个变量变成一个终结符.
+
+D cyktab | CYK fills a triangular chart; each cell stores the nonterminals that can derive a contiguous span: chart[i, j] = {A ∣ A ⇒* w_i ⋯ w_j}.
+X cyktab | 表 (chart) 是三角形的: 每个连续子串 (span) 一格, 格子里有 A 就表示 A ⇒* wᵢ…wⱼ, 这就是考试要求的「格子的语义」. 按长度从短到长填, 短段总在长段之前算好. 课件的编号不统一: Folie 31 是从 1 数的起点终点, Folie 33–35 是起点加长度 chart[i, ℓ], 演示和伪代码是从 0 数的起点终点 (第一个词是 0:0), 做题先看用哪种.
+S cyktab | startend | 起点终点编号 | chart[i, j] | 整串是 chart[1, n] 或 chart[0, n−1].
+S cyktab | startlen | 起点长度编号 | chart[i, ℓ] | 段的最后一个词是 w_{i+ℓ−1}.
+
+D cykinit | For every token position i, fill the length-1 cells using lexical rules: chart[i, 1] = {A ∣ A → w_i ∈ R}.
+X cykinit | 初始化 (initialization) 只填长度 1 的格子: 哪些前终结符 (preterminals) 能直接生成这个词. 一个词可以有几个: 演示里 b 有 B 和 C, 练习里 flies 有 N 和 V, like 有 V 和 P. 词类歧义就是在这里进入表的.
+S cykinit | pretermi | 前终结符 | preterminal | 直接生成词的非终结符.
+
+D cykfill | Add A to chart[i, ℓ] if there is a binary rule A → BC with B ∈ chart[i, s] and C ∈ chart[i + s, ℓ − s], for 1 ≤ s < ℓ.
+X cykfill | 递推 (recurrence): 长度 ℓ > 1、从 i 开始的段, 试所有切分点 s, 左半是从 i 起长 s 的格子, 右半是从 i + s 起长 ℓ − s 的格子. 左格任取 B、右格任取 C, 有规则 A → BC 就加入 A, 所有切分点取并集. 组合有方向, BA 和 AB 不同. 演示里格子 1:4: Split at 2 得 AS、Split at 3 得 SD, 都没有规则; Split at 4 得 BA, 用 D → BA 加入 D.
+S cykfill | cykl1 | 第 1 层 |  | 长度 1 只用词汇规则.
+S cykfill | cyksplit | 切分点 | split | 左半 [i, s−1], 右半 [s, j].
+
+D cykalgo | for ℓ = 2 to n; for i = 0 to n − ℓ; j ← i + ℓ − 1; for s = i + 1 to j: for all B ∈ chart[i, s−1], C ∈ chart[s, j], A → BC: add A to chart[i, j]; accept iff S ∈ chart[0, n − 1].
+X cykalgo | CYK 算法 (CYK algorithm) 的伪代码用从 0 数的起点终点: 先按词汇规则填对角线 chart[i, i], 再外层按长度 ℓ, 然后起点 i, 切分点 s (右半的起点), 最内层对左格的 B、右格的 C 和每条 A → BC 加入 A. 最后看 chart[0, n−1] 里有没有 S. 它是在子串上做的自底向上 (bottom-up) 动态规划, CYK 取自 Cocke、Younger、Kasami.
+S cykalgo | innerloop | 内层循环 | Inner loop | 遍历 [i, j] 的所有切分点.
+S cykalgo | bottomup | 自底向上 | bottom-up | 从单个词拼成整句.
+
+D cykinv | Short spans before long spans; after completing span length ℓ, chart[i, m] = {A ∣ A ⇒* w_i ⋯ w_{i+m−1}} for every m ≤ ℓ.
+X cykinv | 唯一必须遵守的循环顺序是短段先于长段. 不变式 (invariant): 填完长度 ℓ 后, 所有长度不超过 ℓ 的格子都正确且完整. 递推正确的理由: CNF 推导树的根用一条 A → BC, B 和 C 的产出 (yield) 之间恰好一个分界点, 这个分界点一定被试到, 而左右两段更短、已经正确. 这就是用归纳法证明.
+S cykinv | invar | 不变式 | invariant | 长度不超过 ℓ 的格子都已正确.
+S cykinv | yield | 产出 | yield | 子树叶子连起来的串.
+
+D cykacc | Recognition decision: w₁ ⋯ wₙ ∈ L(G) ⟺ S ∈ chart[1, n].
+X cykacc | 识别 (recognition) 只看覆盖整串的格子: 有开始符号 S 就说明 S ⇒* w₁…wₙ, 串属于语言, 这直接来自文法语言的定义. 演示里 aabbaba 的顶格 0:6 = {S}, 这个 S 只来自切分点 1: A 和 {B, C}, 规则 S → AB. 只存集合的表只能识别, 要给出树还要回指针.
+
+D backptr | For parsing, store backpointers when adding a nonterminal: bp[A, i, ℓ] ∋ (s, B, C); ambiguity is represented by multiple backpointers for the same item.
+X backptr | 回指针 (backpointer) 把识别变成分析 (parsing): 每加入一个 A 就记下它用的切分点 s 和左右的 B、C. 读树时从整串格子的 S 出发, 沿回指针递归到长度 1 的格子, 这就是考点「从表里读出推导树」. 同一项有多个回指针就是歧义: time flies like an arrow 的整句 S 有两个回指针, 一棵是「时间飞逝如箭」, 一棵是「时间苍蝇喜欢箭」.
+S backptr | recog | 识别与分析 | recognition / parsing | 识别只要集合, 分析要回指针.
+S backptr | tfla | 歧义例句 | time flies like an arrow | 整句 S 有两个回指针, 两棵树.
+
+D cykkomp | There are O(n²) spans and O(n) split points per span; typical worst-case complexity O(n³ · ∣G∣), where ∣G∣ is the number of binary rules.
+X cykkomp | 子串有 n(n+1)/2 个, 每个最多 n − 1 个切分点, 每个切分点查一遍二元规则, 最坏 O(n³·∣G∣). 句子的可能树数随长度指数增长, CYK 只要多项式时间, 因为每段的结果只算一次存在表里, 这就是动态规划 (dynamic programming), 和 Viterbi 同一个思路.

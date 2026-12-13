@@ -256,3 +256,13 @@ X DPNLP2:curation ~ DPNLP1:ptdata | 预训练数据的来源和清洗.
 X DPNLP2:qlora ~ DPNLP1:fp | QLoRA 用 4 位量化压缩冻结的主干.
 X DPNLP2:fullft ~ DPNLP1:memory | 全量微调的显存开销.
 X DPNLP2:ptobj ~ DPNLP1:lm | 预训练目标就是语言建模.
+X FS:cfgdef ~ EICL:kfg | 同一定义: 四元组, 只是非终结符集合一个写 N, 一个写 V.
+X FS:cfgderiv ~ EICL:ableitung | 同一概念: 推导.
+X FS:parsetree ~ EICL:abaum | 同一概念: 分析树就是推导树.
+X FS:lmrm ~ EICL:abaum | 最左推导和推导树一一对应.
+X FS:cfgamb ~ EICL:kfamb | 同一概念: 一个串有多棵树, 文法就有歧义.
+X FS:cfl ~ EICL:kfsprache | 同一概念: 上下文无关语言.
+X SNS:ableit ~ EICL:ableitung | 同一概念: 推导.
+X EIPS:ableitung ~ EICL:ableitung | 同一概念: 推导.
+X SNS:chart ~ EICL:cykfill | 都是图表分析: 用动态规划把子串的结果存进表里, 只算一次.
+X SMIS:forest ~ EICL:backptr | 回指针表示的所有分析合起来就是分析森林.
