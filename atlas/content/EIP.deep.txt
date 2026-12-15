@@ -262,9 +262,9 @@ S strts | tup | 元组 | Tupel | 不可变的列表.
 S strts | menge | 集合 | set | 无序、元素不重复.
 
 D ifind | Der if-Befehl wählt von oben nach unten den ersten Zweig mit wahrer Bedingung aus; Codeblöcke werden durch Einrückung festgelegt.
-X ifind | elif 和 else 都可选, elif 可以写任意多个; 每个条件行末尾要冒号. 缩进相同的连续行属于同一个块, 回到最左边就已经不在 if 里. 不要混用 Tab 和空格, PEP 8 规定 4 个空格, 不一致报 IndentationError. 条件表达式 值1 if 条件 else 值2 在值之间选, 整个式子是一个表达式, else 必须写, 可以嵌套.
+X ifind | elif 和 else 都可选, elif 可以写任意多个; 每个条件行末尾要冒号. 缩进相同的连续行属于同一个块, 回到最左边就已经不在 if 里. 不要混用 Tab 和空格, PEP 8 规定 4 个空格, 不一致报 IndentationError. 条件表达式 值1 if 条件 else 值2 在值之间选, 整个式子是一个表达式, else 必须写, 可以嵌套. 单行 if 是表达式: 值1 if 条件 else 值2, 可以直接写在赋值右边, 例如按频率算概率时避免除以 0.
 S ifind | indent | 缩进 | Einrückung | 划定代码块.
-S ifind | condexpr | 条件表达式 |  | 值1 if 条件 else 值2.
+S ifind | condexpr | 条件表达式 | Der if-Einzeiler | 值1 if 条件 else 值2.
 
 D funk | Funktionen werden mit def definiert; beim Aufruf werden die Argumente der Reihe nach den Parametern zugewiesen, return gibt das Ergebnis zurück.
 X funk | 调用必须带括号, 不带括号的是函数对象本身, 可以 f = sag_hallo 再起一个名字. pass 是占位语句. 参数个数不对会报 takes 1 positional argument but 2 were given 或 missing 1 required positional argument. Python 不检查类型: 同一个 addiere 对数字是加法、对字符串是拼接. 没有 return 返回 None; print 只显示, return 的结果可以继续计算.
@@ -278,9 +278,10 @@ S scope | global | 全局变量 | globale Variable | 函数外定义的变量.
 S scope | doc | 注释与文档字符串 | Kommentare | # 注释, 三引号文档字符串.
 
 D loop | Die while-Schleife wiederholt den Rumpf, solange die Bedingung wahr ist; for weist nacheinander jedes Element eines iterierbaren Objekts zu.
-X loop | 忘了更新循环变量就成了死循环, 用 Ctrl+C 中断. 阶乘例子: f 从 1 开始, i 从 2 乘到 x. binär 函数用「除 2 取余」, divmod 加元组解包, while True + break 让输入 0 也执行一次. break 结束整个最内层循环, continue 只结束这一轮. input() 的结果总是字符串. for 不需要自己管下标, range(a, b, step) 不含 b. 可迭代对象包括列表、range、字符串、元组、集合、字典 (逐个键)、文件 (逐行).
+X loop | 忘了更新循环变量就成了死循环, 用 Ctrl+C 中断. 阶乘例子: f 从 1 开始, i 从 2 乘到 x. binär 函数用「除 2 取余」, divmod 加元组解包, while True + break 让输入 0 也执行一次. break 结束整个最内层循环, continue 只结束这一轮. input() 的结果总是字符串. for 不需要自己管下标, range(a, b, step) 不含 b. 可迭代对象包括列表、range、字符串、元组、集合、字典 (逐个键)、文件 (逐行). for … else 可以读作「nobreak」: 三次密码都错, 循环正常结束才执行 else, 用 sys.exit 结束程序.
 S loop | brk | break 与 continue |  | 结束整个循环还是这一轮.
 S loop | rng | range |  | range(a, b) 不含 b.
+S loop | forelse | for … else |  | 没有 break 才执行 else.
 
 D fstr | In einem f-String werden Ausdrücke in geschweiften Klammern zur Laufzeit ersetzt; nach einem Doppelpunkt folgt die Formatangabe. Escape-Sequenzen stehen für nicht druckbare Zeichen.
 X fstr | {3.14159:.2f} 得 3.14, {0.2375:.1%} 得 23.8%, {x:8} 宽度 8, :<、:>、:^ 左右居中, {14628913:,} 千位分隔符, {x=} 同时显示表达式和值 (调试用), {{ }} 输出花括号本身. \n 换行, \t 制表符 (TSV 的分隔符), \\ 反斜杠本身; Windows 行尾是 \r\n. r'\n' 是两个字符. 递归: 函数调用自身, 要有基础情况 (0! = 1) 和递归情况 (n! = n · (n−1)!).
@@ -311,11 +312,11 @@ D klassen | Eine Klasse ist eine Vorlage zum Erzeugen von Objekten (Instanzen); 
 X klassen | class Student: 类名首字母大写. student.name() 等价于 Student.name(student). if __name__ == "__main__": 下的测试代码只在直接运行时执行. 定义了 __call__ 的类, 实例可以像函数一样调用, 是「带状态的函数». __str__ 决定 print 显示什么. 前后双下划线的方法叫 dunder methods, 由 Python 在特定场合自动调用. 实例属性每个实例一份, 类属性直接写在 class 下面、所有实例共用. print 的参数: *liste 解包, end、sep、file、flush; zip 按位置配对, del 删的是名字和引用.
 S klassen | init | __init__ |  | 创建实例时设置属性.
 S klassen | selfp | self |  | 代表当前实例.
-S klassen | dunder | 特殊方法 | dunder methods | __init__、__call__、__str__.
+S klassen | dunder | 特殊方法 | Magische Methoden | __init__、__call__、__str__.
 S klassen | printb | print 的参数 | print-Befehle | sep、end、file、flush.
 
 D sortgen | sorted() sortiert mit einer key-Funktion; Lambda definiert anonyme Funktionen; Generatoren liefern Werte mit yield einzeln.
-X sortgen | 字符串按码位逐字符比较: 数字字符 < 大写 < 小写. key=len 按长度排, 长度相同保持原顺序, 这叫稳定排序; int 和 str 混在一起无法比较. 按值给字典排序: sorted(freq.items(), key=lambda x: x[1], reverse=True)[:10] 得到前 10 个高频词. 生成器函数用 yield 交出一个值后暂停, 下一次要值时继续, 任何时刻内存里只有当前一项, 适合大文件; 只能遍历一次. 推导式一行造出列表、集合或字典.
+X sortgen | 字符串按码位逐字符比较: 数字字符 < 大写 < 小写. key=len 按长度排, 长度相同保持原顺序, 这叫稳定排序; int 和 str 混在一起无法比较. 按值给字典排序: sorted(freq.items(), key=lambda x: x[1], reverse=True)[:10] 得到前 10 个高频词. 生成器函数用 yield 交出一个值后暂停, 下一次要值时继续, 任何时刻内存里只有当前一项, 适合大文件; 只能遍历一次. 推导式一行造出列表、集合或字典. operator.itemgetter(1) 造出一个「取下标 1」的函数, 效果同 lambda x: x[1].
 S sortgen | stab | 稳定排序 |  | 相等的元素保持原顺序.
 S sortgen | lam | lambda | Lambda | 匿名函数.
 S sortgen | gen | 生成器 | Generatoren | 用 yield 逐个交出值.
@@ -332,23 +333,27 @@ X regex | 基本元素: [abc] 字符类, [^abc] 取反, . 任意字符, + * ? �
 S regex | gruppe | 分组与捕获 |  | 按左括号顺序编号.
 S regex | rfstr | rf'…' |  | 原始加格式化字符串.
 
-D exc | Exceptions können mit try/except abgefangen werden; match … case vergleicht einen Wert mit Mustern; der else-Zweig einer Schleife läuft nur, wenn sie nicht mit break verlassen wurde.
-X exc | 出错时 Python 打印 Traceback, 指出文件、行号和位置. float('fünf') 报 ValueError, 打印友好提示后 sys.exit(1). as e 拿到异常对象. 只捕获预料到的具体异常, 裸写 except: 会吞掉所有错误. match … case (Python 3.10 起) 执行第一个匹配的分支, '401'∣'403' 任一匹配, case _ 匹配任何值, 模式可以绑定变量 (x, 0). for … else 可以读作「nobreak」: 三次密码都错, 循环正常结束才执行 else 锁定.
+D exc | Exceptions können mit try/except abgefangen werden; match … case vergleicht einen Wert mit Patterns; &, ∣ und ^ verknüpfen Bits; * und ** sammeln oder entpacken Argumente.
+X exc | 出错时 Python 打印 Traceback, 指出文件、行号和位置. float('fünf') 报 ValueError, 打印友好提示后 sys.exit(1). as e 拿到异常对象. 只捕获预料到的具体异常, 裸写 except: 会吞掉所有错误. match … case (Python 3.10 起) 是 if/elif 链的另一种写法, 执行第一个匹配的分支, '401'∣'403' 任一匹配, case _ 匹配任何值. case 后面是模式, 不是表达式: 字面量、序列模式 ('Gehe', richtung)、映射模式 (多余的键不影响)、类模式 Punkt(x=0, y=y); 还有 ∣、as、if 守卫和 int(n) 类型检查. 位运算 & ∣ ^ 逐位计算, 17 ^ 23 == 6, ^ 不是乘方. first, *rest = … 收集剩余元素成列表; def f(first, *rest) 收位置参数成元组, **kwargs 收关键字参数成字典; 调用时 *liste、**dict 拆开.
 S exc | tryex | try / except |  | 捕获具体的异常.
 S exc | matchc | match … case |  | 按模式分支.
-S exc | forelse | for … else |  | 没有 break 才执行 else.
+S exc | matchpat | 模式的种类 | Match-Patterns | 字面量、序列、映射、类.
+S exc | bitop | 位运算 | Bitvektor-Operationen | 逐位与、或、异或.
+S exc | starop | * 与 ** | Der Operator * / ** | 收集或拆开参数.
 
 D vererb | Bei Vererbung übernimmt eine Unterklasse alle Attribute und Methoden der Oberklasse; Type Hints geben Typen an; ein Decorator erhält eine Funktion und gibt eine neue zurück.
-X vererb | class Brett(Produkt): 所有商品共有的编号、价格、库存只在 Produkt 里写一次. super().__init__(nummer, preis) 调用父类初始化, 少了这一行子类实例就没有 stückzahl. raise Exception('…') 主动抛出异常. 类型标注 x: float、-> float, 解释器完全忽略, addiere(2, 'drei') 照样运行, 但 VS Code 和 mypy 会提前标红; 常见写法 list[str]、int ∣ None. 装饰器 @changecase 等价于 myfunction = changecase(myfunction), 不改原函数代码就改变它的行为.
+X vererb | class Brett(Produkt): 所有商品共有的编号、价格、库存只在 Produkt 里写一次. super().__init__(nummer, preis) 调用父类初始化, 少了这一行子类实例就没有 stückzahl. raise Exception('…') 主动抛出异常. 类型标注 x: float、-> float, 解释器完全忽略, addiere(2, 'drei') 照样运行, 但 VS Code 和 mypy 会提前标红; 常见写法 list[str]、int ∣ None. 装饰器 @changecase 等价于 myfunction = changecase(myfunction), 不改原函数代码就改变它的行为. @dataclass 是给类用的装饰器, 按「名字: 类型」列出字段就自动生成 __init__、__repr__、__eq__; 这里类型标注必须写, 但同样不检查; slots=True 更省内存, frozen=True 不可修改. @staticmethod 没有 self. 一个下划线 _methode 表示不该从外部用; __methode 触发 Name Mangling, 改名为 _Klassenname__methode, 避免和子类撞名.
 S vererb | superi | super().__init__() |  | 调用父类初始化.
 S vererb | hints | 类型标注 | Type Hints | 解释器忽略, 编辑器检查.
 S vererb | deco | 装饰器 | Decorator | 接收函数、返回新函数.
+S vererb | dcls | dataclass | Decorator dataclass | 自动生成 __init__、__repr__、__eq__.
+S vererb | mangling | 名字改写 | Name Mangling | __methode 改名为 _Klassenname__methode.
 
 D pep8 | PEP 8 ist der offizielle Style-Guide für Python-Code.
-X pep8 | 缩进 4 个空格; 行宽最多 79 字符; 变量和函数用小写加下划线 (snake_case), 类每个单词首字母大写 (RaumNummer), 常量全大写; 二元运算符两边各一个空格, 括号内侧不加; import 放在文件开头, 每个单独一行, 顺序是标准库、第三方、本地; 顶层函数之间空 2 行. 括号里可以随意换行, 长表达式外面加括号, 运算符放在新行开头.
+X pep8 | 缩进 4 个空格; 行宽最多 79 字符; 变量和函数用小写加下划线 (snake_case), 类每个单词首字母大写 (PascalCase, RaumNummer), 常量全大写; 二元运算符两边各一个空格, 括号内侧不加; import 放在文件开头, 每个单独一行, 顺序是标准库、第三方、本地; 顶层函数之间空 2 行. 括号里可以随意换行, 长表达式外面加括号, 运算符放在新行开头.
 
 D libs | Häufig verwendete Module der Standardbibliothek sind sys, math, collections, random und pathlib.
-X libs | sys.platform、sys.exit (消息写到 stderr, 退出码 1)、sys.path (import 时搜索的目录). math: log(x, 2) 以 2 为底, ceil、floor、trunc 三种取整 (负数时不同), nan 和 inf. collections.namedtuple 让元组的位置有名字. random: choices 有放回, sample 无放回 (k 不能超过长度), shuffle 就地打乱; random.seed(42) 让实验可复现, 划分训练集和测试集时很重要. pathlib 用对象表示路径: name、stem、suffix、parent.
+X libs | sys.platform、sys.exit (消息写到 stderr, 退出码 1)、sys.path (import 时搜索的目录). math: log(x, 2) 以 2 为底, ceil、floor、trunc 三种取整 (负数时不同), nan 和 inf. collections.namedtuple 让元组的位置有名字. random: choices 有放回, sample 无放回 (k 不能超过长度), shuffle 就地打乱; random.seed(42) 让实验可复现, 划分训练集和测试集时很重要. pathlib 用对象表示路径: name、stem、suffix、parent. math.inf - math.inf 得 nan; Counter(…).most_common() 按次数从多到少排.
 S libs | rnd | random |  | seed 让实验可复现.
 S libs | pth | pathlib |  | 用对象表示路径.
 

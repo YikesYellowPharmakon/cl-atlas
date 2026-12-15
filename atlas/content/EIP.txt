@@ -1,4 +1,5 @@
 # EIP · 读笔记后整理的知识网和术语. 讲义和 Python 课件是德语, The Linux Command Line 一书是英语; 外文按笔记里的原文写. 字段说明见 SMIS.txt.
+# 2026-12-15 换版: Python 课件换成 2026-12-15 版 (547 页, 页码整体后移), Q 行页码已更新; exc 改为「异常、match 与运算符」(match 模式、位运算、* 与 **), for … else 移到 loop, 补 if 单行、dataclass、Name Mangling、Magische Methoden; pep8 改 PascalCase.
 # 依据 EIP 两份合集 (2026-11-06): Linux 命令行 (讲义 + 书第 1–36 章; 第 11–36 章 2026-11-06 补入)、计算语言学编程导论 (Python). 锚点前缀 Linux: / 编程导论: 指合集文件.
 L DE
 H 在 Linux 的 shell 里管理文件、权限和进程, 理解 shell 怎样展开命令行; 再从零学 Python, 直到类、正则和命令行程序.
@@ -79,9 +80,9 @@ N klassen | py2 | 类 | Klassen | 编程导论:klassen | 创建对象的模板; 
 N sortgen | py2 | 排序、lambda、生成器与推导式 | Sortieren · Lambda · Generatoren · Comprehensions | 编程导论:sort | sorted 按 key 函数排序; lambda 是匿名函数; 生成器用 yield 逐个交出值. | 稳定排序 ;; 生成器任何时刻只占当前一项的内存
 N cli | py2 | 命令行程序 | Shebang · Argparse · stdin/stdout/stderr · fileinput | 编程导论:cli | 用 sys.argv 或 argparse 读命令行参数, 从标准输入读、向标准输出和标准错误写. | shebang 加 chmod +x 就能直接运行 ;; 错误信息写到 stderr
 N regex | py2 | 正则表达式 | Reguläre Ausdrücke | 编程导论:regex | 描述一类字符串的模式: 字符类、量词、分组、或、锚点和转义. | 用 rf'…' 把小模式拼成大模式 ;; group(0) 是整个匹配
-N exc | py2 | 异常、match 与 for…else | Exceptions · match … case · for … else | 编程导论:exc | try/except 捕获异常; match … case 按模式分支; 循环正常跑完才执行 else. | 只捕获预料到的具体异常 ;; case _ 匹配任何值
+N exc | py2 | 异常、match 与运算符 | Exceptions · match … case · Bitvektor-Operationen · Der Operator * / ** | 编程导论:exc | try/except 捕获异常; match … case 按模式分支; 还有位运算和 * / ** 运算符. | 只捕获预料到的具体异常 ;; case 后面是模式, 不是表达式 ;; ^ 是异或, 乘方是 **
 N vererb | py2 | 继承、类型标注与装饰器 | Vererbung · Type Hints · Decorator | 编程导论:vererbung | 子类继承父类的属性和方法; 类型标注供编辑器检查; 装饰器接收函数、返回新函数. | super().__init__() 调用父类初始化 ;; 解释器完全忽略类型标注
-N pep8 | py2 | PEP 8 代码风格 | Der PEP-8 Style-Guide für Python-Code | 编程导论:pep8 | Python 官方的代码风格指南: 缩进 4 个空格, 行宽 79, 变量 snake_case, 类 CamelCase. | import 放在文件开头, 标准库在前 ;; 括号里可以随意换行
+N pep8 | py2 | PEP 8 代码风格 | Der PEP-8 Style-Guide für Python-Code | 编程导论:pep8 | Python 官方的代码风格指南: 缩进 4 个空格, 行宽 79, 变量 snake_case, 类 PascalCase. | import 放在文件开头, 标准库在前 ;; 括号里可以随意换行
 N libs | py2 | 常用库 | Python-Bibliotheken | 编程导论:bib | sys、math、collections、random、pathlib 等标准库模块. | random.seed 让实验可复现 ;; choices 有放回, sample 无放回
 N venv | py2 | 包安装与虚拟环境 | Paket-Installation · Virtuelle Umgebungen | 编程导论:venv | 每个项目一个独立的虚拟环境, 包只装在 .venv 里. | python3 -m venv .venv, source .venv/bin/activate ;; pip freeze > requirements.txt
 N envvar | sh | 环境 | The Environment | Linux:env-was | shell 在会话里保存的变量、别名和函数; export 过的环境变量会传给子进程. | printenv 只显示环境变量, set 还显示 shell 变量和函数 ;; PATH、HOME、PS1 最常用 ;; 子进程得到的是拷贝, 改不了父进程 | export PATH
@@ -402,6 +403,10 @@ T Exceptions |  |  | 异常 | py2 | Fehler zur Laufzeit, die mit try/except abge
 T Vererbung | die |  | 继承 | py2 | Eine Unterklasse übernimmt Attribute und Methoden der Oberklasse. | 子类继承父类. |  | 编程导论:vererbung
 T Type Hints |  |  | 类型标注 | py2 | Angaben zu Parameter- und Rückgabetypen, die der Interpreter ignoriert. | 解释器忽略的类型说明. |  | 编程导论:vererbung
 T Decorator |  |  | 装饰器 | py2 | Funktion, die eine Funktion erhält und eine neue zurückgibt. | 接收函数、返回新函数. |  | 编程导论:vererbung
+T Pattern | das | Patterns | 模式 | py2 | Muster nach case, mit dem der Wert nach match verglichen wird; kein normaler Python-Ausdruck. | case 后面的匹配模式. |  | 编程导论:exc
+T Bitvektor | der | Bitvektoren | 位向量 | py2 | Folge von Bits, die bitweise mit und, oder und exklusivem oder verknüpft wird. | 按位运算的比特串. |  | 编程导论:exc
+T Name Mangling | das |  | 名字改写 | py2 | Automatische Umbenennung von __methode in _Klassenname__methode, um Namenskonflikte mit Unterklassen zu vermeiden. | 双下划线方法自动改名, 防止和子类撞名. |  | 编程导论:vererbung
+T Magische Methoden |  |  | 特殊方法 | py2 | Methoden mit doppelten Unterstrichen vorn und hinten wie __init__ und __str__, die Python automatisch aufruft. | Python 自动调用的双下划线方法. |  | 编程导论:klassen
 T PEP 8 |  |  | PEP 8 | py2 | Offizieller Style-Guide für Python-Code. | 官方代码风格指南. |  | 编程导论:pep8
 T Virtuelle Umgebungen |  |  | 虚拟环境 | py2 | Projektbezogene Python-Umgebung mit eigenen Paketen. | 每个项目一套包. |  | 编程导论:venv | venv
 T environment variable |  |  | 环境变量 | sh | Variable that is passed on to child processes; shown by printenv. | 会传给子进程的变量. | shell variable | Linux:env-was | Umgebungsvariable
@@ -520,11 +525,11 @@ DE 分支名, 两份课件内容的概括 | Programmieren in Python; Python für
 ZH 描述性子标题, 不是术语 | > 和 ∣ 的区别; super().__init__(); 删除文件; 四层结构; 真值; 管理目录
 ZH Python 文档对 special/dunder methods 的通行译名 (笔记写作魔法方法, 按抓取规范不用比喻词) | 特殊方法
 DE 学科标准叫法 (笔记只有中文写法) | Kurzschlussauswertung; f-String; versteckte Datei
-Q Maschinensprache | Jede Prozessorenfamilie verwendet ihre eigene Maschinensprache. | S. 6
-Q Hash-Tabelle | dictionary wird als eine Hash-Tabelle gespeichert. | S. 243
+Q Maschinensprache | Jede Prozessorenfamilie verwendet ihre eigene Maschinensprache. | S. 7
+Q Hash-Tabelle | dictionary wird als eine Hash-Tabelle gespeichert. | S. 244
 Q Standardbibliothek | Das Paket collections ist Teil der Python-Standardbibliothek, welche in jeder Python-Distribution enthalten ist. | S. 268
-Q Argparse | Optionale Argumente verarbeitet man am besten mit dem Modul Argparse. | S. 351
-Q Rekursion | ⇒ Funktionen können sich selbst aufrufen. | S. 226
+Q Argparse | Optionale Kommandozeilen-Argumente verarbeitet man am besten mit Argparse. | S. 355
+Q Rekursion | ⇒ Funktionen können sich selbst aufrufen. | S. 230
 NOQ alias; Standardausgabe; Standardfehlerausgabe; Pipe; Compilersprachen; Fließkommazahlen; Slicing; Tupel; lokale Variable; Exceptions
 M Timesharing | linux
 M Dienstprogramme | linux
@@ -556,6 +561,10 @@ M Instanz | klassen
 M Exceptions | exc
 M Vererbung | vererb
 M PEP 8 | pep8
+M Pattern | exc
+M Bitvektor | exc
+M Name Mangling | vererb
+M Magische Methoden | klassen
 M Virtuelle Umgebungen | venv
 M environment variable | envvar
 M login shell | startup
