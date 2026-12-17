@@ -16,7 +16,7 @@ def dirs():
         p = os.path.join(ROOT, d, '笔记')
         if os.path.isdir(p): yield d, p
 def lect(p):
-    return sorted(f for f in glob.glob(p + '/*.html') if not re.search(r'练习单|文献|R实践|R 实践', os.path.basename(f)))
+    return sorted(f for f in glob.glob(p + '/*.html') if not re.search(r'练习单|试题|文献|R实践|R 实践', os.path.basename(f)))
 def run(code):
     for d, p in dirs():
         fs = glob.glob(p + '/' + code + '-*.html')

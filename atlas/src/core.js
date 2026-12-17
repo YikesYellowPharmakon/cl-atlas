@@ -6,7 +6,7 @@
   var put = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var LITE = !!window.__LITE; /* 手机默认视图: 主页不做收放和分块升起, 保证流畅. 判断在 shell.html 开头 */
   var CALM = matchMedia('(prefers-reduced-motion: reduce)').matches, M = $('#main'), CLEAN = [];
-  var PG = [['notes', '笔记', 'Notizen'], ['graph', '图谱', 'Wissensnetz'], ['terms', '术语', 'Begriffe']], CAT = [['lec', '课件笔记', 'Folien'], ['ex', '练习单', 'Übungen'], ['lit', '文献合集', 'Literatur']];
+  var PG = [['notes', '笔记', 'Notizen'], ['graph', '图谱', 'Wissensnetz'], ['terms', '术语', 'Begriffe']], CAT = [['lec', '课件笔记', 'Folien'], ['ex', '练习单', 'Übungen'], ['exam', '试题', 'Klausuren'], ['lit', '文献合集', 'Literatur']];
   var R = { p: 'notes', f: 'ALL', node: '' }, OPEN = {};
   var BOOT = /^#\/read\//.test(location.hash) ? location.hash : ''; var BOOTC = BOOT ? BOOT.split('/')[2] : '';   /* 刷新时在笔记内: 打开笔记之前也保持这门课的配色 */ if (BOOT) history.replaceState(null, '', '#/notes/ALL');
   (function () { var m = /#\/(\w+)(?:\/([\w:]+))?(?:\/(\w+))?/.exec(location.hash); if (m && PG.some(function (x) { return x[0] === m[1]; })) { R.p = m[1]; R.f = m[2] || 'ALL'; R.node = m[3] || ''; } if (history.state && history.state.open) OPEN = history.state.open; })();
