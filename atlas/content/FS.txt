@@ -399,3 +399,39 @@ SKIP FS 06: 阅读书目, 不是知识点 | 阅读
 ZH 描述性名称 | 上下文无关文法及其用途; 简写形式与书写惯例; 最左推导与最右推导; CFG 的形式定义; CFG 的语言
 ZH 学科标准译名 | 上下文无关文法; 推导; 分析树; 歧义; 上下文无关语言; 非终结符; 终结符; 最左推导; 最右推导
 DE 学科标准叫法 | CFG derivation; Leftmost Derivation; Ambiguity; context-free grammar; context-free language; non-terminal; terminal; derivation; leftmost derivation; rightmost derivation; parse tree; ambiguity
+
+# 2026-12-18 补 FS 07: 文法歧义的证明与消除, CFL 的两种刻画和封闭性, 下推自动机.
+N ambres | cfgb | 消除歧义 | Ambiguity Resolution | 07:res | 先定下要保留哪一棵树, 再改写规则, 让其余的树生成不出来; 没有通用算法. | 证明歧义要两个最左推导 ;; 例: 多余的 b 只由一个 B 产生
+N cflchar | cfgb | 上下文无关语言的两种刻画 | Summing Up: Context-free Languages | 07:cfl | CFL 可以用生成它的 CFG 或识别它的下推自动机描述; 歧义是文法的性质. | 正则语言是 CFL 的真子集 ;; aⁿbⁿcⁿ 不是 CFL ;; 文法是否有歧义不可判定
+N cflclos | cfgb | CFL 的封闭性质 | Closure Properties of CFLs | 07:closure | CFL 对并、连接、星号封闭, 对交和补不封闭. | 拼文法: S → S₁ ∣ S₂ ;; 反例: aⁿbⁿcᵐ ∩ aᵐbⁿcⁿ ;; 正则语言五种运算都封闭
+N pda | cfgb | 下推自动机 | Pushdown Automata | 07:pda | ε-NFA 加一个高度不限、后进先出的栈; 非确定的 PDA 恰好识别全部 CFL. | 每步看状态、输入符号或 ε、栈顶 ;; 把栈顶一个符号换成一串符号 ;; 确定的 PDA 更弱
+N pdadef | cfgb | PDA 的形式定义 | PDA Formal Definition | 07:def | 七元组 (Q, Σ, Γ, δ, q₀, Z₀, F): 比 NFA 多栈字母表 Γ 和栈底符号 Z₀. | δ: Q × (Σ ∪ {ε}) × Γ → Γ* 的有限子集 ;; 结果是集合, 所以非确定
+N pdarun | cfgb | PDA 的运行与转移表 | Example PDA | 07:run | 箭头 a, B → Z 表示读 a 且栈顶为 B 时弹出 B、压入 Z; 栈当计数器识别 0ⁿ1ⁿ. | 转移表的列是 (输入, 栈顶) 对 ;; 没有箭头的格子写 ∅
+E cfgamb > ambres | 先认出歧义, 才谈得上消除.
+E lmrm > ambres | 歧义用两个最左推导来证明.
+E cfl > cflchar | CFL 先由文法定义, 再加上自动机的刻画.
+E cfgamb > cflchar | 歧义属于文法, 不属于语言.
+E cfl > cflclos | 封闭性讲的是 CFL 这一类语言.
+E setops > cflclos | 并、交等运算先在语言上定义.
+E enfa > pda | PDA 就是 ε-NFA 加上一个栈.
+E pda > pdadef | 想法之后给出形式定义.
+E pdadef > pdarun | 按 δ 一步步运行.
+E pda ~ cflchar | PDA 和 CFG 能力相等.
+E ttable ~ pdarun | PDA 的转移表在 NFA 转移表上加了栈顶一列.
+T pushdown automaton |  |  | 下推自动机 | cfgb | An ε-NFA with an unbounded stack; nondeterministic PDAs recognize exactly the context-free languages. | 带一个无限栈的 ε-NFA. | finite state automaton | 07:pda | PDA; Kellerautomat
+T stack |  |  | 栈 | cfgb | Last-in-first-out memory of a PDA; only the top symbol can be read. | 后进先出, 只看得到栈顶. |  | 07:pda | Keller
+T stack alphabet |  |  | 栈字母表 | cfgb | Finite set Γ of symbols that may be pushed onto the stack. | 能压进栈的符号集合 Γ. | input alphabet | 07:def | Kelleralphabet
+T initial stack symbol |  |  | 栈底初始符号 | cfgb | Symbol Z₀ that is on the stack at the start and marks its bottom. | 一开始就在栈里, 标记栈底. |  | 07:def | Z₀
+T closure property |  |  | 封闭性 | cfgb | A class of languages is closed under an operation if applying it to members yields a member. | 运算结果仍在这一类里. |  | 07:closure | Abgeschlossenheit
+T ambiguous grammar |  |  | 有歧义的文法 | cfgb | A grammar in which some string has two or more leftmost derivations. | 某个串有两个以上最左推导. |  | 07:amb | mehrdeutig
+M pushdown automaton | pda
+M stack | pda
+M stack alphabet | pdadef
+M initial stack symbol | pdadef
+M closure property | cflclos
+M ambiguous grammar | ambres
+DROP FS 07: 德语对应词, 已收录为英文术语的其他写法 | Abgeschlossenheit; Keller; Kelleralphabet; Kellerautomat; mehrdeutig
+SKIP FS 07: 阅读书目, 不是知识点 | 阅读
+ZH 描述性名称 | 消除歧义; 上下文无关语言的两种刻画; PDA 的形式定义; PDA 的运行与转移表; 栈底初始符号; 有歧义的文法
+ZH 学科标准译名 | 下推自动机; 栈; 栈字母表; 封闭性
+DE 学科标准叫法 | Ambiguity Resolution; pushdown automaton; stack; stack alphabet; initial stack symbol; closure property; ambiguous grammar

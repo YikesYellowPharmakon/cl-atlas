@@ -966,3 +966,46 @@ DROP SNS 09: 已收录为术语 Long Distance Dependency 的其他写法 | Unbou
 ZH 描述性名称 | SQ 与 SINV; 用上下文相关规则表示次范畴化; 把配价直接写进 SUBCAT; 次范畴化的约束规则; 动词一致与主语格; 基于特征的文法; SUBCAT 特征
 ZH 学科标准译名 | 次范畴化框架; 上下文相关规则; 范畴语法; 长距离依存; 斜线范畴; 填充语
 DE 课件写法 | Merkmalsbasierte Grammatiken; Long Distance Dependency; CFG-Regeln mit SUBCAT-Feature
+
+# 2026-12-18 补 SNS 10: 概率句法分析 (PCFG、规则概率的估计、Viterbi 分析器、概率 chart 分析器).
+N gewgram | parse | 加权文法与统计消歧 | Disambiguierung durch statistische Modelle | 10:disamb | 覆盖率高的文法歧义多; 给规则配分数, 按语料统计给歧义句的各棵树排名. | 经验式消歧, 不理解句意 ;; Time flies like an arrow 有三种合格分析 ;; 最后一步叫分析选择
+N pcfgsns | parse | PCFG 的定义 | PCFG: Definitionen | 10:pcfg | 规则带概率的 CFG; 左边相同的规则概率和为 1, 树的概率是所用规则概率之积. | P(T) = ∏ P(RHSᵢ ∣ LHSᵢ) ;; 靠规则选择相互独立的假设
+N bestderiv | parse | 最可能的推导 | Wahrscheinlichste Ableitung | 10:best | 消歧就是找 P(T ∣ S) 最大的树, 等价于找 P(T) 最大的树; 句子概率是各树概率之和. | P(S ∣ T) = 1 ;; P(S) 对同一句子是常数 ;; PP 附着: 只比不同的规则
+N regmle | parse | 估计规则概率 | Abschätzung der Regelwahrscheinlichkeiten | 10:mle | 有树库用最大似然估计数相对频率; 没有树库用 Inside-Outside 算法 (EM) 迭代. | count(α → β) / count(α) ;; E 步算期望次数, M 步重算频率 ;; 只到局部最优
+N viterbip | parse | Viterbi 分析器 | Viterbi-Parser | 10:viterbi | 自底向上填最可能成分表, 每个跨度和类别只留概率最大的子树. | 上下文无关保证丢掉次优子树不出错 ;; 只给一棵树
+N pchart | parse | 概率 Chart 分析器 | Probabilistische Chart-Parser | 10:chart | 用 edge queue 决定处理边的顺序, 按概率排序, 能给出 n 棵最好的树. | Lowest Cost First = InsideChartParser ;; 束宽太小可能一棵也得不到
+E ambig > gewgram | 加权文法用来消除结构歧义.
+E psg > pcfgsns | PCFG 给短语结构文法的规则加概率.
+E gewgram > pcfgsns | PCFG 是加权文法的概率版本.
+E pcfgsns > bestderiv | 树的概率决定选哪棵.
+E pcfgsns > regmle | 规则概率要从语料估计.
+E treebank > regmle | 监督估计要数树库里的规则.
+E bestderiv > viterbip | Viterbi 分析器高效地找出最可能的树.
+E chart > viterbip | 概率分析建立在 chart 分析的动态规划上.
+E viterbip ~ pchart | 一个只留最好的一棵, 一个按概率给出 n 棵.
+E chart > pchart | 在 chart 分析上加一个排序的 edge queue.
+T PCFG | die | PCFGs | 概率上下文无关文法 | parse | Kontextfreie Grammatik, deren Regeln mit Wahrscheinlichkeiten gewichtet sind. | 规则带概率的上下文无关文法. | kontextfreie Grammatik | 10:pcfg | probabilistische kontextfreie Grammatik
+T gewichtete Grammatik | die |  | 加权文法 | parse | Erweiterung einer CFG, deren Produktionsregeln eine Bewertung erhalten. | 规则带分数的 CFG. |  | 10:disamb
+T Abdeckung | die |  | 覆盖率 | parse | Anteil einer Sprache, den eine Grammatik verarbeiten kann. | 文法能处理的语言范围. |  | 10:gram | coverage
+T Satzwahrscheinlichkeit | die |  | 句子概率 | parse | Summe der Wahrscheinlichkeiten aller möglichen Ableitungen eines Satzes. | 句子所有树的概率之和. |  | 10:best
+T parse selection |  |  | 分析选择 | parse | Auswahl der wahrscheinlichsten Ableitung eines ambigen Satzes. | 从歧义句的多棵树里挑最可能的. |  | 10:disamb
+T Maximum-Likelihood-Schätzung | die |  | 最大似然估计 | parse | Regelwahrscheinlichkeit als relative Häufigkeit der Expansion in einer Treebank. | 用树库里展开的相对频率估计规则概率. | Inside-Outside-Algorithmus | 10:mle | MLE; Maximum Likelihood Estimation
+T Inside-Outside-Algorithmus | der |  | 内向外向算法 | parse | Variante des EM-Algorithmus zur unüberwachten Schätzung der Regelwahrscheinlichkeiten. | 无监督估计规则概率的 EM 变体. | Maximum-Likelihood-Schätzung | 10:mle
+T EM-Algorithmus | der |  | 期望最大化算法 | parse | Iteratives Verfahren: E-Schritt berechnet erwartete Häufigkeiten, M-Schritt schätzt neu. | E 步算期望次数, M 步重新估计. |  | 10:mle | Expectation-Maximization
+T Viterbi-Parser | der |  | Viterbi 分析器 | parse | PCFG-Version des Viterbi-Algorithmus, die nur die wahrscheinlichsten Teilbäume behält. | 只保留最可能子树的 PCFG 分析器. | Chart-Parser | 10:viterbi
+T edge queue |  |  | 边队列 | parse | Datenstruktur, deren Sortierung die Reihenfolge der Abarbeitung der Zustände festlegt. | 排序决定处理顺序的待办队列. |  | 10:chart
+M PCFG | pcfgsns
+M gewichtete Grammatik | gewgram
+M Abdeckung | gewgram
+M Satzwahrscheinlichkeit | bestderiv
+M parse selection | gewgram
+M Maximum-Likelihood-Schätzung | regmle
+M Inside-Outside-Algorithmus | regmle
+M EM-Algorithmus | regmle
+M Viterbi-Parser | viterbip
+M edge queue | pchart
+DROP SNS 10: E 步和 M 步, 归入术语 EM-Algorithmus | E; M
+ZH 描述性名称 | 加权文法与统计消歧; 最可能的推导; 估计规则概率; 概率 Chart 分析器; 分析选择; 边队列
+ZH 学科标准译名 | 概率上下文无关文法; 加权文法; 覆盖率; 句子概率; 最大似然估计; 内向外向算法; 期望最大化算法
+DE 课件写法 | Disambiguierung durch statistische Modelle; PCFG: Definitionen; Wahrscheinlichste Ableitung; Abschätzung der Regelwahrscheinlichkeiten; Probabilistische Chart-Parser; parse selection; edge queue; probabilistische kontextfreie Grammatik; Expectation-Maximization
+ZH 描述性名称 | 最可能成分表; 束搜索

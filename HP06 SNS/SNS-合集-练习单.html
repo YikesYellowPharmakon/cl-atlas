@@ -208,6 +208,7 @@
   /* 正文段落 */
   p { margin: 10px 0; }
   ul, ol { padding-left: 1.4em; margin: 8px 0; }
+  ol[type="i"], ol[type="I"] { padding-left: 2.4em; }  /* 罗马数字编号 (viii.) 比 1.4em 宽, 否则向左溢出 */
   li { margin: 4px 0; }
   /* 原文卡片与各类框：统一宽度、圆角、内边距 */
   .card { box-sizing: border-box; width: 100%; border-radius: 12px; padding: 14px 18px; margin: 14px 0; }
@@ -1070,6 +1071,13 @@
   main h4 .ch { display: inline !important; }
   @media (max-width: 560px) { main h4:not(.card *) { font-size: 14.5px !important; } }
   @media print { main h4 { text-shadow: none !important; } }
+
+  /* ================= v7.9: 试题合集的答案用本课主色 (2026-12-17 用户要求) =================
+     只对 body.exam 生效 (试题合集 <缩写>-合集-试题.html); 练习单、R 实践、文献合集的答案照旧是微绿.
+     答案的所有部件 (框的色调和边光、ANSWER 标识、末尾小方块、翻牌、钥匙) 都读 --k-ans2 / --k-ans, 这里把它们换成讲解框同一组本课色:
+     夜晚 --k-zh = 本课主色, 白天 = day_palette() 压深的主色. 写在 html 上 (不是 body): glass7.js 从 html 元素的计算样式读 --k-ans 给画布 (框的字符边、过渡光),
+     写在 body 上画布还会是黄色; 选择器 (0,1,2) 高于 glass-pal 的 :root 和 html[data-mode="day"], 白天夜晚切换时 var() 跟着当前模式的 --k-zh 走. */
+  html:has(> body.exam) { --k-ans2: var(--k-zh); --k-ans: var(--k-zh2); }
 </style>
 <style id="glass-pal">
   :root {
@@ -1156,6 +1164,8 @@
       <a href="#u7">练习 7 · 复杂句与从句类型</a>
       <a href="#a8">作业单 8 · 特征与合一</a>
       <a href="#u8">练习 8 · 类型层级与 FCFG</a>
+      <a href="#a9">作业单 9 · 特征约束</a>
+      <a href="#u9">练习 9 · 格与倒装</a>
 </nav>
   </div>
 </header>
@@ -5639,6 +5649,518 @@ N[GEN=neut,*CASE*=Gen] -&gt; "Kindes"
 </article>
 </section>
 
+
+<section class="part" id="a9">
+<h2>作业单 9<br><span class="de-title">Aufgabenblatt 9</span><small><span class="rl">对应 <a href="SNS-09-基于特征的文法.html#subcat">SNS 09 · 次范畴化</a>、<a href="SNS-09-基于特征的文法.html#agr">主谓一致</a>、<a href="SNS-09-基于特征的文法.html#german">德语格与一致</a>;</span><span class="rl">源文件 09-aufgabe-solution.ipynb (「09 - Aufgabenblatt (Lösung)」);</span><span class="rl">所有代码已用 NLTK 3.10 实际运行, 输出与 notebook 一致.</span></small></h2>
+
+<article id="a9-1">
+<h3>题 1: 用 SUBCAT 区分动词类型<br><span class="de-title">Aufgabe 1 - FCFG-Erweiterung (Subkategorisierung)</span></h3>
+<div class="card de">
+<span class="folie">Aufgabenblatt 9 · Aufgabe 1</span>
+<p>Die Begrenzung der Phrasenstruktur durch das X-Bar-Schema reicht nicht aus, alle Arten von Übergenerierung zu verhindern. So gibt das X-Bar-Schema etwa folgende Komplement-Regeln für intransitive, transitive und ditransitive <span class="nb">Verben vor:</span></p>
+<pre data-lang="grammar">VERBAL -&gt; V  #intransitiv
+VERBAL -&gt; V NP  #transitiv
+VERBAL -&gt; V NP NP  #ditransitiv</pre>
+<p>Dies verhindert aber nicht eine Verletzung von Subkategorisierungsbeschränkungen wie der Verwendung eines intransitiven Verbs mit der transitiven Regel (mit <span class="nb">Komplement):</span></p>
+<pre data-lang="python">neg_sent = <span class="tk-s">"der Mann schläft das Buch"
+</span>grammar = nltk.CFG.fromstring(<span class="tk-s">"""
+    S -&gt; NP VP
+    NP -&gt; DET NOM
+    NOM -&gt; N
+    DET -&gt; "der" | "die" | "das"
+    N -&gt; "Mann" | "Frau" | "Buch"
+    VP -&gt; VERBAL
+    VERBAL -&gt; V | V NP | V NP NP
+    V -&gt; "schläft"
+    V -&gt; "jagt"
+    V -&gt; "gibt"
+"""</span>)</pre>
+<p><b>a)</b> Modellieren Sie die verschiedenen Verbtypen zunächst über ein Splitting der V-Kategorie, um Subkategorisierung zu <span class="nb">verhindern.</span></p>
+<p><b>b)</b> Führen Sie nun für die Grammatik statt des Splittings der V-Kategorie einen Modellierung mit <span class="nb">SUBCAT-Feature aus.</span></p>
+<p>Folgende Negativbeispiele sollen von diesen Grammatiken nicht erkannt werden: „der Mann schläft das Buch“, „der Mann gibt das Buch“. Testen Sie außerdem, ob folgende Sätze (mit korrekter Anzahl an Komplementen) weiterhin erkannt werden: „der Mann schläft“, „der Mann gibt der Frau das <span class="nb">Buch“.</span></p>
+</div>
+<div class="zh">
+<p><b>翻译:</b> 只靠 X-bar 模式挡不住所有的过度生成. 它给出不及物、及物、双及物三条补足语规则, 却不管哪个动词能用哪一条, 于是「der Mann schläft das Buch」也被接受. a) 先把 V 拆成几个类别来解决; b) 再改用 SUBCAT 特征. 两个反例要被拒绝, 两个正确的句子<span class="nb">仍要接受.</span></p>
+<p><b>思路:</b> 让「动词的类型」和「规则里补足语的个数」对上号. a) 用不同的类别名, b) 用同一个类别 V <span class="nb">加一个特征值.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<p><b>a)</b> 把 V 拆成 ITV、TV、<span class="nb">DTV 三类:</span></p>
+<pre data-lang="python">grammar = nltk.CFG.fromstring(<span class="tk-s">"""
+    S -&gt; NP VP
+    NP -&gt; DET NOM
+    NOM -&gt; N
+    DET -&gt; "der" | "die" | "das"
+    N -&gt; "Mann" | "Frau" | "Buch"
+    VP -&gt; VERBAL
+
+    VERBAL -&gt; ITV | TV NP | DTV NP NP
+
+    ITV -&gt; "schläft"
+    TV -&gt; "jagt"
+    DTV -&gt; "gibt"
+"""</span>)</pre>
+<p><b>b)</b> 保留一个类别 V, <span class="nb">差别写进 SUBCAT:</span></p>
+<pre data-lang="python">grammar = FeatureGrammar.fromstring(<span class="tk-s">r"""
+% start S
+
+    S -&gt; NP VP
+    NP -&gt; DET NOM
+    NOM -&gt; N
+    DET -&gt; "der" | "die" | "das"
+    N -&gt; "Mann" | "Frau" | "Buch"
+    VP -&gt; VERBAL
+    VERBAL -&gt; V[SUBCAT=0]
+    VERBAL -&gt; V[SUBCAT=1] NP
+    VERBAL -&gt; V[SUBCAT=2] NP NP
+    V[SUBCAT=0] -&gt; "schläft"
+    V[SUBCAT=1] -&gt; "jagt"
+    V[SUBCAT=2] -&gt; "gibt"
+"""</span>)</pre>
+<pre data-lang="output">no parse found for: der Mann schläft das Buch
+no parse found for: der Mann gibt das Buch</pre>
+<p>两部文法接受同样的句子. SUBCAT 的值是宾语个数: schläft 要 0 个, 所以带 das Buch 的规则 (SUBCAT=1) 合一失败; gibt 要 2 个, <span class="nb">只给一个也不行.</span></p>
+<p>b) 的好处在文法变大时才看得出来: 需要统称「所有动词」的规则时只写 V, 不必把 ITV、TV、DTV 各写一遍; 以后再加数、格等特征, 也不会让类别数<span class="nb">成倍增长.</span></p>
+</details>
+<div class="warn">
+<p><b>原文笔误:</b> a) 写「um Subkategorisierung zu verhindern」, 要阻止的是对次范畴化的<b>违反</b>, 应为 <i>um Subkategorisierungsverletzungen zu verhindern</i>. b) 的「statt … einen Modellierung」应为 <span class="nb"><i>eine Modellierung</i>.</span></p>
+</div>
+</article>
+
+<article id="a9-2">
+<h3>题 2: 英语的数一致<br><span class="de-title">Aufgabe 2 - FCFG-Erweiterung (Agreement im Englischen)</span></h3>
+<div class="card de">
+<span class="folie">Aufgabenblatt 9 · Aufgabe 2</span>
+<p>Ergänzen Sie folgende CFG um <code>TENSE</code>- und <code>NUM</code>-Merkmale und -Constraints, so dass untenstehende Negativbeispiele nicht mehr erkannt <span class="nb">werden.</span></p>
+<pre data-lang="python">pos_neg_sents = [
+    <span class="tk-s">"Kim disappears"</span>,
+    <span class="tk-s">"all dogs disappeared"</span>,
+    <span class="tk-c">#NEGATIV
+    </span><span class="tk-s">"Kim disappear"</span>,
+    <span class="tk-s">"all dog disappeared"
+</span>]</pre>
+</div>
+<div class="zh">
+<p><b>翻译:</b> 给英语 CFG 加上时态 <code>TENSE</code> 和数 <code>NUM</code> 特征及约束, <span class="nb">让两个反例不再被接受.</span></p>
+<p><b>思路:</b> 有两处要一致: NP 内部限定词和名词的数, 以及主语 NP 和 VP 的数. 用同一个变量 <code>?n</code> 把它们连起来. 不区分单复数的词 (the、some、<span class="nb">过去式) 不写 NUM.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<pre data-lang="python">grammar = FeatureGrammar.fromstring(<span class="tk-s">r"""
+% start S
+# S expansion productions
+S -&gt; NP[NUM=?n] VP[NUM=?n]
+
+# NP expansion productions
+NP[NUM=?n] -&gt; N[NUM=?n]
+NP[NUM=?n] -&gt; PropN[NUM=?n]
+NP[NUM=?n] -&gt; Det[NUM=?n] N[NUM=?n]
+
+# VP expansion productions
+VP[TENSE=?t, NUM=?n] -&gt; IV[TENSE=?t, NUM=?n]
+VP[TENSE=?t, NUM=?n] -&gt; TV[TENSE=?t, NUM=?n] NP
+
+# Lexical Productions
+Det[NUM=sg] -&gt; 'this' | 'every'
+Det[NUM=pl] -&gt; 'these' | 'all'
+Det -&gt; 'the' | 'some'
+
+PropN[NUM=sg]-&gt; 'Kim' | 'Jody'
+
+N[NUM=sg] -&gt; 'dog' | 'girl' | 'car' | 'child'
+N[NUM=pl] -&gt; 'dogs' | 'girls' | 'cars' | 'children'
+
+IV[TENSE=pres,  NUM=sg] -&gt; 'disappears' | 'walks'
+TV[TENSE=pres, NUM=sg] -&gt; 'sees' | 'likes'
+
+IV[TENSE=pres,  NUM=pl] -&gt; 'disappear' | 'walk'
+TV[TENSE=pres, NUM=pl] -&gt; 'see' | 'like'
+
+IV[TENSE=past] -&gt; 'disappeared' | 'walked'
+TV[TENSE=past] -&gt; 'saw' | 'liked'
+"""</span>)</pre>
+<pre data-lang="output">no parse found for: Kim disappear
+no parse found for: all dog disappeared</pre>
+<ul>
+<li>Kim disappear: 主语 NUM=sg, 动词 NUM=pl, 在 S 规则的 <span class="nb"><code>?n</code> 处冲突.</span></li>
+<li>all dog disappeared: 冲突发生在 NP 内部, all 是 pl, dog 是 sg. 动词是过去式, 没有 NUM, 和主语单复数都能合一, <span class="nb">所以这里和动词无关.</span></li>
+</ul>
+<p>TENSE 在这部文法里只是沿树往上传, 没有规则检查它, 去掉也不影响哪些句子被接受. 要等有了助动词或从句, <span class="nb">时态约束才会起作用.</span></p>
+</details>
+</article>
+
+<article id="a9-3">
+<h3>题 3: 主语格和宾语格<br><span class="de-title">Aufgabe 3 - FCFG-Erweiterung (Kasusrektion)</span></h3>
+<div class="card de">
+<span class="folie">Aufgabenblatt 9 · Aufgabe 3</span>
+<p>Erweitern Sie folgende Feature-Grammar, die bisher nur Variablen zum Hochreichen der Kasus-Information in der NP-Regel enthält, um Constraints für den Subjekt- bzw. den <span class="nb">Objektkasus:</span></p>
+<pre data-lang="grammar">S   -&gt; NP VP
+VP  -&gt; V NP
+VP  -&gt; V
+NP[CASE=?x]  -&gt; DET[CASE=?x] N
+DET[CASE=nom] -&gt; "der"
+DET[CASE=akk] -&gt; "den"
+DET[CASE=dat] -&gt; "dem"
+N   -&gt; "Hund" | "Briefträger"
+V   -&gt; "schläft" | "jagt" | "gehört"</pre>
+<p><b>a)</b> Feature-Modellierung von Subjekt-Kasus. Test: „der Hund schläft“; negativ: „den Hund <span class="nb">schläft“</span></p>
+<p><b>b)</b> Feature-Modellierung von Objekt-Kasus. Test: „der Hund jagt den Briefträger“, „der Hund gehört dem Briefträger“; negativ: „der Hund jagt der Briefträger“, „der Hund jagt dem <span class="nb">Briefträger“</span></p>
+</div>
+<div class="zh">
+<p><b>翻译:</b> 给出的文法只把格信息从限定词传到 NP, 还没有任何约束. a) 加上主语格的约束, <span class="nb">b) 加上宾语格的约束.</span></p>
+<p><b>思路:</b> 主语格由句子结构决定, 永远是主格, 写死在 S 规则里. 宾语格由动词决定, 所以写在动词的词条上, 再用变量和宾语 NP <span class="nb">连起来.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<p><b>a)</b> 只改一条规则: <span class="nb"><code class="lc">S -&gt; NP[CASE=nom] VP</code>.</span></p>
+<p><b>b)</b> 动词加上 OBJCASE, VP 规则用 <code>?y</code> 把它和宾语的 CASE <span class="nb">绑在一起:</span></p>
+<pre data-lang="python">grammar = FeatureGrammar.fromstring(<span class="tk-s">r"""
+% start S
+    S   -&gt; NP[CASE=nom] VP
+
+    VP  -&gt; V[OBJCASE=?y] NP[CASE=?y]
+    VP -&gt; V
+
+    NP[CASE=?x]  -&gt; DET[CASE=?x] N
+
+    DET[CASE=nom] -&gt; "der"
+    DET[CASE=akk] -&gt; "den"
+    DET[CASE=dat] -&gt; "dem"
+    N   -&gt; "Hund" | "Briefträger"
+    V   -&gt; "schläft"
+    V[OBJCASE=akk]   -&gt; "jagt"
+    V[OBJCASE=dat]   -&gt; "gehört"
+"""</span>)</pre>
+<pre data-lang="output">no parse found for: den Hund schläft
+no parse found for: der Hund jagt der Briefträger
+no parse found for: der Hund jagt dem Briefträger</pre>
+<p>jagen 支配宾格, gehören 支配与格. 主格约束也顺带挡住了「der Hund jagt der Briefträger」: der 是主格, <span class="nb">和 akk 冲突.</span></p>
+</details>
+<div class="add">
+<p>这部文法仍然过度生成, 实测它接受「der Hund jagt」(缺宾语) 和「der Hund schläft den Briefträger」(多宾语). 原因是没写的特征等于「任意值」: <code>VP -&gt; V</code> 不限制动词, 而 schläft 没有 OBJCASE, 和任何格都能合一. 要一并解决, 就把题 1 的 SUBCAT 加进来: <code class="lc">VP -&gt; V[SUBCAT=0]</code> 和 <code class="lc">VP -&gt; V[SUBCAT=1, OBJCASE=?y] NP[CASE=?y]</code>.</p>
+</div>
+</article>
+</section>
+
+<section class="part" id="u9">
+<h2>练习 9<br><span class="de-title">Übung 9</span><small><span class="rl">对应 <a href="SNS-09-基于特征的文法.html#german">SNS 09 · 德语格与一致</a>、<a href="SNS-09-基于特征的文法.html#inv">助动词与倒装</a>、<a href="SNS-09-基于特征的文法.html#gap">空位特征</a>;</span><span class="rl">源文件 09-uebung-solution.ipynb (「09 - Übung (Lösung)」);</span><span class="rl">所有代码已用 NLTK 3.10 实际运行, 输出与 notebook 一致.</span></small></h2>
+
+<article id="u9-1">
+<h3>题 1: 格、一致、次范畴化逐步加入<br><span class="de-title">Aufgabe 1 - FCFG-Erweiterung (Kasus, Agreement, Subkategorisierung)</span></h3>
+<div class="card de">
+<span class="folie">Übung 9 · Aufgabe 1</span>
+<p><b>a) Übergenerierende CFG</b> — Betrachten Sie die Parsingergebnisse untenstehender Sätze mit der folgenden einfachen CFG-Grammatik und geben Sie an, welches grammatikalische Constraint jeweils verletzt ist (Kasus, Agreement, <span class="nb">Subkategorisierung).</span></p>
+<pre data-lang="python">grammar = nltk.CFG.fromstring(<span class="tk-s">"""
+S -&gt; NP VP
+NP -&gt; DET N
+VP -&gt; V
+VP -&gt; V NP
+
+DET -&gt; 'der' | 'dem' | 'den' | 'die'
+N -&gt; 'Hund' | 'Hunde' |'Hunden' |'Katze' |'Katzen'
+V -&gt; 'sieht' | 'sehen' | 'hilft' | 'helfen' | 'läuft' | 'laufen'
+"""</span>)
+neg_sents = [
+    <span class="tk-s">"der Hund sieht"</span>,
+    <span class="tk-s">"dem Hund sieht der Katze"</span>,
+    <span class="tk-s">"der Hund sehen die Katze"</span>,
+]</pre>
+<p><b>b)</b> Fügen Sie schrittweise Constraints hinzu um diese drei Überproduktionen zu <span class="nb">verhindern.</span></p>
+<p><b>c)</b> Testen Sie abschließend, ob folgende Sätze weiterhin erkannt werden: „der Hund sieht die Katze“, „die Hunde laufen“, „der Hund <span class="nb">läuft“</span></p>
+</div>
+<div class="zh">
+<p><b>翻译:</b> a) 这部简单 CFG 会接受三个错句, 说出每句违反了哪种约束; b) 一步步加约束, 把三句都挡掉; c) 最后检查三个正确的句子<span class="nb">仍被接受.</span></p>
+<p><b>思路:</b> 三种约束对应三处规则: 次范畴化在 VP 规则 (动词和宾语个数), 格在 S 规则 (主语) 和 VP 规则 (宾语), 一致在 NP 规则 (限定词和名词) 和 S 规则 <span class="nb">(主语和动词).</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<p><b>a)</b> 「der Hund sieht」: 次范畴化 (sehen 缺宾语). 「dem Hund sieht der Katze」: 格 (主语是与格, 宾语也是与格, 应为主格和宾格). 「der Hund sehen die Katze」: 主谓一致 (单数主语配了<span class="nb">复数动词).</span></p>
+<p><b>b)</b> 三种约束都加上后的<span class="nb">最终文法:</span></p>
+<pre data-lang="python">grammar = FeatureGrammar.fromstring(<span class="tk-s">r"""
+% start S
+    ## Subjekt-Kasusrektion: &lt;NP CASE&gt; = nom
+    ## Subjekt-Verb-Agreement: &lt;NP AGR&gt; = &lt;VP AGR&gt;
+S -&gt; NP[CASE=nom, AGR=?y] VP[AGR=?y]
+    ## nominales Agreement: &lt;Det AGR&gt; = &lt;N AGR&gt;
+NP[CASE=?x, AGR=?y] -&gt; DET[CASE=?x, AGR=?y] N[CASE=?x, AGR=?y]
+    ## Subkategorisierung: &lt;V SUBCAT&gt;= 0/1
+VP[AGR=?y] -&gt; V[SUBCAT=0, AGR=?y]
+    ## Objekt-Kasusrektion: &lt;V OBJCASE&gt; = &lt;NP CASE&gt;
+VP[AGR=?y] -&gt; V[SUBCAT=1, OBJCASE=?x, AGR=?y] NP[CASE=?x]
+
+# masc
+DET[CASE=nom, AGR=[GND=masc,PER=3,NUM=sg]] -&gt; 'der'
+DET[CASE=dat, AGR=[GND=masc,PER=3,NUM=sg]] -&gt; 'dem'
+DET[CASE=acc, AGR=[GND=masc,PER=3,NUM=sg]] -&gt; 'den'
+
+# fem
+DET[CASE=nom, AGR=[GND=fem,PER=3,NUM=sg]] -&gt; 'die'
+DET[CASE=dat, AGR=[GND=fem,PER=3,NUM=sg]] -&gt; 'der'
+DET[CASE=acc, AGR=[GND=fem,PER=3,NUM=sg]] -&gt; 'die'
+
+# Plural determiners
+DET[CASE=nom, AGR=[PER=3,NUM=pl]] -&gt; 'die'
+DET[CASE=dat, AGR=[PER=3,NUM=pl]] -&gt; 'den'
+DET[CASE=acc, AGR=[PER=3,NUM=pl]] -&gt; 'die'
+
+# Nouns
+N[AGR=[GND=masc,PER=3,NUM=sg]] -&gt; 'Hund'
+N[CASE=nom, AGR=[GND=masc,PER=3,NUM=pl]] -&gt; 'Hunde'
+N[CASE=dat, AGR=[GND=masc,PER=3,NUM=pl]] -&gt; 'Hunden'
+N[CASE=acc, AGR=[GND=masc,PER=3,NUM=pl]] -&gt; 'Hunde'
+
+N[AGR=[GND=fem,PER=3,NUM=sg]] -&gt; 'Katze'
+N[AGR=[GND=fem,PER=3,NUM=pl]] -&gt; 'Katzen'
+
+# Verbs
+V[OBJCASE=acc, AGR=[NUM=sg,PER=3], SUBCAT=1] -&gt; 'sieht'
+V[OBJCASE=acc, AGR=[NUM=pl,PER=3], SUBCAT=1] -&gt; 'sehen'
+V[OBJCASE=dat, AGR=[NUM=sg,PER=3], SUBCAT=1] -&gt; 'hilft'
+V[OBJCASE=dat, AGR=[NUM=pl,PER=3], SUBCAT=1] -&gt; 'helfen'
+V[AGR=[NUM=sg,PER=3], SUBCAT=0] -&gt; 'läuft'
+V[AGR=[NUM=pl,PER=3], SUBCAT=0] -&gt; 'laufen'
+"""</span>)</pre>
+<pre data-lang="output">no parse found for: der Hund sieht
+no parse found for: dem Hund sieht der Katze
+no parse found for: der Hund sehen die Katze</pre>
+<p>按三步看: 只加 SUBCAT 挡住第一句; 再加 CASE 挡住第二句; 最后加 AGR <span class="nb">挡住第三句.</span></p>
+<ul>
+<li>AGR 是复合特征, 把性、人称、数打包, 一个变量 <span class="nb"><code>?y</code> 就能一次传三样.</span></li>
+<li>动词的 AGR 没有 GND, 因为德语动词不随主语的性变化. 没写就不冲突, 阳性、阴性主语都能配 <span class="nb">sieht.</span></li>
+<li>复数限定词也没有 GND: die、den <span class="nb">在复数里三性同形.</span></li>
+<li>Hund 不写 CASE, 因为单数主格、与格、宾格同形; Hunden 只能是复数与格, 所以写明 <span class="nb">CASE=dat.</span></li>
+</ul>
+<p><b>c)</b> 三句都有且只有一棵树. 另外试了「der Hund hilft der Katze」(接受)、「der Hund hilft die Katze」(拒绝)、「die Hunde helfen den Hunden」(接受)、「die Katze sieht den Hunde」(拒绝), <span class="nb">都正确.</span></p>
+</details>
+<div class="warn">
+<p><b>解答的中间步骤有误:</b> notebook 的「Teil 2」(只加格约束的版本) 把 die 只标成主格, 把 Hunden 标成宾格 (应为与格复数), 动词也还没有 OBJCASE. 实测这个中间版会误拒「der Hund sieht den Hund」和「der Hund hilft dem Hund」. 上面的最终版已经改对, <span class="nb">中间版不要照抄.</span></p>
+</div>
+</article>
+
+<article id="u9-2">
+<h3>题 2 a): 名词短语内部的性一致<br><span class="de-title">Aufgabe 2 a) Kongruenz in der Nominalphrase</span></h3>
+<div class="card de">
+<span class="folie">Übung 9 · Aufgabe 2 a)</span>
+<p>Gegeben sei folgende Grammatik, die in den folgenden Teilaufgaben schrittweise um verschiedenen grammatikalische Constraints erweitert werden soll, um Überproduktion zu <span class="nb">verhindern.</span></p>
+<pre data-lang="grammar">S -&gt; NP VP
+
+NP -&gt; DET NOM
+NOM -&gt; N
+VP -&gt; V NP NP | V NP | V
+
+DET -&gt; "der" | "die" | "das"
+N -&gt; "Mann" | "Frau" | "Buch"
+
+V -&gt; "gibt" | "schenkt" | "schlaeft" | "gefaellt" | "kennt"</pre>
+<p>Orientieren Sie sich an folgender Tabelle zur Mehrdeutigkeit der Formen des bestimmen Artikels im Deutschen und passen Sie die Grammatik unten so an, dass sie nur noch grammatikalisch korrekte Nominalphrasen als Teil von Sätzen akzeptiert. Konzentrieren Sie sich auf die Kongruenz von Artikel und Nomen im <span class="nb">Genus.</span></p>
+<div class="tablewrap"><table>
+<tr><th>Form</th><th class="wide">mögliche Merkmale</th></tr>
+<tr><td>der</td><td class="wide">[NUM=sg, GEN=mask, CASE=nom] · [NUM=sg, GEN=fem, CASE=dat] · [NUM=sg, GEN=fem, CASE=GEN] · [NUM=pl, CASE=GEN]</td></tr>
+<tr><td>die</td><td class="wide">[NUM=sg, GEN=fem, CASE=nom] · [NUM=sg, GEN=fem, CASE=akk] · [NUM=pl, CASE=nom] · [NUM=pl, CASE=akk]</td></tr>
+<tr><td>das</td><td class="wide">[NUM=sg, GEN=neut, CASE=nom] · [NUM=sg, GEN=neut, CASE=akk]</td></tr>
+</table></div>
+<p>Optional können Sie auch eine NP-Grammatik, die die Features aus der Tabelle enthält, um syntaktische Constraints erweitern und testen: „der Mann“, „der Frau“, „die Frau“, „das Buch“; negativ: „das Mann“, „die Mann“, „das Frau“, „der Buch“, <span class="nb">„die Buch“</span></p>
+</div>
+<div class="zh">
+<p><b>翻译:</b> 对照定冠词的多义表改写文法, 让它只接受冠词和名词<b>性</b>一致的名词短语. 选做: 用表里的全部特征写一部 NP <span class="nb">文法并测试.</span></p>
+<p><b>思路:</b> 冠词和名词各标 GEN, 在 NP 和 NOM 规则里用同一个变量 <span class="nb"><code>?x</code> 传上去.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<pre data-lang="python">grammar = FeatureGrammar.fromstring(<span class="tk-s">r"""
+S -&gt; NP VP
+
+NP -&gt; DET[GEN=?x] NOM[GEN=?x]
+NOM[GEN=?x] -&gt; N[GEN=?x]
+VP -&gt; V NP NP | V NP | V
+
+DET[GEN=mask] -&gt; "der"
+DET[GEN=fem] -&gt; "die"
+DET[GEN=neut] -&gt; "das"
+
+N[GEN=mask] -&gt; "Mann"
+N[GEN=fem]  -&gt; "Frau"
+N[GEN=neut] -&gt; "Buch"
+
+V -&gt; "gibt" | "schenkt" | "schlaeft" | "gefaellt" | "kennt"
+"""</span>)</pre>
+<p>「der Mann schlaeft」接受, 「das Mann schlaeft」拒绝. 动词还没有约束, 所以「der Mann schlaeft das Buch」暂时仍被接受, <span class="nb">留给 b).</span></p>
+<p><b>选做:</b> 规则换成 <code class="lc">NP[AGR=?x] -&gt; DET[AGR=?x] NOM[AGR=?x]</code>, 表里一行写一条 DET 词条, 名词只写 NUM 和 GEN, <span class="nb">例如:</span></p>
+<pre data-lang="grammar">DET[AGR=[NUM=sg, GEN=mask, CASE=nom]] -&gt; "der"
+DET[AGR=[NUM=sg, GEN=fem, CASE=dat]] -&gt; "der"
+DET[AGR=[NUM=sg, GEN=fem, CASE=gen]] -&gt; "der"
+DET[AGR=[NUM=pl, CASE=gen]] -&gt; "der"
+N[AGR=[NUM=sg, GEN=mask]] -&gt; "Mann"
+N[AGR=[NUM=sg, GEN=fem]] -&gt; "Frau"</pre>
+<p>五个反例都没有分析. 四个正例共有 7 棵树: der Mann 1 棵, der Frau 2 棵 (与格或属格), die Frau 2 棵 (主格或宾格), das Buch 2 棵 (主格或宾格). 树的数目就是这个短语在格上的歧义数, <span class="nb">要放进句子里才能确定.</span></p>
+</details>
+</article>
+
+<article id="u9-3">
+<h3>题 2 b): 格、次范畴化与自由语序<br><span class="de-title">Aufgabe 2 b) Kasus und Subkategorisierung</span></h3>
+<div class="card de">
+<span class="folie">Übung 9 · Aufgabe 2 b)</span>
+<p>Als nächstes sollen Kasusbedingungen in die Grammatik integriert werden (fügen Sie ggf. neue lexikalische Regeln für die Beispielsätze <span class="nb">hinzu):</span></p>
+<ol>
+<li>Es gibt nur eine Nominalphrase im Nominativ <span class="nb">(Subjekt).</span></li>
+<li>Je nach Valenzstellen des Verbes sollen nur Nominalphrasen in den korrekten Kasus akzeptiert <span class="nb">werden.</span></li>
+<li><i>Optional:</i> Versuchen Sie die freie Satzstellung des Deutschen zu berücksichtigen. (Sie können dazu die VP-Struktur auflösen, also flachere Satzregeln verwenden, und ein zusätzliches SBJCASE-Merkmal <span class="nb">verwenden.)</span></li>
+</ol>
+<p>Positiv: „das Buch gefaellt der Frau“, „das Buch kennt die Frau“, „der Mann gibt der Frau das <span class="nb">Buch“</span></p>
+<p>Negativ: „das Mann schlaeft“, „der Mann schlaeft das Buch“, „die Frau gefaellt das Buch“, „den Mann schlaeft“, „die Frau gibt das <span class="nb">Buch“</span></p>
+<p>Invertierte Wortstellung (Bedingung 3): „den Mann kennt die Frau“, „die Frau kennt der Mann“, „der Frau gibt der Mann das Buch“, „das Buch gibt der Mann der <span class="nb">Frau“</span></p>
+</div>
+<div class="zh">
+<p><b>翻译:</b> 把格条件加进文法: ① 只有一个主格 NP, 即主语; ② 按动词的配价, 只接受格正确的宾语; ③ 选做: 照顾德语的自由语序, 可以取消 VP, 改用更扁平的句子规则, 并加一个 SBJCASE <span class="nb">特征.</span></p>
+<p><b>思路:</b> ①② 和题 1 一样, 双及物动词多一个间接宾语格 IOBJCASE. ③ 的关键是让主语不再靠<b>位置</b>识别, 而靠<b>格</b>识别: 动词规定主语是主格, <span class="nb">主语站在哪里都行.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<p><b>条件 1 + 2:</b></p>
+<pre data-lang="python">grammar = FeatureGrammar.fromstring(<span class="tk-s">r"""
+S -&gt; NP[CASE=nom] VP
+
+NP[CASE=?y] -&gt; DET[GEN=?x,CASE=?y] NOM[GEN=?x,CASE=?y]
+NOM[GEN=?x] -&gt; N[GEN=?x]
+
+VP -&gt; V[SUBCAT=0]
+VP -&gt; V[SUBCAT=1,OBJCASE=?o] NP[CASE=?o]
+VP -&gt; V[SUBCAT=2,IOBJCASE=?io,OBJCASE=?o] NP[CASE=?io] NP[CASE=?o]
+
+N[GEN=mask] -&gt; "Mann"
+N[GEN=fem] -&gt; "Frau"
+N[GEN=neut] -&gt; "Buch"
+
+V[SUBCAT=0] -&gt; "schlaeft"
+V[SUBCAT=1,OBJCASE=dat] -&gt; "gefaellt"
+V[SUBCAT=1,OBJCASE=akk] -&gt; "kennt"
+V[SUBCAT=2, IOBJCASE=dat, OBJCASE=akk] -&gt; "gibt" | "schenkt"
+
+DET[GEN=mask,CASE=akk] -&gt; "den"
+DET[GEN=mask,CASE=nom] -&gt; "der"
+DET[GEN=fem,CASE=dat] -&gt; "der"
+DET[GEN=fem,CASE=nom] -&gt; "die"
+DET[GEN=fem,CASE=akk] -&gt; "die"
+DET[GEN=neut,CASE=nom] -&gt; "das"
+DET[GEN=neut,CASE=akk] -&gt; "das"
+"""</span>)</pre>
+<p>五个反例全部拒绝, 三个正例各一棵树. 反例的原因依次是: 性不一致; schlafen 不带宾语; gefallen 要与格, 而 das Buch 不是与格; 主语是宾格; <span class="nb">geben 缺间接宾语.</span></p>
+<p><b>条件 3, 解法 A</b> (扁平规则). 词条再加 <code>SBJCASE=nom</code>, 句子规则换成每种<span class="nb">语序一条:</span></p>
+<pre data-lang="grammar">#intransitiv:
+S -&gt; NP[CASE=?s] V[SUBCAT=0,SBJCASE=?s]
+
+#transitiv:
+S -&gt; NP[CASE=?s] V[SUBCAT=1,SBJCASE=?s,OBJCASE=?o] NP[CASE=?o]
+S -&gt; NP[CASE=?o] V[SUBCAT=1,SBJCASE=?s,OBJCASE=?o] NP[CASE=?s]
+
+#ditransitiv, Subjekt im Vorfeld:
+S -&gt; NP[CASE=?s] V[SUBCAT=2,SBJCASE=?s,IOBJCASE=?io,OBJCASE=?o] NP[CASE=?io] NP[CASE=?o]
+S -&gt; NP[CASE=?s] V[SUBCAT=2,SBJCASE=?s,IOBJCASE=?io,OBJCASE=?o] NP[CASE=?o] NP[CASE=?io]
+
+#ditransitiv, Objekt im Vorfeld:
+S -&gt; NP[CASE=?io] V[SUBCAT=2,SBJCASE=?s,IOBJCASE=?io,OBJCASE=?o] NP[CASE=?s] NP[CASE=?o]
+S -&gt; NP[CASE=?o] V[SUBCAT=2,SBJCASE=?s,IOBJCASE=?io,OBJCASE=?o] NP[CASE=?s] NP[CASE=?io]</pre>
+<p>四个倒装句各一棵树. 现在「das Buch kennt die Frau」有<b>两棵</b>树: das Buch 和 die Frau 主格、宾格同形, 谁认识谁都说得通. 这是德语里真实的歧义, 不是文法的错. 「die Frau kennt der Mann」只有一棵, 因为 der Mann <span class="nb">只能是主格.</span></p>
+<p>代价是规则变多, 而且没有了 VP 这个成分, <span class="nb">主语和宾语在树里平级.</span></p>
+</details>
+</article>
+
+<article id="u9-4">
+<h3>题 2 c): 用倒装特征和斜线范畴<br><span class="de-title">Aufgabe 2 c) Kasus und Subkategorisierung mit Slash-Kategorie</span></h3>
+<div class="card de">
+<span class="folie">Übung 9 · Aufgabe 2 c)</span>
+<p>Wiederholen Sie die Modellierung für Kasusbedingungen über ein INV-Feature für die invertierte VP bei transitiven Verben und eines Gap-Features (Slash-Kategorie) für die an das Satzende gestellte <span class="nb">Objekt-NP.</span></p>
+</div>
+<div class="zh">
+<p><b>翻译:</b> 换一种方式处理同样的倒装句: 及物动词用 INV 特征标出倒装的 VP; 双及物动词再加空位特征 (斜线范畴), 处理被放到句末的<span class="nb">那个宾语.</span></p>
+<p><b>思路:</b> 及物句「den Mann kennt | die Frau」里, 宾语和动词仍挨着, 只是顺序反了, 加一个标记 +INV 就够. 双及物句「der Frau gibt | der Mann | das Buch」里, 动词的一个宾语被主语隔开, 要用 VP/NP 表示「缺一个 NP 的 VP」, <span class="nb">缺的 NP 在句末补上.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<p>在 b) 的文法 (条件 1 + 2) 上加下面的规则, <span class="nb">词条不变:</span></p>
+<pre data-lang="grammar">S -&gt; NP[CASE=nom] VP
+
+#####Regeln für invertierte transitive Sätze (ohne Slash-Feature):
+S -&gt; VP[+INV] NP[CASE=nom]
+VP[+INV] -&gt; NP[CASE=?x] V[SUBCAT=1,OBJCASE=?x]
+
+#####Regeln für invertierte ditransitive Sätze (mit Slash-Kategorie):
+S -&gt; VP[+INV]/NP[CASE=?x] NP[CASE=nom] NP[CASE=?x]
+VP[+INV]/NP[CASE=?io] -&gt; NP/NP[CASE=?io] NP[CASE=?o] V[SUBCAT=2,IOBJCASE=?io,OBJCASE=?o]
+VP[+INV]/NP[CASE=?o] -&gt; NP[CASE=?io] NP/NP[CASE=?o] V[SUBCAT=2,IOBJCASE=?io,OBJCASE=?o]
+NP/NP -&gt;</pre>
+<p>「der Frau gibt der Mann das Buch」的树 <span class="nb">(省略词汇层的特征):</span></p>
+<pre data-lang="tree">(S
+  (VP[+INV]/NP[CASE='akk']
+    (NP[CASE='dat'] der Frau)
+    (NP/NP )
+    (V[IOBJCASE='dat',OBJCASE='akk',SUBCAT=2] gibt))
+  (NP[CASE='nom'] der Mann)
+  (NP[CASE='akk'] das Buch))</pre>
+<p><code>NP/NP -&gt;</code> 是空产生式, 在宾语本该在的位置放一个看不见的空位 (gap). 斜线后的 <code>CASE=?x</code> 把「缺的是宾格」这条信息传到 S 规则, 再和句末 NP 的格合一. 比解法 A 好的地方是保留了 VP, 句末的宾语也仍受<span class="nb">动词支配.</span></p>
+<p>四个倒装句各一棵树, b) 的五个反例仍全部拒绝. 「das Buch kennt die Frau」同样得<span class="nb">到两棵树.</span></p>
+</details>
+<div class="add">
+<p>覆盖范围和解法 A 不完全一样. 实测「der Mann gibt das Buch der Frau」(主语在前, 两个宾语对调) 解法 A 接受, 解法 B 拒绝: B 只给倒装句加了规则, 主语在前时仍固定「间接宾语在前」. 想补上, 再加一条 <code class="lc">VP -&gt; V[SUBCAT=2,IOBJCASE=?x,OBJCASE=?y] NP[CASE=?y] NP[CASE=?x]</code> 即可.</p>
+</div>
+</article>
+
+<article id="u9-5">
+<h3>题 2 d): 主语和动词的复数一致<br><span class="de-title">Aufgabe 2 d) Plural-Agreement für Subjekt und Verb</span></h3>
+<div class="card de">
+<span class="folie">Übung 9 · Aufgabe 2 d)</span>
+<p>Ergänzen Sie die Grammatik aus b) um die Möglichkeit, das Subjekt in den Plural zu setzen. Dafür müssen Sie <span class="nb">folgendes tun:</span></p>
+<ol>
+<li>Erstellen Sie lexikalische Regeln für Pluralformen der Verben und Substantive (Nominativ ist <span class="nb">ausreichend.).</span></li>
+<li>Vervollständigen Sie die lexikalischen Regeln für die Form des Artikels <i>die</i> um die korrekte Merkmalstruktur für den <span class="nb">Plural.</span></li>
+<li>Formulieren Sie eine Kongruenzbedingung in Numerus zwischen Verb und <span class="nb">Subjekt.</span></li>
+</ol>
+<p>Neue positive Sätze: „die Maenner geben der Frau das Buch“, „die Bücher gefallen der Frau“, „die Frauen <span class="nb">schlafen“</span></p>
+<p>Neue negative Sätze: „der Mann geben der Frau das Buch“, „das Buch gefaellt der Frauen“, „die Frauen <span class="nb">schlaeft“</span></p>
+</div>
+<div class="zh">
+<p><b>翻译:</b> 在 b) 的文法上增加复数主语: ① 动词和名词的复数词条 (名词只要主格就够); ② 冠词 die 的复数特征; ③ 动词和主语在数上的<span class="nb">一致条件.</span></p>
+<p><b>思路:</b> NUM 从名词、冠词传到 NP, 从动词传到 VP, 在 S 规则里用同一个变量碰头. 宾语的 NUM 不需要和动词一致, 所以 VP 规则里宾语 NP <span class="nb">只检查格.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<pre data-lang="python">grammar = FeatureGrammar.fromstring(<span class="tk-s">r"""
+S -&gt; NP[CASE=nom,NUM=?x] VP[NUM=?x]
+
+NP[CASE=?y,NUM=?z] -&gt; DET[GEN=?x,CASE=?y,NUM=?z] NOM[GEN=?x,NUM=?z]
+NOM[GEN=?x,NUM=?z] -&gt; N[GEN=?x,NUM=?z]
+
+VP[NUM=?z] -&gt; V[SUBCAT=intr,NUM=?z]
+VP[NUM=?z] -&gt; V[SUBCAT=tr,OBJCASE=?x,NUM=?z] NP[CASE=?x]
+VP[NUM=?z] -&gt; V[SUBCAT=ditr,OBJCASE1=?x,OBJCASE2=?y,NUM=?z] NP[CASE=?x] NP[CASE=?y]
+
+N[GEN=mask,NUM=sg] -&gt; "Mann"
+N[GEN=mask,NUM=pl] -&gt; "Maenner"
+N[GEN=fem,NUM=sg] -&gt; "Frau"
+N[GEN=fem,NUM=pl] -&gt; "Frauen"
+N[GEN=neut,NUM=sg] -&gt; "Buch"
+N[GEN=neut,NUM=pl] -&gt; "Bücher"
+
+V[SUBCAT=intr,NUM=sg] -&gt; "schlaeft"
+V[SUBCAT=intr,NUM=pl] -&gt; "schlafen"
+V[SUBCAT=tr,OBJCASE=dat,NUM=sg] -&gt; "gefaellt"
+V[SUBCAT=tr,OBJCASE=dat,NUM=pl] -&gt; "gefallen"
+V[SUBCAT=tr,OBJCASE=akk,NUM=sg] -&gt; "kennt"
+V[SUBCAT=tr,OBJCASE=akk,NUM=pl] -&gt; "kennen"
+V[SUBCAT=ditr, OBJCASE1=dat, OBJCASE2=akk,NUM=sg] -&gt; "gibt" | "schenkt"
+V[SUBCAT=ditr, OBJCASE1=dat, OBJCASE2=akk,NUM=pl] -&gt; "geben" | "schenken"
+
+DET[GEN=mask,CASE=akk,NUM=sg] -&gt; "den"
+DET[GEN=mask,CASE=nom,NUM=sg] -&gt; "der"
+DET[GEN=fem,CASE=dat,NUM=sg] -&gt; "der"
+DET[GEN=fem,CASE=nom,NUM=sg] -&gt; "die"
+DET[GEN=fem,CASE=akk,NUM=sg] -&gt; "die"
+DET[GEN=neut,CASE=nom,NUM=sg] -&gt; "das"
+DET[GEN=neut,CASE=akk,NUM=sg] -&gt; "das"
+
+DET[CASE=nom,NUM=pl] -&gt; "die"
+DET[CASE=akk,NUM=pl] -&gt; "die"
+"""</span>)</pre>
+<p>八个反例全部拒绝, 六个正例各一棵树. 「das Buch gefaellt der Frauen」被拒绝, 是因为与格的 der 只标了单数, 和复数 Frauen 冲突 (正确形式是 den Frauen). 复数 die 不写 GEN, <span class="nb">一条词条就管三种性.</span></p>
+<p>另一种写法 (解法 B) 把 GEN 和 NUM 打包成 <code>AGR=[GEN=…,NUM=…]</code>, 规则只传一个 <code>?x</code>: <code class="lc">S -&gt; NP[CASE=nom,AGR=?x] VP[AGR=?x]</code>、<code class="lc">NP[CASE=?y,AGR=?x] -&gt; DET[CASE=?y,AGR=?x] NOM[AGR=?x]</code>. 动词词条只写 <code>AGR=[NUM=sg]</code>, <span class="nb">性留空.</span></p>
+</details>
+<div class="warn">
+<p><b>解答错误:</b> notebook 的解法 B 里, den 这一条忘了改, 仍写成 <code class="lc">DET[GEN=mask,CASE=akk,NUM=sg] -&gt; "den"</code>, GEN 和 NUM 没有放进 AGR. 于是 den 的 AGR 是空的, 和任何名词都能合一: 实测「der Mann kennt den Frau」「der Mann kennt den Buch」都被接受. 应改成 <code class="lc">DET[CASE=akk,AGR=[GEN=mask,NUM=sg]] -&gt; "den"</code>. 给出的测试句里没有 den 配错名词的, 所以 notebook 没有发现. <span class="nb">解法 A 没有这个问题.</span></p>
+</div>
+</article>
+</section>
 </main>
 <script id="glass-js">
 /* 视觉层 v7 (= 样例 v21): 点阵背景 + 渐变底色; 讲解 = 打孔卡 + 字符边, 补充 = 信号包, 纠错 = LED 校对, 答案 = 钥匙 + 翻牌, 表格 = 准星, 公式 = 字符边.

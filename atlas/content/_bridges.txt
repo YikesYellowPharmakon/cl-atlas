@@ -266,3 +266,25 @@ X SNS:ableit ~ EICL:ableitung | 同一概念: 推导.
 X EIPS:ableitung ~ EICL:ableitung | 同一概念: 推导.
 X SNS:chart ~ EICL:cykfill | 都是图表分析: 用动态规划把子串的结果存进表里, 只算一次.
 X SMIS:forest ~ EICL:backptr | 回指针表示的所有分析合起来就是分析森林.
+# 2026-12-18 补 SP 11、SNS 10、FS 07、IE 12、BS 10、DPNLP2 10 的跨课连线.
+X SNS:pcfgsns ~ SMIS:pcfg | 同一模型: 给 CFG 规则加概率.
+X SNS:regmle ~ SMIS:io | 无监督估计规则概率用 Inside-Outside 算法.
+X SNS:viterbip ~ SMIS:viterbi | Viterbi 分析器是 PCFG 版的 Viterbi 算法.
+X SNS:viterbip ~ EICL:viterbi | 同一种动态规划: 每格只留最好的.
+X FS:cfgamb ~ EICL:kfamb | 文法的歧义: 同一个串有多棵树.
+X FS:cflchar ~ EICL:nichtkf | aⁿbⁿcⁿ 不是上下文无关语言.
+X FS:ambres ~ SNS:gewgram | 形式语言靠改写文法消歧, 句法分析靠概率排名.
+X SP:condprob ~ SMIS:cond | 条件概率的定义和用相对频率估计.
+X SP:condprob ~ EICL:bayes | 贝叶斯定理把条件翻过来.
+X SP:sentprob ~ SMIS:chain | 链式法则把句子概率拆成条件概率.
+X SP:sentprob ~ EICL:chainr | 链式法则不做任何假设.
+X SP:precrec ~ EICL:precrec | 同一对指标: 精确率和召回率.
+X SP:f1avg ~ IE:fscore | F1 是精确率和召回率的调和平均.
+X SP:genover ~ IML:of | 过拟合: 训练好、新数据差.
+X SP:devset ~ IML:tvt | 训练、开发 (验证)、测试三份数据.
+X IE:mstrel ~ SNS:graphp | 同一个最大生成树算法, 依存关系换成支持和攻击.
+X DPNLP2:rmpref ~ DPNLP1:rm | 奖励模型: 从成对偏好学一个分数.
+X DPNLP2:ppoclip ~ DPNLP1:ppo | PPO 用 KL 惩罚和截断优化奖励.
+X DPNLP2:ptrecipe ~ DPNLP1:rlhf | InstructGPT 的三步配方.
+X DPNLP2:ppoloop ~ DPNLP1:dpo | DPO 去掉了奖励模型和采样循环.
+X DPNLP2:btmodel ~ DPNLP1:arena | 同一个 Bradley-Terry 模型.

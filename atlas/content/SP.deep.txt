@@ -573,3 +573,46 @@ D knn | For an unseen instance, take the majority vote of the nearest k neighbor
 X knn | k = 1 时 Jana couldn't put the book down 的最近邻是一个中性点, 预测错; k = 3 和 k = 5 多数是正面, 预测对. k = 100 几乎包住整个训练集, 结果只剩最多的那一类. k 为偶数可能平票: 在并列者里随机挑, 或减小 k 直到不平票. 代码用 sorted 按相似度降序, 取前 k 个标签, 再用 Counter.most_common(1).
 S knn | knnone | k = 1 | K-NN Idea (for k = 1) | 只看一个邻居, 对噪声敏感.
 S knn | knnties | 平票 | Ties can happen | 随机挑或减小 k.
+
+D genover | Overfitting: a model performs well on the training data but poorly on new, unseen data.
+X genover | 目标是泛化: 在没见过的数据上也预测对. 第一个坏模型把三个训练句子整句背下来, 训练准确率 100%, 别的句子只能瞎猜. 第二个模型看关键词, 好一点, 但「Raoyuan → 中性」是虚假相关: 名字和情感无关. 两个模型训练分数都是 100%, 要检验泛化只能用训练时没见过的数据.
+S genover | spurious | 虚假相关 | spurious correlation | 训练数据里碰巧出现的规律.
+D testacc | Accuracy = number of correct predictions / total number of predictions.
+X testacc | 带标签的数据分成训练数据和测试数据, 测试数据训练时绝不给模型看. 黄金标签 (gold labels) 是人标的答案, 和模型的预测比. 例: 6 条对 3 条, 准确率 0.5, 错误率 1 − 0.5 = 0.5. 类别不平衡时准确率会骗人: 95% 是正常邮件, 永远答「正常」也有 95%.
+S testacc | errrate | 错误率 | error rate | 1 − 准确率.
+S testacc | goldlab | 黄金标签 | gold label | 人标的标准答案.
+D precrec | Precision = TP / (TP + FP); Recall = TP / (TP + FN), computed for each class separately.
+X precrec | 混淆矩阵把预测按「实际 × 预测」分四格; Positive 指正在考察的那一类, 和情感的正面无关. 精确率的分母是预测为正的那一列, 召回率的分母是实际为正的那一行, TN 两个公式里都不出现. 两者此消彼长: 门槛调严精确率升、召回率降. 垃圾邮件要垃圾类精确率高, 病毒检测要召回率高.
+S precrec | prtrade | 精确率与召回率的取舍 | precision-recall trade-off | 门槛严则精确率高.
+D f1avg | F1 is the harmonic mean of precision and recall: F1 = 2PR / (P + R).
+X f1avg | 调和平均被较小的数拖住: 召回 0.999、精确 0.001 时算术平均是 0.5, F1 只有 0.002. 多类别时: 宏平均 (Macro-F1) 先算各类 F1 再平均, 每类同权; 微平均 (Micro-F1) 先把各类 TP、FP、FN 加总再算, 每个样本同权; 加权平均按各类样本数给 F1 加权. 例: Macro-F1 = (2/3 + 2/3 + 0)/3 ≈ 0.44.
+S f1avg | macro | 宏平均 | macro-F1 | 每类同权.
+S f1avg | micro | 微平均 | micro-F1 | 每个样本同权.
+S f1avg | weighted | 加权平均 | class-weighted F1 | 按样本数加权.
+D devset | Hyperparameters are chosen before training; development data is used to choose them, test data only once at the end.
+X devset | 超参数是训练前人定的设置 (算法、k-NN 的 k、向量表示), 参数是训练时学出来的 (线性模型的权重). 每次看测试分数挑设置, 等于拿测试集学习, 分数会偏高, 所以另留开发集 (验证集). 训练集学参数、开发集选超参数、测试集最后用一次, 像练习、模拟考和正式考试.
+S devset | hyperp | 超参数 | hyperparameter | 训练前由人定.
+S devset | pipe | 训练流程 | model training pipeline | 测试集评估后不再回到训练.
+D pubdata | Public datasets save collection effort and allow benchmarking on the same test data.
+X pubdata | 很多任务已有公开数据集 (Hugging Face 是常用的地方). 好处是省事和可比: 大家在同一份测试数据上比分数, 叫基准测试 (benchmarking). 用之前要查四件事: 标签定义和文本类型合不合适、标注质量、版权、能不能分享.
+D probev | A trial is one run of a random experiment; the sample space Ω contains all possible outcomes; an event is a subset of Ω.
+X probev | 概率在机器学习里有两种用法: 描述世界的不确定, 描述模型的把握. 抛两枚硬币时 (H, T) 和 (T, H) 是不同的结果, 所以 Ω 有 4 个元素; 「至少一个反面」是其中 3 个组成的事件, 概率 3/4.
+S probev | trialsub | 试验 | trial | 随机实验做一次.
+S probev | omega | 样本空间 | sample space | 所有可能结果的集合.
+D evsets | Union: A or B; intersection: A and B; difference: A but not B; complement: Ω without A.
+X evsets | 骰子: {5, 6} ∪ {2, 4, 6} = {2, 4, 5, 6}; {4, 5, 6} ∩ {2, 4, 6} = {4, 6}; {4, 5, 6} \ {2, 4, 6} = {5}, 反过来是 {2}, 差集有方向. 补集常用来简化计算: 「至少一个反面」= 1 − P(没有反面) = 1 − 1/4.
+D randvar | A probability distribution assigns each outcome a value between 0 and 1, summing to 1; a random variable maps outcomes to numbers.
+X randvar | 作弊骰子 6 点 6/12、其余各 1/12, 合计 11/12, 不是概率分布. 随机变量叫变量, 其实是函数: 鸡尾酒游戏里 ⚁ 到 ⚄ 都配 8 欧, P(X = 8) = 4/6. 离散变量取值能数出来, 连续变量在区间里取任意实数; 伯努利变量只取 0 和 1, 如「某词在文档里出现没有」.
+S randvar | bern | 伯努利变量 | Bernoulli variable | 只取 0 和 1.
+S randvar | diskstet | 离散与连续 | discrete / continuous | 能不能一个个数出来.
+D condprob | P(A ∣ B) = P(A ∩ B) / P(B); Bayes' theorem: P(A ∣ B) = P(B ∣ A) P(A) / P(B).
+X condprob | 联合概率对应交集: 既是偶数又大于 4 只有 6, 概率 1/6, 恰好等于 3/6 · 2/6, 所以独立. 条件概率是把样本空间缩小到 B 再重新归一: P(6 ∣ >4) = (1/6)/(2/6) = 1/2. 贝叶斯定理由交集的两种写法推出, 把条件翻过来: 从「垃圾邮件里出现 BUY」算出「出现 BUY 的是垃圾邮件」. P(A ∣ B) 和 P(B ∣ A) 一般不同.
+S condprob | indep | 独立 | independence | 联合概率等于乘积.
+S condprob | bayessp | 贝叶斯定理 | Bayes' theorem | 把条件翻过来.
+S condprob | prior | 先验概率 | prior probability | 没有额外信息时的概率.
+D relfreq | The relative frequency, number of occurrences divided by number of trials, estimates a probability.
+X relfreq | 推理想不出来的概率只能数. 抛硬币次数越多, 估计越接近真值. 文本里一篇文档是一次试验, 数包含某词的文档数除以文档总数: egg 出现在 5 篇里的 2 篇, 估计 2/5. 条件概率同样数: 含 tomato 的 3 篇里 2 篇有 potato, 估计 2/3. 估计值 0 只说明样本里没出现, 连乘时要平滑.
+D sentprob | The chain rule writes the probability of a sentence as a product of conditional probabilities of each word given all previous words.
+X sentprob | 链式法则只是反复用条件概率的定义, 严格成立. 问题是最后几项的条件太长, 语料里几乎找不到, 相对频率没有意义. 独立假设把每个词当成互不相关, dog bites man 和 man bites dog 概率相同, 但分类够用, 朴素贝叶斯就用它; 二元假设只看前一个词, 推广后就是 n 元模型.
+S sentprob | indepass | 独立假设 | independence assumption | 词序无关.
+S sentprob | bigass | 二元假设 | bigram assumption | 只看前一个词.

@@ -654,3 +654,108 @@ DROP DPNLP2 09: 归入概念或已有术语 | W; in-batch negatives
 ZH 描述性名称 | 三种微调策略; 全量微调的问题; LoRA 的位置与效果; 嵌入模型的对比微调; SBERT 的训练目标; 负例与池化策略; 生成式 LLM 的有监督微调
 ZH 学科标准译名 | 4 位 NormalFloat; 低秩适配; 孪生网络; 均匀性; 少样本提示; 零样本提示; 序列分类; 词分类; 片段抽取; 软提示微调; 硬提示优化; 极小极大目标
 ZH 描述性名称 | Dolmino Mix; 为后训练打底; 主题领域; 格式领域; 合并权重; 弱标注三元组; 数据混合方法; 自挖负例; 针对下游任务
+
+# 2026-12-18 补 DPNLP2 10: 后训练 I, RLHF (奖励模型、策略梯度、从 REINFORCE 到 PPO 的九步).
+B posttrain | 后训练: RLHF 与 PPO | Posttraining I: RLHF (PPO) | 用人的偏好学一个奖励模型, 再用策略梯度把模型训练成助手; 从 REINFORCE 一步步推到 PPO.
+N ptbase | posttrain | 从基座模型到助手 | From Base Model to Assistant | 10:s10-why | 基座模型只会续写; 后训练把它变成有用、诚实、无害的助手. | 13 亿参数的 InstructGPT 胜过 1750 亿的 GPT-3
+N ptrecipe | posttrain | 后训练配方 | Recipes over Time · The InstructGPT Recipe | 10:s10-recipes | SFT 总在最前, 后接偏好或强化学习方法; InstructGPT 三步: SFT、奖励模型、PPO. | 示范靠人写, 偏好靠人排序 ;; Llama 3 用拒绝采样
+N ptsftdata | posttrain | SFT 数据 | What Goes into SFT Data? | 10:s10-sft | 只对回答部分算交叉熵; 数据要覆盖各种任务, 安全数据要两头都有. | 只给拒绝例子会过度拒绝 ;; 表层对齐假说: SFT 教格式和风格
+N rmpref | posttrain | 为什么要学奖励模型 | Why Learn a Reward Model? | 10:s10-rmwhy | 人直接打分不可靠, 比较两个回答容易; 从比较里学一个奖励模型. | 数据是 (提示, 选中, 拒绝) ;; 排好 K 个回答得到 K(K−1)/2 对
+N btmodel | posttrain | Bradley-Terry 模型 | The Bradley-Terry Model | 10:s10-bt | 谁被选中只取决于分数差: P = σ(r_c − r_r); 奖励模型按最大似然训练. | 分数差 0 时损失 log 2 ;; 只有差有意义
+N rmarch | posttrain | 奖励模型的结构 | Reward Model Architecture | 10:s10-rmarch | 从 SFT 模型出发, 输出层换成线性层, 在最后一个 token 读出一个分数. | 两个回答共用同一套参数
+N rlbasic | posttrain | 强化学习与文本生成 | RL Basics · Text Generation as an RL Problem | 10:s10-rl | 智能体按策略选动作得到奖励; 语言模型是策略, 状态是前缀, 动作是下一个 token. | 转移确定、不需要折扣 ;; 奖励只在最后给一次
+N rlhfobj | posttrain | RLHF 的目标函数 | The RLHF Objective | 10:s10-obj | 最大化奖励, 同时用 KL 惩罚不离参考模型太远; 拆到每个 token 得到塑形奖励. | 防钻奖励的空子 ;; 参考模型是冻结的 SFT 模型
+N sftvsrl | posttrain | SFT 与 RL 的区别 | SFT vs. RL | 10:s10-sftrl | SFT 模仿示范答案, RL 只从自己生成的样本里学, 抬高得分高的、压低得分低的. | RL 采样不到的好答案抬不高 ;; SFT 背规则, RL 更能泛化
+N pgderiv | posttrain | 策略梯度 | The Log-Derivative Trick | 10:s10-logder | 对数导数技巧把梯度写回期望, 采样就能估计; 奖励只当一个数乘上去. | 形式同 SFT 梯度, 但乘了回报 ;; 带评论家、不带评论家、直接方法三类
+N reinforce | posttrain | REINFORCE | REINFORCE | 10:s10-reinforce | 采一批回答打分, 用分数加权的负对数似然作损失; 无偏但方差大. | 损失的数值本身没有意义 ;; 到 PPO 共九步, 只换权重 Ψₜ
+N rtgstep | posttrain | 只算后面的奖励 | Step 1: Reward-to-Go | 10:s10-rtg | 一个 token 影响不了之前的奖励, 权重只算从它往后的部分. | 去掉的项期望为零, 只添噪声
+N basecritic | posttrain | 基线与价值模型 | Prefix-Based Baselines · Value Model (Critic) | 10:s10-base | 减去只看前缀的基线, 期望不变而方差降低; 最自然的基线是价值, 由评论家估计. | 基线不能依赖 yₜ ;; 评论家在每个位置输出一个数
+N advtd | posttrain | 优势: 蒙特卡洛与 TD | Advantage · Monte Carlo vs. TD | 10:s10-adv | 优势是选这个 token 比平均好多少; 蒙特卡洛无偏但噪声大, TD 噪声小但有偏. | Canberra +0.35, Sydney −0.55
+N gaestep | posttrain | 广义优势估计 | Generalized Advantage Estimation | 10:s10-gae | 把以后各步的 TD 误差按 λᵏ 递减相加; λ = 0 是 TD, λ = 1 是蒙特卡洛. | 递推 Âₜ = δₜ + λÂₜ₊₁ ;; 常用 0.95
+N critictrain | posttrain | 训练价值模型 | Training the Value Model | 10:s10-critic | 评论家用均方误差回归, 目标是旧估计加优势, 每批算一次当常数. | 学到「写出 Sydney 之后就没希望了」
+N impsamp | posttrain | 重复使用样本与重要性采样 | Reusing Rollouts · Importance Sampling | 10:s10-reuse | 同一批样本多走几步时, 用新旧策略的概率比修正. | 每个 token 只用自己的比值, 是近似 ;; 新旧策略接近时才可靠
+N surrobj | posttrain | 替代目标 | The Surrogate Objective | 10:s10-surr | 对它求导正好得到重要性采样的梯度; 只在旧策略附近可信, 所以要限制步幅. | 没有刹车, 会把概率一直推上去
+N trpostep | posttrain | 信任域 (TRPO) | Step 8: Trust Regions (TRPO) | 10:s10-trpo | 约束新旧策略的 KL 不超过 δ; 需要二阶信息, 对大模型太贵. | 这里的 KL 比的是上一轮策略
+N ppoclip | posttrain | 截断 (PPO) | Step 9: Clipping (PPO) | 10:s10-clip | 比值朝好的方向越出 [1−ε, 1+ε] 后目标变平; 取 min 保证走错方向总有梯度. | 只要一阶优化器 ;; 截断不是硬约束
+N ppoloop | posttrain | PPO 的完整流程 | PPO for RLHF: The Full Loop | 10:s10-loop | 采样、算塑形奖励、GAE 算优势、更新评论家和策略; 显存里同时有四个模型. | 截断管一轮之内, KL 惩罚管整个训练 ;; GRPO 去掉评论家, DPO 去掉采样
+N ppoprac | posttrain | PPO 的实践 | PPO in Practice | 10:s10-practice | 效果依赖归一化、价值截断、动态 KL 系数等细节; 对齐税用混入预训练梯度缓解. | 对齐后普通 NLP 测试变差
+E ptbase > ptrecipe | 后训练有多种配方.
+E sftgen > ptsftdata | SFT 回顾.
+E ptrecipe > ptsftdata | 配方的第一步是 SFT.
+E ptrecipe > rmpref | 第二步训练奖励模型.
+E rmpref > btmodel | 用 Bradley-Terry 模型从比较里学分数.
+E btmodel > rmarch | 模型结构决定分数从哪里读出.
+E ptsftdata > rmarch | 奖励模型从 SFT 模型初始化.
+E rlbasic > rlhfobj | 目标是让期望回报最大.
+E rmarch > rlhfobj | 奖励来自奖励模型.
+E rlbasic ~ sftvsrl | RL 从自己的样本里学.
+E rlhfobj > pgderiv | 要优化目标就要它的梯度.
+E pgderiv > reinforce | 直接用策略梯度公式.
+E reinforce > rtgstep | 第 1 步.
+E rtgstep > basecritic | 第 2–3 步.
+E basecritic > advtd | 第 4 步.
+E advtd > gaestep | 第 5 步.
+E gaestep > critictrain | 第 6 步的目标用到优势.
+E reinforce > impsamp | 样本太贵, 想多用几次.
+E impsamp > surrobj | 替代目标给出同样的梯度.
+E surrobj > trpostep | 限制步幅的第一种办法.
+E surrobj > ppoclip | 限制步幅的第二种办法.
+E trpostep ~ ppoclip | 约束和截断两种做法.
+E ppoclip > ppoloop | 九步拼成完整流程.
+E critictrain > ppoloop | 评论家和策略交替更新.
+E ppoloop > ppoprac | 实践中的细节.
+T base model |  |  | 基座模型 | posttrain | A pretrained model that only continues text and does not follow instructions. | 只会续写的预训练模型. |  | 10:s10-why | Base model
+T rejection sampling |  |  | 拒绝采样 | posttrain | Generate K responses per prompt and keep the best one according to the reward model. | 生成 K 个回答挑最好的. |  | 10:s10-recipes
+T over-refusal |  |  | 过度拒绝 | posttrain | The model refuses harmless requests that only sound dangerous. | 见到敏感词就拒绝. |  | 10:s10-sft
+T reward model |  |  | 奖励模型 | posttrain | A model r_φ(x, y) that assigns a scalar score to a response. | 给回答打一个分数的模型. |  | 10:s10-rmwhy | RM
+T Bradley-Terry model |  |  | Bradley-Terry 模型 | posttrain | The probability that one item is preferred depends only on the score difference: σ(r_i − r_j). | 被选中的概率只看分数差. |  | 10:s10-bt | Bradley-Terry
+T agent |  |  | 智能体 | posttrain | Observes states, chooses actions according to a policy and receives rewards. | 按策略选动作的一方. | environment | 10:s10-rl | Agent
+T policy |  |  | 策略 | posttrain | Distribution over actions given the state; for LLMs the language model itself. | 给定状态选动作的分布. |  | 10:s10-rl
+T trajectory |  |  | 轨迹 | posttrain | A whole episode of states, actions and rewards. | 一整条经历. |  | 10:s10-rl
+T return |  |  | 回报 | posttrain | Sum of (possibly discounted) rewards along a trajectory. | 沿途奖励之和. |  | 10:s10-rl
+T KL penalty |  |  | KL 惩罚 | posttrain | Term β · KL(π_θ ∥ π_ref) keeping the policy close to the frozen reference model. | 防止离参考模型太远. |  | 10:s10-obj | KL
+T reward hacking |  |  | 钻奖励的空子 | posttrain | Finding outputs that the reward model scores highly but humans do not like. | 奖励模型打高分而人不喜欢. |  | 10:s10-obj
+T shaped reward |  |  | 塑形奖励 | posttrain | Per-token reward: KL term at every token plus the reward model score at the last token. | 每个 token 的 KL 项加末尾的奖励. |  | 10:s10-obj
+T critic |  |  | 评论家 | posttrain | A learned value model V_ψ estimating the expected return from a prefix. | 估计价值的模型. |  | 10:s10-base | value model
+T log-derivative trick |  |  | 对数导数技巧 | posttrain | ∇π = π ∇log π turns the gradient of an expectation back into an expectation. | 把梯度写回期望. |  | 10:s10-logder
+T REINFORCE |  |  | REINFORCE | posttrain | Policy gradient with reward-weighted negative log-likelihood; unbiased but high variance. | 分数加权的负对数似然. |  | 10:s10-reinforce
+T reward-to-go |  |  | 后续回报 | posttrain | Only the rewards from the current token onwards. | 从当前 token 往后的奖励. |  | 10:s10-rtg
+T baseline |  |  | 基线 | posttrain | A prefix-dependent value subtracted from the weight; keeps the expectation, reduces variance. | 减去不改变期望的数. |  | 10:s10-base | Baseline
+T advantage |  |  | 优势 | posttrain | How much better choosing this token is than the policy's average. | 比平均好多少. |  | 10:s10-adv | Advantage
+T GAE |  |  | 广义优势估计 | posttrain | Sum of TD errors weighted by λᵏ, interpolating between TD and Monte Carlo. | TD 误差按 λᵏ 加权求和. |  | 10:s10-gae | Generalized Advantage Estimation
+T telescoping |  |  | 裂项相消 | posttrain | For λ = 1 the intermediate values cancel and GAE becomes Monte Carlo. | 中间的价值一正一负抵消. |  | 10:s10-gae
+T importance sampling |  |  | 重要性采样 | posttrain | Reweighting samples from the old policy by the ratio of new to old probabilities. | 用新旧概率比修正. |  | 10:s10-reuse | Importance sampling
+T surrogate objective |  |  | 替代目标 | posttrain | A function whose gradient equals the importance-sampled policy gradient. | 求导得到所需梯度的函数. |  | 10:s10-surr | Surrogate objective
+T trust region |  |  | 信任域 | posttrain | Region KL(π_old ∥ π_θ) ≤ δ in which the surrogate can be trusted. | 替代目标可信的范围. |  | 10:s10-trpo | TRPO
+T PPO |  |  | 近端策略优化 | posttrain | Proximal Policy Optimization: clips the probability ratio to [1 − ε, 1 + ε]. | 截断概率比. |  | 10:s10-clip | Proximal Policy Optimization
+T alignment tax |  |  | 对齐税 | posttrain | Performance drop on standard NLP benchmarks after alignment. | 对齐后普通测试变差. |  | 10:s10-practice | Alignment tax
+M base model | ptbase
+M rejection sampling | ptrecipe
+M over-refusal | ptsftdata
+M reward model | rmpref
+M Bradley-Terry model | btmodel
+M agent | rlbasic
+M policy | rlbasic
+M trajectory | rlbasic
+M return | rlbasic
+M KL penalty | rlhfobj
+M reward hacking | rlhfobj
+M shaped reward | rlhfobj
+M critic | basecritic
+M log-derivative trick | pgderiv
+M REINFORCE | reinforce
+M reward-to-go | rtgstep
+M baseline | basecritic
+M advantage | advtd
+M GAE | gaestep
+M telescoping | gaestep
+M importance sampling | impsamp
+M surrogate objective | surrobj
+M trust region | trpostep
+M PPO | ppoclip
+M alignment tax | ppoprac
+SKIP DPNLP2 10: 本讲小结, 内容已在本讲各概念里 | 总结与展望
+ZH 描述性名称 | 后训练: RLHF 与 PPO; 从基座模型到助手; 后训练配方; SFT 数据; 为什么要学奖励模型; 奖励模型的结构; 强化学习与文本生成; SFT 与 RL 的区别; 只算后面的奖励; 基线与价值模型; 优势: 蒙特卡洛与 TD; 训练价值模型; 重复使用样本与重要性采样; PPO 的完整流程; PPO 的实践; 后续回报
+ZH 学科标准译名 | 基座模型; 后训练; 拒绝采样; 过度拒绝; 奖励模型; 智能体; 策略; 轨迹; 回报; KL 惩罚; 钻奖励的空子; 塑形奖励; 评论家; 对数导数技巧; 策略梯度; 基线; 优势; 广义优势估计; 裂项相消; 重要性采样; 替代目标; 信任域; 近端策略优化; 对齐税; RLHF 的目标函数
+DE 学科标准叫法 | Posttraining I: RLHF (PPO); From Base Model to Assistant; Recipes over Time · The InstructGPT Recipe; What Goes into SFT Data?; Why Learn a Reward Model?; The Bradley-Terry Model; RL Basics · Text Generation as an RL Problem; The RLHF Objective; SFT vs. RL; The Log-Derivative Trick; Prefix-Based Baselines · Value Model (Critic); Advantage · Monte Carlo vs. TD; Generalized Advantage Estimation; Training the Value Model; Reusing Rollouts · Importance Sampling; The Surrogate Objective; PPO for RLHF: The Full Loop; base model; rejection sampling; over-refusal; reward model; Bradley-Terry model; agent; policy; trajectory; return; KL penalty; reward hacking; shaped reward; critic; value model; log-derivative trick; reward-to-go; baseline; advantage; GAE; telescoping; importance sampling; surrogate objective; trust region; PPO; Proximal Policy Optimization; alignment tax; RM
+ZH 描述性名称 | 九步路线

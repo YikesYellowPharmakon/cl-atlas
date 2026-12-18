@@ -680,3 +680,48 @@ DROP BS 09: 补充内容, 归入概念 lflist | ABA
 ZH 描述性名称 | 死锁的四个条件; 链表的并发插入; 并发错误与死锁; 允许抢占; CAS 重试循环; 加锁插入; 参数顺序造成的环; 无锁插入; 第一个读者拿写锁
 ZH 学科标准译名 | 原子性违反; 顺序违反; 循环依赖; 无锁算法; 元锁; 加锁顺序; 哲学家就餐问题; 读写锁; 活锁; 指数退避; 占有并等待; 不可抢占; 循环等待
 DE 课件写法 | Studie zu Concurrency Bugs; Deadlock: Theorie; Lock-freie Algorithmen; Präemption ermöglichen; Verkettete Listen in C; Probleme und Lösungen
+
+# 2026-12-18 补 BS 10: 第 3 部分持久化 · 输入输出 (I/O 硬件、设备接口、轮询与中断、PIO 与 DMA、端口 I/O 与 MMIO、设备驱动).
+B io | 输入输出 | Input / Output | 设备怎样接到 CPU 上, 操作系统怎样知道设备好了、怎样传数据、怎样访问设备寄存器, 以及用驱动统一各种设备.
+N iohw | io | I/O 硬件与总线 | Hardware für I/O | 10:hw | 持久性要靠 I/O 设备; 设备通过一层层总线接到 CPU, 越近越快、越贵、能接的越少. | 内存和显卡离 CPU 近 ;; 北桥并进 CPU, 只剩 I/O Controller Hub
+N kangeraet | io | 典型设备 | Vereinfachtes Kanonisches Gerät | 10:geraet | 设备的接口是 Status、Command、Data 三个寄存器, 内部实现对操作系统不可见. | 操作系统只通过读写寄存器和设备打交道
+N pollproto | io | 基本协议与轮询 | Pseudocode für I/O Kommunikation | 10:polling | 等设备空闲、写数据、写命令、等设备做完; 空循环读状态寄存器就是轮询, 是忙等. | 先写数据再写命令 ;; 等待期间 CPU 时间浪费
+N intrpt | io | 中断 | Polling vs. Interrupts | 10:intr | 进程睡眠等待, 设备做完发中断叫醒它; CPU 计算和磁盘 I/O 可以重叠. | 快设备轮询更好, 慢设备中断更好 ;; 中断活锁: 暂时轮询或中断合并
+N dmaxfer | io | PIO 与 DMA | Programmed I/O vs. Direct Memory Access | 10:dma | PIO 由 CPU 亲自搬数据; DMA 由设备自己读写内存, 完成后发中断. | DMA 省的是 CPU 时间, 不是传输时间 ;; DMA 控制器或 Bus Mastering
+N portmmio | io | 端口 I/O 与内存映射 I/O | Port I/O vs. Memory-Mapped I/O | 10:addr | 端口 I/O 用专门的 in、out 指令; 内存映射 I/O 让设备寄存器占一段物理地址, 用普通访存指令. | 两者都只能由内核使用 ;; MMIO 是 CPU 访问设备, DMA 是设备访问内存
+N devdrv | io | 设备驱动 | Unterstützung diverser Geräte | 10:treiber | 上层只认统一接口, 每种设备由自己的驱动翻译成寄存器操作. | 驱动约占 Linux 源码的 70% ;; 是系统崩溃的主要来源之一
+E iohw > kangeraet | 先看设备怎样接上来, 再看它的接口.
+E kangeraet > pollproto | 协议就是读写这三个寄存器.
+E spinlock ~ pollproto | 轮询和自旋锁一样是忙等.
+E pollproto > intrpt | 用中断代替空循环.
+E twophase ~ intrpt | 先轮询一会再睡眠, 和两阶段等待同一个想法.
+E intrpt > dmaxfer | DMA 完成后用中断通知.
+E kangeraet > portmmio | 寄存器要用某种指令访问.
+E modes > portmmio | 访问设备是特权操作.
+E kangeraet > devdrv | 驱动把统一接口翻译成寄存器操作.
+E abstr > devdrv | 驱动是抽象的一层.
+T Persistenz | die |  | 持久性 | io | Daten bleiben nach Programmende und Stromausfall erhalten. | 程序结束、断电之后数据还在. |  | 10:hw
+T Bus | der | Busse | 总线 | io | Verbindung, über die Geräte an die CPU angeschlossen sind. | 把设备接到 CPU 的连接. |  | 10:hw
+T Geräteregister | das | Geräteregister | 设备寄存器 | io | Status-, Command- und Data-Register als Schnittstelle eines Geräts. | 设备接口的三个寄存器. |  | 10:geraet
+T Polling | das |  | 轮询 | io | Die CPU liest wiederholt das Statusregister, bis das Gerät bereit ist. | CPU 反复读状态寄存器. | Interrupt | 10:polling
+T Interrupt | der | Interrupts | 中断 | io | Signal des Geräts, das das Betriebssystem nach Abschluss einer Anfrage benachrichtigt. | 设备做完后通知操作系统的信号. | Polling | 10:intr
+T DMA |  |  | 直接内存访问 | io | Direct Memory Access: das Gerät liest und schreibt Daten selbst im Speicher. | 设备自己读写内存. | PIO | 10:dma | Direct Memory Access
+T PIO |  |  | 程序控制 I/O | io | Programmed I/O: die CPU kopiert die Daten selbst in das Datenregister. | CPU 亲自搬数据. | DMA | 10:dma | Programmed I/O
+T Memory-Mapped I/O |  |  | 内存映射 I/O | io | Geräteregister belegen physische Adressen und werden mit normalen Speicherbefehlen angesprochen. | 设备寄存器占物理地址. | Port I/O | 10:addr | MMIO
+T Port I/O |  |  | 端口 I/O | io | Geräte haben eigene Portnummern und werden mit den Befehlen in und out angesprochen. | 用 in、out 指令访问端口. | Memory-Mapped I/O | 10:addr
+T Gerätetreiber | der | Gerätetreiber | 设备驱动 | io | Software, die die einheitliche Schnittstelle in Registeroperationen eines Geräts übersetzt. | 把统一接口翻译成寄存器操作. |  | 10:treiber
+M Persistenz | iohw
+M Bus | iohw
+M Geräteregister | kangeraet
+M Polling | pollproto
+M Interrupt | intrpt
+M DMA | dmaxfer
+M PIO | dmaxfer
+M Memory-Mapped I/O | portmmio
+M Port I/O | portmmio
+M Gerätetreiber | devdrv
+SKIP BS 10: 上一讲小结和测验, 内容已在 BS 09 各概念里 | 回顾与小测验
+SKIP BS 10: 本讲小结, 内容已在本讲各概念里 | 小结
+ZH 描述性名称 | I/O 硬件与总线; 典型设备; 基本协议与轮询; 端口 I/O 与内存映射 I/O; 程序控制 I/O
+ZH 学科标准译名 | 输入输出; 中断; 设备驱动; 持久性; 总线; 设备寄存器; 轮询; 直接内存访问; 内存映射 I/O; 端口 I/O
+DE 课件写法 | Input / Output; Hardware für I/O; Vereinfachtes Kanonisches Gerät; Pseudocode für I/O Kommunikation; Polling vs. Interrupts; Programmed I/O vs. Direct Memory Access; Port I/O vs. Memory-Mapped I/O; Unterstützung diverser Geräte; Direct Memory Access; Programmed I/O; MMIO; Port I/O

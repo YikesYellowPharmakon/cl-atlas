@@ -780,3 +780,107 @@ DROP SP 10: 记号, 归入 kmeans / knn | k
 ZH 描述性名称 | 其他类型; 文档层分类; 更新质心; 词层分类; 机器学习在 AI 中的位置; k 的选择; K-means 的局限; 监督学习三步; 机器学习导论; 无监督学习与监督学习; 聚类类型
 ZH 学科标准译名 | 机器学习; 聚类; 独热编码; 欧氏距离; K-means 算法; 分类与回归; k 近邻分类; 泛化; 深度学习; 大语言模型; 无监督学习; 监督学习; 硬聚类; 软聚类; 层次聚类; K 均值; 质心; 肘部法; 离群点; 分类; 回归; 实例; 训练数据; k 近邻; 多数投票
 DE 课件写法 | Introduction to Machine Learning; generalization; unsupervised learning; supervised learning; one-hot encoding; Euclidean distance; k-means; centroid; outlier; classification; instance; training data; k-nearest neighbors; majority vote
+
+# 2026-12-18 补 SP 11: 模型评估 (过拟合、准确率、精确率与召回率、F1 与平均、开发集) 和概率论基础 (事件、随机变量、条件概率、相对频率、句子的概率).
+N genover | mlb | 泛化与过拟合 | Generalization · The Risk of Overfitting | 11:overfit | 目标是在没见过的数据上也预测对; 训练数据上好、新数据上差就是过拟合. | 整句背诵的模型训练准确率也是 100% ;; 名字和情感的虚假相关
+N testacc | mlb | 测试数据与准确率 | Data Splits · Test Data · Accuracy | 11:acc | 留出训练时不看的测试数据; 准确率 = 预测对的条数 ÷ 总条数. | 错误率 = 1 − 准确率 ;; 类别不平衡时准确率会骗人
+N precrec | mlb | 精确率与召回率 | Precision & Recall | 11:pr | 精确率 TP/(TP+FP) 看乱报, 召回率 TP/(TP+FN) 看漏报; 每一类各算一次. | 两者此消彼长 ;; 垃圾邮件看重精确率, 病毒检测看重召回率
+N f1avg | mlb | F1 与跨类别平均 | F1-Score · One number to rule them all | 11:f1 | F1 是精确率和召回率的调和平均; 多类别时用宏平均、微平均或加权平均. | 调和平均被较小的数拖住 ;; 宏平均每类同权, 微平均每个样本同权
+N devset | mlb | 超参数与开发集 | Hyperparameters · Development Data | 11:dev | 超参数在训练前由人定; 在开发集上选超参数, 测试集只在最后用一次. | 参数从数据里学 ;; 80/10/10 或 60/20/20
+N pubdata | mlb | 公开数据集 | Public Datasets | 11:data | 公开数据集省去收集的工夫, 并让大家在同一份测试数据上比较 (基准测试). | 先查标签定义、标注质量、版权和能否分享
+N probev | mlb | 试验、样本空间与事件 | Why Probabilities? · The first definitions | 11:prob | 试验做一次得到一个结果; 所有结果组成样本空间 Ω, 事件是 Ω 的子集. | 两枚硬币 Ω 有 4 个元素 ;; 概率既描述世界也描述模型的把握
+N evsets | mlb | 事件的集合运算 | Talking about sets | 11:sets | 事件可以求并、交、差和补; 补集常用来简化计算. | P(Aᶜ) = 1 − P(A) ;; 差集有方向
+N randvar | mlb | 概率分布与随机变量 | Probability Distributions · Random variables | 11:rv | 分布给每个结果一个 0 到 1 的数且总和为 1; 随机变量是给结果配数的函数. | 离散、连续 ;; 伯努利变量只取 0 和 1
+N condprob | mlb | 联合概率与条件概率 | Joint Probabilities · Conditional Probability | 11:cond | 联合概率是同时发生的概率; P(A ∣ B) = P(A ∩ B)/P(B); 贝叶斯定理把条件翻过来. | 独立: 联合概率等于乘积 ;; P(A ∣ B) 和 P(B ∣ A) 一般不等
+N relfreq | mlb | 用相对频率估计概率 | Estimating probabilities with relative frequencies | 11:est | 发生次数 ÷ 试验次数估计概率; 文本里一篇文档算一次试验. | 数文档数, 不数出现次数 ;; 估计值 0 不等于不可能
+N sentprob | mlb | 句子的概率 | Probability of a sentence | 11:sent | 链式法则把句子概率拆成条件概率的乘积; 估计不了时做独立或二元假设. | 链式法则严格成立 ;; 独立假设下词序无关 ;; 二元假设推广成 n 元模型
+E knn > genover | 用 k 近邻的例子讲泛化.
+E genover > testacc | 检验泛化需要留出测试数据.
+E testacc > precrec | 准确率在不平衡数据上不够用.
+E tageval ~ precrec | 同样的指标, 第 7 讲用在词性标注上.
+E precrec > f1avg | F1 把两个数合成一个.
+E testacc > devset | 选超参数不能偷看测试集.
+E datasplit ~ devset | 训练、开发、测试三份数据.
+E testacc > pubdata | 公开数据集提供共同的测试数据.
+E probev > evsets | 事件是集合, 可以做集合运算.
+E probev > randvar | 分布给结果分配概率.
+E evsets > condprob | 联合概率对应交集.
+E condprob > relfreq | 条件概率同样靠数来估计.
+E randvar > relfreq | 一个词出现与否是伯努利变量.
+E condprob > sentprob | 链式法则反复用条件概率的定义.
+E ngram > sentprob | 二元假设对应二元组.
+T overfitting |  |  | 过拟合 | mlb | A model performs well on training data but poorly on unseen data. | 训练数据上好、新数据上差. | generalization | 11:overfit | Overfitting
+T spurious correlation |  |  | 虚假相关 | mlb | A pattern in the training data that has no real relation to the label. | 训练数据里碰巧出现、和标签无关的规律. |  | 11:overfit
+T evaluation metric |  |  | 评估指标 | mlb | A number that quantifies how good a model is; different metrics define good differently. | 量化模型好坏的数. |  | 11:acc | Evaluationsmetriken
+T gold label |  |  | 黄金标签 | mlb | The correct label assigned by human annotators; also called ground truth. | 人标的标准答案. | prediction | 11:acc | Gold labels; ground truth
+T error rate |  |  | 错误率 | mlb | Share of wrong predictions, 1 − accuracy. | 预测错的比例. | accuracy | 11:acc | Fehlerrate
+T precision-recall trade-off |  |  | 精确率与召回率的取舍 | mlb | Raising precision usually lowers recall and vice versa. | 一个升另一个降. |  | 11:pr | Precision-Recall-Trade-off
+T F1 score |  |  | F1 分数 | mlb | Harmonic mean of precision and recall. | 精确率和召回率的调和平均. |  | 11:f1 | F1-Maß; F1
+T harmonic mean |  |  | 调和平均 | mlb | Mean that is pulled towards the smaller of the values. | 被较小的数拖住的平均. |  | 11:f1 | harmonisches Mittel
+T macro-F1 |  |  | 宏平均 F1 | mlb | Average of the per-class F1 scores; every class counts equally. | 各类 F1 的平均. | micro-F1 | 11:f1 | Macro-F1
+T micro-F1 |  |  | 微平均 F1 | mlb | F1 computed from TP, FP and FN summed over all classes; every instance counts equally. | 先把各类计数加总再算. | macro-F1 | 11:f1 | Micro-F1
+T class-weighted F1 |  |  | 加权平均 F1 | mlb | Per-class F1 scores weighted by the number of instances of each class. | 按各类样本数加权. |  | 11:f1
+T hyperparameter |  |  | 超参数 | mlb | Setting chosen before training, e.g. the algorithm or k in k-NN. | 训练前由人定的设置. | parameter | 11:dev | Hyperparameter
+T parameter |  |  | 参数 | mlb | Value learned from the data during training, e.g. the weights of a linear model. | 训练时从数据学到的值. | hyperparameter | 11:dev | Parameter
+T benchmarking |  |  | 基准测试 | mlb | Comparing models on the same public test data. | 在同一份公开测试数据上比较. |  | 11:data | Benchmarking
+T trial |  |  | 试验 | mlb | One execution of a random experiment. | 随机实验做一次. |  | 11:prob | Versuch
+T sample space |  |  | 样本空间 | mlb | Set Ω of all possible outcomes. | 所有可能结果的集合. | event | 11:prob | Ergebnismenge
+T event |  |  | 事件 | mlb | A subset of the sample space. | 样本空间的子集. | sample space | 11:prob | Ereignis
+T union |  |  | 并集 | mlb | Outcomes in A or in B. | 属于 A 或属于 B. | intersection | 11:sets | Vereinigung
+T intersection |  |  | 交集 | mlb | Outcomes in both A and B. | 同时属于 A 和 B. | union | 11:sets | Schnittmenge
+T difference |  |  | 差集 | mlb | Outcomes in A but not in B. | 在 A 里但不在 B 里. |  | 11:sets | Differenz
+T complement |  |  | 补集 | mlb | All outcomes of Ω that are not in A. | Ω 里除去 A 剩下的. |  | 11:sets | Komplement
+T probability distribution |  |  | 概率分布 | mlb | Assigns each outcome a number between 0 and 1 so that all sum to 1. | 每个结果一个 0 到 1 的数, 总和为 1. |  | 11:rv | Wahrscheinlichkeitsverteilung
+T random variable |  |  | 随机变量 | mlb | A function that maps each outcome to a number. | 给每个结果配一个数的函数. |  | 11:rv | Zufallsvariable
+T discrete |  |  | 离散 | mlb | Taking countably many values. | 取值可以一个个数出来. | continuous | 11:rv | diskret
+T continuous |  |  | 连续 | mlb | Taking any real value in an interval. | 在区间里取任意实数. | discrete | 11:rv | stetig
+T Bernoulli variable |  |  | 伯努利变量 | mlb | Random variable that only takes the values 0 and 1. | 只取 0 和 1. |  | 11:rv | Bernoulli-Variable
+T joint probability |  |  | 联合概率 | mlb | Probability that two events happen together, P(A ∩ B). | 两件事同时发生的概率. | conditional probability | 11:cond | gemeinsame Wahrscheinlichkeit
+T independence |  |  | 独立 | mlb | P(A ∩ B) = P(A) · P(B). | 联合概率等于乘积. |  | 11:cond | Unabhängigkeit
+T conditional probability |  |  | 条件概率 | mlb | P(A ∣ B) = P(A ∩ B) / P(B). | 已知 B 发生时 A 的概率. | prior probability | 11:cond | bedingte Wahrscheinlichkeit
+T prior probability |  |  | 先验概率 | mlb | Probability P(A) without additional information. | 没有额外信息时的概率. | conditional probability | 11:cond | A-priori-Wahrscheinlichkeit
+T Bayes' theorem |  |  | 贝叶斯定理 | mlb | P(A ∣ B) = P(B ∣ A) P(A) / P(B). | 把条件翻过来. |  | 11:cond | Satz von Bayes
+T relative frequency |  |  | 相对频率 | mlb | Number of occurrences divided by the number of trials. | 发生次数除以试验次数. |  | 11:est | relative Häufigkeit
+T chain rule |  |  | 链式法则 | mlb | Joint probability of a sequence as a product of conditional probabilities. | 把联合概率拆成条件概率之积. |  | 11:sent | Kettenregel
+T independence assumption |  |  | 独立假设 | mlb | Each word is assumed independent of the others. | 假设每个词互不相关. | bigram assumption | 11:sent | Unabhängigkeitsannahme
+T bigram assumption |  |  | 二元假设 | mlb | Each word depends only on the previous word. | 每个词只看前一个词. | independence assumption | 11:sent | Bigramm-Annahme
+M overfitting | genover
+M spurious correlation | genover
+M evaluation metric | testacc
+M gold label | testacc
+M error rate | testacc
+M precision-recall trade-off | precrec
+M F1 score | f1avg
+M harmonic mean | f1avg
+M macro-F1 | f1avg
+M micro-F1 | f1avg
+M class-weighted F1 | f1avg
+M hyperparameter | devset
+M parameter | devset
+M benchmarking | pubdata
+M trial | probev
+M sample space | probev
+M event | probev
+M union | evsets
+M intersection | evsets
+M difference | evsets
+M complement | evsets
+M probability distribution | randvar
+M random variable | randvar
+M discrete | randvar
+M continuous | randvar
+M Bernoulli variable | randvar
+M joint probability | condprob
+M independence | condprob
+M conditional probability | condprob
+M prior probability | condprob
+M Bayes' theorem | condprob
+M relative frequency | relfreq
+M chain rule | sentprob
+M independence assumption | sentprob
+M bigram assumption | sentprob
+DROP SP 11: 德语写法, 已收录为英文术语的其他写法 | A-priori-Wahrscheinlichkeit; Benchmarking; Bernoulli-Variable; Bigramm-Annahme; Differenz; Ereignis; Ergebnismenge; Evaluationsmetriken; F1-Maß F1; Fehlerrate; Gold labels; Hyperparameter; Kettenregel; Komplement; Macro-F1; Micro-F1; Overfitting; Parameter; Precision-Recall-Trade-off; Satz von Bayes; Schnittmenge; Unabhängigkeit; Unabhängigkeitsannahme; Vereinigung; Versuch; Wahrscheinlichkeitsverteilung; Zufallsvariable; bedingte Wahrscheinlichkeit; diskret; gemeinsame Wahrscheinlichkeit; harmonisches Mittel; relative Häufigkeit; stetig
+DROP SP 11: 德语写法, 已收录为术语 development data / generalization | Entwicklungsdaten / Validierungsdaten; Generalisierung
+ZH 描述性名称 | 泛化与过拟合; 测试数据与准确率; F1 与跨类别平均; 超参数与开发集; 试验、样本空间与事件; 事件的集合运算; 概率分布与随机变量; 联合概率与条件概率; 用相对频率估计概率; 精确率与召回率的取舍; 宏平均 F1; 微平均 F1; 加权平均 F1; 独立假设; 二元假设
+ZH 学科标准译名 | 过拟合; 虚假相关; 评估指标; 黄金标签; 错误率; F1 分数; 调和平均; 超参数; 参数; 基准测试; 试验; 样本空间; 事件; 并集; 交集; 差集; 补集; 概率分布; 随机变量; 离散; 连续; 伯努利变量; 联合概率; 独立; 条件概率; 先验概率; 贝叶斯定理; 相对频率; 链式法则; 公开数据集; 句子的概率
+DE 学科标准叫法 | overfitting; spurious correlation; evaluation metric; gold label; error rate; precision-recall trade-off; F1 score; harmonic mean; macro-F1; micro-F1; class-weighted F1; hyperparameter; parameter; benchmarking; trial; sample space; event; union; intersection; difference; complement; probability distribution; random variable; discrete; continuous; Bernoulli variable; joint probability; independence; conditional probability; prior probability; Bayes' theorem; relative frequency; chain rule; independence assumption; bigram assumption

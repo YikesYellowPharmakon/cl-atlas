@@ -692,3 +692,75 @@ M Faithfulness | faithful
 ZH 描述性名称 | 多步检索器; 抽取式阅读器; 生成式阅读器; 问答系统的分类; 问答的基本架构; 机器阅读理解与开放域问答; 问题类型与问题分类; 问答的评估; 对话系统的发展阶段; 领域分类与意图识别; 正确性与忠实性
 ZH 学科标准译名 | 问答; 多事实推理; 检索器–阅读器; 词项不匹配; 稠密检索器; 错误分析; 对话式问答; 幻觉; 机器阅读理解; 开放域问答; 问题分类; 稀疏检索器; 共同基础; 意图识别; 领域分类; 正确性; 忠实性; 符号式问答与神经式问答
 DE 学科标准叫法 | iterative retriever; Correctness and Faithfulness; Dense Retriever; Error Analysis; Chatbots; Intent Detection; dense retriever; sparse retriever; intent detection; domain classification
+
+# 2026-12-18 补 IE 12: 论辩挖掘 (论辩单元与关系、立场、框架与质量、证据、论证模型、评测).
+B argm | 论辩挖掘 | Argument Mining | 从文本里找出论辩单元、它们的角色和支持攻击关系; 立场、框架、质量评估和论证模型.
+N amintro | argm | 论辩挖掘的任务 | Campus policy example | 12:lib | 找出片段、它们的角色 (主张、前提、反对意见) 和连线 (支持、攻击), 输出一张论证图. | 同一句话可以身兼前提和结论 ;; 套路同 NER 加关系抽取
+N postfact | argm | 为什么需要论辩挖掘 | Causes of the post-factual age | 12:why | 过滤气泡和回音室让人只看到一面; 论辩挖掘把正反理由抽出来并排给人看. | 过滤气泡是算法造成的, 回音室是人造成的 ;; 生成模型不会主动质疑前提
+N argdef | argm | 论证与论辩 | What is argumentation? | 12:arg | 论证是结论加支持它的前提; 论辩是用论证去说服、达成一致的活动, 是可废止的. | 语言的、社会的、理性的 ;; 逻辑、修辞、论辩三个质量维度 ;; 主张通常是主观陈述
+N amtasks | argm | 计算论辩学的任务 | Overview of NLP tasks in computational argumentation | 12:tasks | 八个任务: 单元、关系、立场、框架、质量, 以及改进、生成和改写; 标准流水线三步. | 过滤 → 识别单元 → 识别关系 ;; 流水线的错误往下传
+N argunit | argm | 识别论辩单元 | Task 1: Identifying the units of an argument | 12:unit | 先切分出论辩单元, 再给每个单元分类 (结论、前提); 切分常当成 BIO 序列标注. | 角色要看和别的句子的关系 ;; 省略的前提标不出来 ;; 语篇标记不进单元
+N argrel | argm | 识别论辩关系 | Task 2: Identifying relations between units or arguments | 12:rel | 判断两个单元有没有关系, 是支持还是攻击; 攻击分反驳和削弱. | 反驳打结论, 削弱打推理 ;; 逐对分类或图优化 ;; 绝大多数对没有关系
+N mstrel | argm | 用最大生成树找关系 | MST-based relation identification | 12:mst | 几个分类器的概率合成边权, 求最大生成树, 保证输出是以中心主张为根的树. | 有向图用 Chu-Liu-Edmonds ;; 同基于图的依存分析
+N promptrel | argm | 用提示做关系分类 | Prompting-based relation identification | 12:prompt | 4-shot 提示: 给出 Arg1、Arg2, 让模型填 attack 或 support. | 假设两个论证已知有关系 ;; 只做分类不做检测
+N stancedet | argm | 立场识别 | Task 3: Detecting an argument’s stance on an issue | 12:stance | 判断文本对给定目标是赞成还是反对; 输入必须同时有文本和目标. | 立场不等于情感 ;; 关系是单元对单元, 立场是作者对议题
+N framequal | argm | 框架与论证质量 | Tasks 4–5: Framing and argument quality | 12:frame | 框架是谈话题时强调的方面; 质量评估用打分或两两比较. | 有框架清单用分类, 没有用聚类 ;; 质量按逻辑、修辞、论辩分层
+N arggen | argm | 改进与生成论证 | Tasks 6–8: Improving, creating, rewriting | 12:gen | 改写论证让它更好, 从议题生成论辩文本, 或生成反论证. | 不在本课范围 ;; 改写不能编造证据
+N evidence | argm | 理由、证据与因果 | Reasons and evidence · Causality | 12:evid | 理由回答为什么, 证据是可查证的材料; because 可以是说服、辩护或解释. | 证言、统计、轶事 ;; 解释不算论辩
+N argmodel | argm | 论证模型 | Argument models | 12:model | 规定标哪些单元和关系类型, 相当于抽取任务的 schema; 选哪个看体裁和用途. | 联合与汇聚的检验: 拿掉一个前提 ;; Toulmin、Walton、Freeman、Stab ;; Dung 只看攻击
+N ameval | argm | 评测与错误分析 | Evaluation and error analysis | 12:eval | 片段按精确匹配或词重叠评, 各层分开评; 单元召回率是关系召回率的上限. | 句子级标注快, 片段级标注准 ;; 带标签的关系要求最严
+E iedef > amintro | 论辩挖掘也是信息抽取.
+E rxtask > amintro | 关系换成支持和攻击.
+E amintro > argdef | 先说清什么是论证.
+E argdef > postfact | 理解论辩才谈得上它的用处.
+E amintro > amtasks | 把总任务拆成几个子任务.
+E amtasks > argunit | 流水线第一步识别单元.
+E iob > argunit | 切分用 BIO 序列标注.
+E argunit > argrel | 关系连在单元之间.
+E argrel > mstrel | 用图优化一次求出整张图.
+E argrel > promptrel | 用大模型提示做关系分类.
+E amtasks > stancedet | 任务 3.
+E argrel ~ stancedet | 关系是单元对单元, 立场是作者对议题.
+E opframe ~ stancedet | 立场不等于情感.
+E amtasks > framequal | 任务 4 和 5.
+E amtasks > arggen | 任务 6 到 8.
+E argunit > evidence | 前提可以是理由或证据.
+E argdef > argmodel | 模型规定论证由哪些部分组成.
+E argrel > argmodel | 模型同时规定关系类型.
+E fscore > ameval | 词重叠 F1 照常计算.
+E argrel > ameval | 关系的评测依赖单元的评测.
+T claim |  |  | 主张 | argm | The position the author wants the reader to accept. | 作者想让读者接受的立场. | premise | 12:lib | Claim
+T premise |  |  | 前提 | argm | A reason that supports a conclusion or another premise. | 支持结论或另一个前提的理由. | claim | 12:lib | Premise
+T objection |  |  | 反对意见 | argm | Opposes the claim itself or part of the argument for it. | 反对主张或它的一部分论证. |  | 12:lib | Objection
+T filter bubble |  |  | 过滤气泡 | argm | Recommendation algorithms show users content based on their past behaviour. | 算法按过去的行为推荐内容. | echo chamber | 12:why | Filter bubble
+T echo chamber |  |  | 回音室 | argm | People mainly exchange content with like-minded people. | 只和想法相同的人互相转发. | filter bubble | 12:why | Echo chamber
+T argument |  |  | 论证 | argm | A conclusion together with the premises that support it. | 结论加支持它的前提. | argumentation | 12:arg | Argument
+T argumentation |  |  | 论辩 | argm | The activity of using arguments to persuade, agree or deliberate. | 用论证去说服的活动. | argument | 12:arg | Argumentation
+T argumentative unit |  |  | 论辩单元 | argm | A contiguous text span that directly or indirectly supports or attacks a stance. | 支持或攻击某个立场的一段连续文本. | ADU | 12:unit | Argumentative unit
+T ADU |  |  | 论辩语篇单元 | argm | Argumentative discourse unit, including spans with rhetorical or background function. | 还包括起修辞或背景作用的片段. | argumentative unit | 12:unit | argumentative discourse unit
+T enthymeme |  |  | 省略式论证 | argm | An argument with an unstated premise. | 有前提没说出来的论证. |  | 12:unit | Enthymeme
+T rebuttal |  |  | 反驳 | argm | An attack on the conclusion of an argument. | 攻击论证的结论. | undercutter | 12:rel | Rebuttal
+T undercutter |  |  | 削弱 | argm | An attack on the inference from premises to conclusion. | 攻击前提到结论的推理. | rebuttal | 12:rel | Undercutter
+T stance |  |  | 立场 | argm | Being for or against a target, sometimes neutral. | 对某个目标赞成或反对. |  | 12:stance | Stance
+T framing |  |  | 框架 | argm | The aspect emphasized when talking about a topic. | 谈话题时强调的方面. |  | 12:frame | Framing
+T argument model |  |  | 论证模型 | argm | Defines which unit and relation types are annotated. | 规定标哪些单元和关系类型. |  | 12:model | Argument model
+M claim | amintro
+M premise | amintro
+M objection | amintro
+M filter bubble | postfact
+M echo chamber | postfact
+M argument | argdef
+M argumentation | argdef
+M argumentative unit | argunit
+M ADU | argunit
+M enthymeme | argunit
+M rebuttal | argrel
+M undercutter | argrel
+M stance | stancedet
+M framing | framequal
+M argument model | argmodel
+DROP IE 12: 任务 1 的两个步骤, 归入概念 argunit | Segmentation; Classification
+DROP IE 12: 两种论证结构, 归入概念 argmodel 的子概念 | linked; convergent
+ZH 描述性名称 | 论辩挖掘的任务; 论证与论辩; 计算论辩学的任务; 框架与论证质量; 改进与生成论证; 论辩语篇单元; 三种角色; 三个质量维度; 三类证据; 联合结构; 汇聚结构; Toulmin 模型; 论证质量
+ZH 学科标准译名 | 论辩挖掘; 主张; 前提; 反对意见; 过滤气泡; 回音室; 论证; 论辩; 省略式论证; 反驳; 削弱; 立场; 框架; 论证模型; 可废止; 切分; 分类
+DE 学科标准叫法 | Argument Mining; claim; premise; objection; filter bubble; echo chamber; argument; argumentation; argumentative unit; argumentative discourse unit; enthymeme; rebuttal; undercutter; stance; framing; argument model; argument quality; defeasible; logic / rhetoric / dialectic; claim / premise / objection; testimony / statistics / anecdote

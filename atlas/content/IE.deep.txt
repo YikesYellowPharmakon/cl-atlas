@@ -512,3 +512,46 @@ D halluc | Hallucination: the system generates a plausible-sounding but unsuppor
 X halluc | 问「谁获得了诺贝尔人工智能奖」, 系统答 Hinton: 问题前提错误, 模型顺着前提编, 又和真实事实 (Hinton 2024 年获诺贝尔物理学奖) 拼在一起. 缓解办法是看置信度 (首都问题 99%, 冷门问题 12%) 并据此拒答, 或训练模型在没把握时说「我不知道」.
 D faithful | Correctness: is the answer objectively correct; Faithfulness: is the answer supported by the retrieved evidence.
 X faithful | 文档说柏林是德国首都, 答「柏林」既正确又忠实. 答案多说「柏林有 500 万居民」, 文档里没有, 所以不忠实; 这个数字还碰巧是错的 (约 390 万). 即使数字改对, 它仍然不忠实. RAG 系统更看重忠实性, 每句话都应能在证据里找到出处.
+
+D amintro | Argument mining extracts argumentative spans, their roles (claim, premise, objection) and the support and attack relations between them.
+X amintro | 校园例子三句: 图书馆应开到午夜是主张, 学生需要地方自习是支持它的前提, 「However, 要多花人工」是作者自己承认的反对意见. 输出是一张和原文位置对得上的图, 下游系统可以回答「支持这个主张的理由有哪些」. 套路和实体识别加关系抽取相同, 只是实体换成整句话.
+S amintro | roles | 三种角色 | claim / premise / objection | 主张、前提、反对意见.
+D postfact | Filter bubbles and echo chambers are causes of the post-factual age; argument mining can show reasons for and against side by side.
+X postfact | 过滤气泡是推荐算法造成的, 回音室是人自己只和想法相同的人交流. 生成式模型的目标是完成交代的任务: 问「怎么说服父母」它就帮你说服, 不问该不该. 想培养批判性思考, 需要能显式处理论证的方法, 这就是计算论辩学.
+D argdef | An argument is a conclusion together with premises; argumentation is the use of arguments to persuade, agree or deliberate.
+X argdef | 论辩是语言的、社会的、理性的活动. 它是可废止的: 前提成立只让结论更可信, 新信息可能推翻它. 好论证有逻辑、修辞、论辩三个维度. 主张通常是主观陈述, 所以主观性识别可以作预备步骤.
+S argdef | defeas | 可废止 | defeasible | 新信息可能推翻结论.
+S argdef | qualdim | 三个质量维度 | logic / rhetoric / dialectic | 逻辑、修辞、论辩.
+D amtasks | Computational argumentation covers mining, assessment and generation; the standard pipeline filters argumentative text, identifies units and then relations.
+X amtasks | 八个任务: 1 单元、2 关系、3 立场、4 框架、5 质量, 6–8 是改进、生成和改写. 1、2 回答论证长什么样, 3、4 回答站哪边、从什么角度说, 5 回答说得好不好. 流水线的老问题是错误往下传, 所以不少工作把几步联合起来做.
+D argunit | Task 1: segment the text into argumentative units and classify each unit, e.g. as conclusion or premise.
+X argunit | 切分常当逐词的 BIO 序列标注, 用双向 LSTM 两边都看; 分类是对整个片段分类. 结论和前提是角色, 单看一句话判断不了. 结论分认识的、伦理的、道义的. 省略式论证 (enthymeme) 省掉的前提标不出来. but、Moreover 这类语篇标记不进单元, 但对判断关系有用.
+S argunit | seg | 切分 | Segmentation | 分出论辩单元和其他部分.
+S argunit | cls | 分类 | Classification | 给单元一个类型.
+S argunit | enthym | 省略式论证 | enthymeme | 有前提没说出来.
+D argrel | Task 2: detect whether two units are related and classify the relation as support or attack.
+X argrel | 反驳一个论证有三个着力点: 打前提、打结论、打推理. 反驳 (rebuttal) 攻击结论, 削弱 (undercutter) 攻击前提到结论的推理. 攻击一个反对意见, 就间接支持了结论. 逐对分类简单, 但合起来可能不成树; 图优化找整体最好、结构合法的图. n 个单元有 n(n−1) 个有向对, 类别严重不平衡.
+S argrel | rebut | 反驳 | rebuttal | 攻击结论.
+S argrel | undercut | 削弱 | undercutter | 攻击推理.
+D mstrel | Classifier probabilities are combined into edge weights, and a maximum spanning tree yields the argument structure.
+X mstrel | 三步: 几个分类器分别给是否中心主张、正反方、支持攻击、有无连线的概率; 合成每条有向边的权重; 求最大生成树 (Chu-Liu-Edmonds). 这和基于图的依存分析同一个算法. 树的约束保证一个中心主张作根, 其余每个单元恰好指向一个上级.
+D promptrel | Few-shot prompting: four labelled examples followed by Arg1, Arg2 and an empty Relation field for attack or support.
+X promptrel | 不训练模型, 从训练集取 4 个例子放在前面. 顺序重要: 问的是 Arg2 对 Arg1 的作用. 这个设定假设两个论证已知有关系, 只分支持和攻击, 解决的是关系分类而不是关系检测. 联合建模单元和关系的方法效果最好.
+D stancedet | Stance is being for or against a given target; text and target are both part of the input.
+X stancedet | 「必须废除死刑」对「禁止死刑」是赞成, 对「死刑」是反对, 所以必须给出目标. 立场不等于情感: 「终身监禁可是很贵的」负面情绪针对终身监禁, 立场却是反对禁止死刑. 只对把握大的例子判断可提高准确率, 把整场辩论一起建模可以用「互相攻击的两方立场相反」这类约束.
+D framequal | Framing is the aspect emphasized when discussing a topic; argument quality is assessed by scores or pairwise comparison.
+X framequal | 同一议题可以从人的生命、经济、安全或法律角度谈. 有框架清单时用监督分类, 没有时用聚类找. 质量评估里人做比较比打绝对分数更一致. cogent、effective、reasonable 对应逻辑、修辞、论辩三个维度, acceptable、clear、relevant 是细项.
+S framequal | framesub | 框架 | framing | 强调哪个方面.
+S framequal | quality | 论证质量 | argument quality | 打分或两两比较.
+D arggen | Tasks 6–8 improve an argument, generate argumentative text, or rewrite it into a counter-argument.
+X arggen | 幻灯片标明这三个任务不在本课范围, 知道输入输出即可. 任务 6 的例子去掉口头禅、加上研究和来源, 提高的是清晰度和可接受度; 改写时不能编造证据.
+D evidence | Reasons answer why; evidence is verifiable material such as testimony, statistics or anecdotes.
+X evidence | 三类证据各有线索: 证言有人名加 said / according to, 统计有数字和 study, 轶事有第一人称和过去时. because 有三种功能: A 有争议、B 让人相信 A 是说服; A 是说话人有争议的做法是辩护; A 是公认事实是解释, 不算论辩, 是常见的误报来源.
+S evidence | evtypes | 三类证据 | testimony / statistics / anecdote | 证言、统计、轶事.
+D argmodel | An argument model defines which unit types and relation types are annotated.
+X argmodel | 联合 (linked) 和汇聚 (convergent) 的检验: 拿掉一个前提, 剩下的还能支持结论就是汇聚, 不能就是联合; 大前提加小前提总是联合的. Toulmin 看论证内部各句的作用, Walton 看推理图式, Freeman 看正反双方的往来, Stab 看议论文的三层结构. Dung 的抽象框架只看论证之间的攻击.
+S argmodel | linked | 联合结构 | linked | 前提缺一不可.
+S argmodel | convergent | 汇聚结构 | convergent | 前提各自独立支持.
+S argmodel | toulmin | Toulmin 模型 | Toulmin | 主张、事实、warrant、backing、限定词、rebuttal.
+D ameval | Units are scored by exact match or token overlap; each level is evaluated separately.
+X ameval | 精确匹配要求边界完全一致; 词重叠按词算, 例如预测 2 词全对、标准 3 词时 F1 = 0.8. 角色分类用标准片段评得到分类器本身的水平, 用预测片段评得到整个系统的水平. 漏掉一个单元, 和它相连的边也漏掉, 所以单元召回率是关系召回率的上限.

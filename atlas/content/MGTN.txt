@@ -418,3 +418,13 @@ DE 学科标准叫法 | Körper; abelsche Gruppe
 # 2026-12-11: 合集加入「线性组合与线性无关」新小节 (原 1.4.5 改为 1.4.6 基、维数与坐标), 内容归入已有概念 linkomb / linab / basis.
 DROP 归入 概念 linkomb / linab (线性组合与线性无关的定义用语) | Koeffizient; linear abhängig; nichttrivial; triviale Linearkombination
 DROP 归入 概念 basis (标准基向量的叫法) | Einheitsvektor
+
+# 2026-12-18 笔记扩写: 并入两份新板书 (1.4.5 线性相关的刻画、1.4.6 生成系统、1.4.7 基与维数、1.4.8 坐标与同构, 1.6 拆成 1.6.1–1.6.5 线性映射、表示矩阵、像与核), 锚点不变, 补术语.
+T Abbildungsmatrix | die | Abbildungsmatrizen | 表示矩阵 | la | Matrix, deren j-te Spalte die Koordinaten von f(b_j) bezüglich der Basis C enthält. | 第 j 列是 f(b_j) 在输出基下的坐标. | Darstellungsmatrix | s16
+T Additivität | die |  | 可加性 | la | f(v₁ + v₂) = f(v₁) + f(v₂): das Bild der Summe ist die Summe der Bilder. | 和的像等于像的和. | Homogenität | s16
+T Homogenität | die |  | 齐次性 | la | f(λv) = λ f(v). | 数乘可以提到映射外面. | Additivität | s16
+T Koordinate | die | Koordinaten | 坐标 | la | Eindeutige Koeffizienten λᵢ eines Vektors bezüglich einer Basis. | 向量相对一组基的唯一系数. | Komponente | s14 | Koordinaten; Koordinatendarstellung
+M Abbildungsmatrix | darstm
+M Additivität | linabb
+M Homogenität | linabb
+M Koordinate | basis

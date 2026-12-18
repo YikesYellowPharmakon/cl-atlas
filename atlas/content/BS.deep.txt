@@ -555,3 +555,23 @@ S lflist | cfreeins | 无锁插入 | Lock-freies Insert | CAS 失败就重读 he
 D rwlock | Mehrere Reader-Threads dürfen gemeinsam lesen; nur ein Writer-Thread darf das Lock auf einmal halten, ohne Reader und ohne weitere Writer.
 X rwlock | 用两个初值 1 的信号量: lock 保护读者计数 readers, writelock 是写权. 第一个读者替所有读者拿走 writelock, 最后一个读者还回; 中间的读者只改计数, 所以可以同时读. 只要不断有读者进来, 写者就一直等, 可能饿死.
 S rwlock | firstreader | 第一个读者拿写锁 | readers == 1 | 读者整体占住写权.
+
+D iohw | Persistenz: Daten bleiben nach Programmende und Stromausfall erhalten; dafür braucht man I/O-Geräte, die über Busse an die CPU angeschlossen sind.
+X iohw | CPU 和内存只处理数据, 数据要靠 I/O 进出; RAM 断电就清空, 持久性必须靠 I/O 设备. 越靠近 CPU 的总线越快、越短、越贵, 能接的设备越少, 所以内存和显卡离 CPU 近, 硬盘、键盘离得远. 旧结构有北桥和南桥, 现在北桥并进了 CPU. NVMe 走 PCIe, 传统硬盘走 SATA, 键盘鼠标走 USB.
+S iohw | persist | 持久性 | Persistenz | 断电后数据还在.
+S iohw | bushier | 总线层次 | Bus-Systeme | 越近越快.
+D kangeraet | Ein Gerät besteht aus einer Schnittstelle (Status-, Command- und Data-Register) und einer internen Implementierung.
+X kangeraet | 三个设备寄存器: Status 说现在忙不忙, Command 说要做什么, Data 放传的数据. 设备内部有自己的处理器、内存和芯片, 由厂家决定, 操作系统看不到. 之后的改进分三方面: 怎样知道设备好了、怎样传数据、怎样访问寄存器.
+D pollproto | Polling: die CPU liest in einer Schleife das Statusregister, bis das Gerät bereit ist (aktives Warten).
+X pollproto | 四步顺序不能换: 等设备空闲, 写数据寄存器, 写命令寄存器 (设备从此开工), 等设备做完. 先写命令会让设备拿旧数据开工. 时间线上第 1、4 阶段 A 在空转, 这段 CPU 时间本来可以给 B.
+D intrpt | Statt zu pollen schläft der Prozess; das Gerät löst nach Abschluss einen Interrupt aus, der Handler weckt den Prozess.
+X intrpt | CPU 计算和磁盘 I/O 可以重叠. 被叫醒后仍要用 while 重新检查, 和条件变量一样. 中断不总更好: 一次中断要两次上下文切换, 快设备轮询更划算, 慢设备用中断, 不清楚就先轮询一会再睡眠. 中断太密会造成活锁, 对策是暂时改用轮询或中断合并.
+S intrpt | coalesc | 中断合并 | coalescing | 攒几个事件再发一次中断.
+S intrpt | intlive | 中断活锁 | Livelock | 只顾处理中断, 没有进展.
+D dmaxfer | PIO: die CPU kopiert die Daten selbst; DMA: das Gerät greift direkt auf den Speicher zu und meldet das Ende per Interrupt.
+X dmaxfer | 几个字节时 PIO 划算, 一个 4 KB 的页就要循环上千次. DMA 时 CPU 只告诉设备数据的地址和长度. 谁控制总线有两种: 主板上的 DMA 控制器, 或设备自己当总线主控 (Bus Mastering). DMA 省的是 CPU 时间, 磁盘那一行的长度不变.
+S dmaxfer | busmaster | 总线主控 | Bus Mastering | 设备自己控制总线.
+D portmmio | Port I/O verwendet eigene Befehle in/out; bei Memory-Mapped I/O belegen Geräteregister physische Adressen.
+X portmmio | 端口号是独立的一套地址, 不占物理内存地址. MMIO 下硬件看到这段地址就转给设备, 所有访存指令都能用, 驱动可以直接用 C 指针写. 两种都只让内核用: in / out 是特权指令, MMIO 地址不映射给用户进程. 现代设备通过 MMIO 写命令, 数据走 DMA.
+D devdrv | Ein Gerätetreiber übersetzt die einheitliche Schnittstelle des Betriebssystems in die Registeroperationen eines bestimmten Geräts.
+X devdrv | 存储栈: 应用程序 → 文件系统 → 调度器 → 驱动 → 硬盘; 文件系统不需要知道下面是 SATA 还是 NVMe. 驱动约占 Linux 源码 70%, 一台机器只用到一小部分. 驱动运行在内核里, 又常由不熟悉内核的厂家写, 是系统崩溃的主要来源之一. PC 喇叭驱动只有一百多行.

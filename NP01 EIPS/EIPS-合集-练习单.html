@@ -1075,6 +1075,13 @@
   main h4 .ch { display: inline !important; }
   @media (max-width: 560px) { main h4:not(.card *) { font-size: 14.5px !important; } }
   @media print { main h4 { text-shadow: none !important; } }
+
+  /* ================= v7.9: 试题合集的答案用本课主色 (2026-12-17 用户要求) =================
+     只对 body.exam 生效 (试题合集 <缩写>-合集-试题.html); 练习单、R 实践、文献合集的答案照旧是微绿.
+     答案的所有部件 (框的色调和边光、ANSWER 标识、末尾小方块、翻牌、钥匙) 都读 --k-ans2 / --k-ans, 这里把它们换成讲解框同一组本课色:
+     夜晚 --k-zh = 本课主色, 白天 = day_palette() 压深的主色. 写在 html 上 (不是 body): glass7.js 从 html 元素的计算样式读 --k-ans 给画布 (框的字符边、过渡光),
+     写在 body 上画布还会是黄色; 选择器 (0,1,2) 高于 glass-pal 的 :root 和 html[data-mode="day"], 白天夜晚切换时 var() 跟着当前模式的 --k-zh 走. */
+  html:has(> body.exam) { --k-ans2: var(--k-zh); --k-ans: var(--k-zh2); }
 </style>
 <style id="glass-pal">
   :root {
@@ -1162,7 +1169,9 @@
       <a href="#b8">Blatt 8 · 列表</a>
       <a href="#z8">ZÜ 8 · 集合与字典</a>
       <a href="#b9">Blatt 9 · 考试管理</a>
-    </nav>
+      <a href="#z9">Zentralübung 9 · 复杂度</a>
+      <a href="#b10">Blatt 10 · 复杂度</a>
+</nav>
   </div>
 </header>
 <main class="wrap">
@@ -5948,6 +5957,472 @@ Hauptmenue: Beenden</pre>
 </article>
 </section>
 
+
+<section class="part" id="z9">
+<h2>Zentralübung 9<br><span class="de-title">Zeit- und Speicherkomplexität</span><small><span class="rl">对应 <a href="EIPS-10-算法复杂度与排序方法.html#messung">EIPS 10 · 复杂度的度量</a>、<a href="EIPS-10-算法复杂度与排序方法.html#onotation">O 记号</a>;</span><span class="rl">源文件 Zentraluebung10.pdf;</span><span class="rl">中心练习课 (Zentralübung) 的讲义, 文件名的 10 对应讲义第 10 章.</span></small></h2>
+
+<article id="z9-1">
+<h3>1. 回顾与竖式加法<br><span class="de-title"><span class="seg">Rückblick ·</span> <span class="seg">Zeitkomplexität: Addition</span></span></h3>
+<div class="card de">
+<span class="folie">Zentralübung 9 · Folie 2</span>
+<p><b>Zeit- und Speicherkomplexität: Rückblick</b></p>
+<p>Ein Maß dafür wie sich der Zeit- und Speicherbedarf in Abhängigkeit von einer Eingabe <span class="nb">verhält.</span></p>
+<p>NICHT: Der konkrete Zeit- und Speicherbedarf eines Programms auf einem <span class="nb">Computer.</span></p>
+<p><b>O-Notation:</b></p>
+<ul>
+<li>Größenordnung der <span class="nb">Komplexität</span></li>
+<li>z.B: konstanter Bedarf <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span>,</span><!--/mt--> linearer <span class="nb">Bedarf <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span></span></li>
+<li>keine Aussagekraft, wenn abhängig von <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> ohne <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> zu <span class="nb">definieren</span></li>
+<li>beschreibt die obere Grenze der Zeit- bzw. <span class="nb">Speicherkomplexität</span></li>
+<li>Komplexität exakt zu berechnen, ist oft zu <span class="nb">kompliziert.</span></li>
+</ul>
+</div>
+<div class="card de">
+<span class="folie">Zentralübung 9 · Folie 3</span>
+<p><b>Zeitkomplexität: Addition</b></p>
+<pre data-lang="text">  1 4 2 7
++   9 1 5
+  1   1
+---------
+  2 3 4 2</pre>
+<p>Wie viele Rechenschritte, in Bezug auf die einzelnen Ziffern, sind für diese Rechnung notwendig? a) 1 · b) 3 · c) 5 · <span class="nb">d) 7</span></p>
+<p>Was ist die Zeitkomplexität der schriftlichen Addition, in Abhängigkeit von <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> der Anzahl Ziffern der größeren Zahl? a) <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span> · b) <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span> · c) <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span> · <span class="nb">d) <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></span></p>
+</div>
+<div class="zh">
+<p><b>翻译:</b> 复杂度描述时间和空间需求怎样随输入变化, <b>不是</b>程序在某台电脑上实际用多少秒、多少字节. O 记号给出数量级和上界; 用到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 就必须说明 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 是什么, 否则没有意义. 题目: 竖式计算 1427 + 915, 按单个数字算需要多少步? 竖式加法的时间复杂度是多少 <span class="mt">(<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span></span><!--/mt--> <span class="nb">是较大数的位数)?</span></p>
+<p><b>思路:</b> 一步 = 两个一位数相加, 或加一个进位. 从右往左一列一列数. 一般情形考虑每一列最<span class="nb">多做几步.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<p><b>第一问: c) 5 步.</b> 三列有两个数字, 做 3 次加法 (7 + 5、2 + 1、4 + 9); 其中两列产生进位, 再做 2 次加进位 (个位进到十位, 百位进到千位). 千位只有 1, <span class="nb">加上进位得 2.</span></p>
+<p><b>第二问: b) <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span>.</span><!--/mt--></b> 每一列至多一次数字相加和一次加进位, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 列至多约 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">n</span></span></span></span> 步, <span class="nb">随位数线性增长.</span></p>
+<p>c) <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span> 从数学上说和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span> 是同一个集合, 不算「错」, 但 O 记号的约定是去掉常数因子, 所以不这样写. d) 作为上界也成立, 但不是最紧的, 题目问的是最合适<span class="nb">的数量级.</span></p>
+</details>
+</article>
+
+<article id="z9-2">
+<h3>2. 列表元素翻倍的三种写法<br><span class="de-title">Speicherkomplexität: Werte verdoppeln</span></h3>
+<div class="card de">
+<span class="folie">Zentralübung 9 · Folie 4</span>
+<pre data-lang="python"><span class="tk-k">def </span><span class="tk-f">liste_verdoppeln</span>(lst):
+    <span class="tk-k">for </span>elem <span class="tk-k">in </span>lst:
+        <span class="tk-b">print</span>(elem * <span class="tk-n">2</span>)
+
+<span class="tk-k">def </span><span class="tk-f">liste_verdoppeln_2</span>(lst):
+    neue_lst = []
+    <span class="tk-k">for </span>i <span class="tk-k">in </span><span class="tk-b">range</span>(<span class="tk-b">len</span>(lst)):
+        neue_lst.append(lst[i] * <span class="tk-n">2</span>)
+    <span class="tk-k">return </span>neue_lst
+
+<span class="tk-k">def </span><span class="tk-f">liste_verdoppeln_3</span>(lst):
+    <span class="tk-k">for </span>i <span class="tk-k">in </span><span class="tk-b">range</span>(<span class="tk-b">len</span>(lst)):
+        lst[i] = lst[i] * <span class="tk-n">2
+    </span><span class="tk-k">return </span>lst</pre>
+<p>Was ist die Speicherplatzkomplexität dieses Algorithmus, in Abhängigkeit von <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> Länge der Liste? (je: a) <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span> · b) <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span> · c) <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span> · <span class="nb">d) <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>)</span><!--/mt--></span></p>
+</div>
+<div class="zh">
+<p><b>翻译:</b> 三个函数都把列表元素乘以 2. 分别问空间复杂度, <span class="nb"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 是列表长度.</span></p>
+<p><b>思路:</b> 空间复杂度只算<b>额外</b>用的内存, 输入列表本身不算. 看函数有没有建一个随 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> <span class="nb">变大的结构.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<div class="tablewrap"><table>
+<tr><th>函数</th><th>空间</th><th>原因</th></tr>
+<tr><td class="wide"><code>liste_verdoppeln</code></td><td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span></td><td class="wide">只有一个局部变量 <code>elem</code>, 结果直接打印</td></tr>
+<tr><td class="wide"><code>liste_verdoppeln_2</code></td><td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span></td><td class="wide">每个结果存进新列表, 新列表有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 个元素</td></tr>
+<tr><td class="wide"><code>liste_verdoppeln_3</code></td><td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span></td><td>结果写回原列表, 没有新结构</td></tr>
+</table></div>
+<p>三个的时间复杂度都是 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span>.</span><!--/mt--> 第三种叫<b>原地</b> (in-place) 修改, 省内存, 代价是调用者的原列表<span class="nb">被改掉了.</span></p>
+</details>
+</article>
+
+<article id="z9-3">
+<h3>3. 列表求和<br><span class="de-title">Beispiel: Summe einer Liste</span></h3>
+<div class="card de">
+<span class="folie">Zentralübung 9 · Folie 5</span>
+<pre data-lang="python"><span class="tk-k">def </span><span class="tk-f">summe_liste</span>(lst):
+    summe = <span class="tk-n">0
+    </span><span class="tk-k">for </span>elem <span class="tk-k">in </span>lst:
+        summe += elem
+    <span class="tk-k">return </span>summe</pre>
+<p>Was ist die Zeitkomplexität dieses Algorithmus? a) <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span> · b) <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span> · c) <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span> · d) nichts <span class="nb">hiervon</span></p>
+<p>Was ist die Speicherkomplexität dieses Algorithmus? a) <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span> · b) <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span>,</span><!--/mt--> mit <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> Größe der Summe · c) <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">m</span><span class="mclose">)</span></span></span></span>,</span><!--/mt--> mit <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span></span></span></span> Länge der Liste · d) <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>,</span><!--/mt--> mit <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> Länge der <span class="nb">Liste</span></p>
+</div>
+<div class="zh">
+<p><b>翻译:</b> 求和函数的时间复杂度和空间复杂度<span class="nb">各是多少?</span></p>
+<p><b>思路:</b> 注意第一问和前面几题的区别: 题目里有没有说 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> <span class="nb">是什么?</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<p><b>时间: d) 以上都不是.</b> 这是一道考规范的题. 循环走一遍列表, 复杂度是<span class="mt">「<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span>,</span><!--/mt--> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 为列表长度」; 选项 b) 只写 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span>,</span><!--/mt--> 没说 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 指什么, 因此没有意义. 写答案时每个变量<span class="nb">都要定义.</span></p>
+<p><b>空间: a) <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span>.</span><!--/mt--></b> 只有 <code>summe</code> 和 <code>elem</code> 两个局部变量, <span class="nb">和列表长度无关.</span></p>
+</details>
+<div class="add">
+<p>严格说, Python 的整数没有固定长度, 和很大时 summe 自己也会占更多内存. 这门课按惯例把一个数当作一个固定大小的单位, <span class="nb">不考虑这一点.</span></p>
+</div>
+</article>
+
+<article id="z9-4">
+<h3>4. 乘法表的两种写法<br><span class="de-title">Beispiel: Einmaleins</span></h3>
+<div class="card de">
+<span class="folie">Zentralübung 9 · Folie 6</span>
+<pre data-lang="python"><span class="tk-k">def </span><span class="tk-f">kleines_einmaleins_1</span>(n):
+    ergebnis = []
+    <span class="tk-k">for </span>i <span class="tk-k">in </span><span class="tk-b">range</span>(<span class="tk-n">1</span>, n + <span class="tk-n">1</span>):
+        ergebnis.append([])
+        <span class="tk-k">for </span>j <span class="tk-k">in </span><span class="tk-b">range</span>(<span class="tk-n">1</span>, n + <span class="tk-n">1</span>):
+            ergebnis[i - <span class="tk-n">1</span>].append(i * j)
+    <span class="tk-k">return </span>ergebnis
+
+<span class="tk-k">def </span><span class="tk-f">kleines_einmaleins_2</span>(n):
+    ergebnis = []
+    <span class="tk-k">for </span>i <span class="tk-k">in </span><span class="tk-b">range</span>(<span class="tk-n">1</span>, n + <span class="tk-n">1</span>):
+        ergebnis.append([])
+        <span class="tk-k">for </span>j <span class="tk-k">in </span><span class="tk-b">range</span>(<span class="tk-n">1</span>, <span class="tk-n">10 </span>+ <span class="tk-n">1</span>):
+            ergebnis[i - <span class="tk-n">1</span>].append(i * j)
+    <span class="tk-k">return </span>ergebnis</pre>
+<p>Was ist die Zeitkomplexität / Speicherkomplexität dieses Algorithmus, in Abhängigkeit von <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>?</span><!--/mt--> (je: a) <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span> · b) <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span> · c) <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">2</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span> · <span class="nb">d) <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>)</span><!--/mt--></span></p>
+</div>
+<div class="zh">
+<p><b>翻译:</b> 两个函数都生成乘法表, 唯一区别是内层循环的上界: 第一个是 n, 第二个固定为 10. 各自的时间和空间复杂<span class="nb">度是多少?</span></p>
+<p><b>思路:</b> 嵌套循环的步数是两层次数相乘. 看内层的次数是<span class="nb">否依赖 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>.</span><!--/mt--></span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<div class="tablewrap"><table>
+<tr><th>函数</th><th>内层次数</th><th>时间</th><th>空间</th></tr>
+<tr><td class="wide"><code>kleines_einmaleins_1</code></td><td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span></td><td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></td><td class="wide"><span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>,</span><!--/mt--> 存了 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 的矩阵</td></tr>
+<tr><td class="wide"><code>kleines_einmaleins_2</code></td><td>10</td><td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span></td><td class="wide"><span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span>,</span><!--/mt--> 存了 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">10</span></span></span></span> 的矩阵</td></tr>
+</table></div>
+<p><b>易错:</b> 「两层循环就是平方」不对. 第二个函数共做 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">10</span><span class="mord mathnormal">n</span></span></span></span> 步, 10 是常数, <span class="nb">去掉后是 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span>.</span><!--/mt--></span></p>
+</details>
+<div class="warn">
+<p><b>原文笔误:</b> 讲义标题「Besipiel」应为 <i>Beispiel</i>; 第二个函数的解答写「unabhängig von der Eingabe x」, 参数叫 n, <span class="nb">应为 <i>Eingabe n</i>.</span></p>
+</div>
+</article>
+</section>
+
+<section class="part" id="b10">
+<h2>Übungsblatt 10<br><span class="de-title"><span class="seg">Aufgabe 10-1 bis 10-7 ·</span> <span class="seg">Komplexität</span></span><small><span class="rl">对应 <a href="EIPS-10-算法复杂度与排序方法.html#onotation">EIPS 10 · O 记号</a>、<a href="EIPS-10-算法复杂度与排序方法.html#klassen">复杂度类</a>, 以及上面的 <a href="#z9">Zentralübung 9</a>;</span><span class="rl">源文件 angabe10.zip (angabe10.pdf、listen_algorithmen_1.py、listen_algorithmen_2.py);</span><span class="rl">10-1、10-3、10-5 是课堂题 (Präsenz), 其余是家庭作业 (Hausaufgabe);</span><span class="rl">程序都用自己造的输入实际运行过.</span></small></h2>
+
+<article id="b10-0">
+<h3>总说明<br><span class="de-title">Allgemeine Hinweise</span></h3>
+<div class="card de">
+<span class="folie">Übungsblatt 10 · Allgemeine Hinweise</span>
+<ul>
+<li>Dieses Übungsblatt bezieht sich auf <b>Kapitel 10</b> der Vorlesung und auf die dazugehörige <span class="nb">Zentralübung.</span></li>
+<li>Die Präsenzaufgaben werden in den <b>Übungen am 18. und 21. Dezember</b> bearbeitet. Die Hausaufgaben können bis zum <b>06.01.2027 um 14:00 Uhr</b> über Gate abgegeben werden (<span class="nb"><i>verlängerte Abgabefrist</i>).</span></li>
+</ul>
+</div>
+<div class="zh">
+<p><b>翻译:</b> 本单对应讲义第 10 章和配套的中心练习课. 课堂题在 12 月 18 日和 21 日做, 家庭作业 2027 年 1 月 6 日 14:00 前通过 GATE 提交 <span class="nb">(延长了截止时间).</span></p>
+</div>
+</article>
+
+<article id="b10-1">
+<h3>10-1 竖式乘法 (课堂题)<br><span class="de-title"><span class="seg">Aufgabe 10-1 ·</span> <span class="seg">Multiplikation</span></span></h3>
+<div class="card de">
+<span class="folie">Übungsblatt 10 · Aufgabe 10-1 · Präsenz</span>
+<p>In dieser Aufgabe wollen wir uns wieder der Berechnung der Zeitkomplexität von Algorithmen, über die Anzahl notwendiger Rechenschritte, nähern. Dazu betrachten wir die schriftliche Multiplikation, wie diese funktioniert können Sie in dieser Erklärung <span class="nb">nachlesen.</span></p>
+<p><b>a)</b> Wie viele Rechenschritte, in Bezug auf die einzelnen Ziffern, sind für diese Rechnung <span class="nb">notwendig:</span></p>
+<pre data-lang="text">1 9 9 * 1 3
+-----------
+    1 9 9
+     3+2 7+2
+      5 9 7
+    1 1
+-----------
+    2 5 8 7</pre>
+<p><b>b)</b> Überlegen und erklären Sie kurz was den Worst Case der schriftlichen Multiplikation, d.h. der Fall bei dem die meisten Rechenschritte notwendig sind, auszeichnet. Ermitteln Sie danach wie viele Rechenschritte, in Abhängigkeit von der Anzahl Ziffern beider Zahlen, zur schriftlichen Multiplikation in diesem Fall benötigt werden und versuchen hiervon auf die Zeitkomplexität zu <span class="nb">schließen.</span></p>
+</div>
+<div class="zh">
+<p><b>翻译:</b> 用「数步数」的办法估计竖式乘法的复杂度. a) 199 · 13 的竖式按单个数字算要多少步? b) 说明什么情况是最坏情况 (步数最多), 用两个数的位数表示步数, <span class="nb">再推出时间复杂度.</span></p>
+<p><b>思路:</b> 步骤有三种: 一位乘一位; 加上乘法的进位; 最后把各行加起来 (也有进位). <span class="nb">分开数.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<p><b>a) 12 步.</b></p>
+<ul>
+<li>一位数乘法 6 次: 199 的三位各乘 1, <span class="nb">再各乘 3.</span></li>
+<li>乘法里加进位 2 次: 9 · 3 = 27, 写 7 进 2; 9 · 3 + 2 = 29, 写 9 进 2; 1 · 3 + 2 = 5. 就是题中的小字 7+2 <span class="nb">和 3+2.</span></li>
+<li>最后相加 4 次: 个位 7 直接抄下; 9 + 9 = 18; 9 + 5 = 14, 再加进位得 15; <span class="nb">1 + 1 = 2.</span></li>
+</ul>
+<p><b>b)</b> 最坏情况: 没有一位是 0, 而且每一步乘法、每一列加法都产生进位, 例如全是 9 的数. <span class="nb">设两个数有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 位和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span></span></span></span> 位:</span></p>
+<ul>
+<li>乘法: 每一位乘每一位, <span class="nb"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4445em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span></span></span></span> 次;</span></li>
+<li>乘法的进位: 每行最右一位没有进位可加, <span class="nb">至多 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span></span></span></span> 次;</span></li>
+<li>相加: <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span></span></span></span> 行, 每行至多 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 位, 数字相加至多约 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">m</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span></span></span></span> 次, <span class="nb">加进位至多约 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span></span></span></span> 次.</span></li>
+</ul>
+<p>三部分里增长最快的都是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4445em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span></span></span></span> 的常数倍, 所以时间复杂度是 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">m</span><span class="mclose">)</span></span></span></span>;</span><!--/mt--> 两个数同样是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 位时就是 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>.</span><!--/mt--> 用程序按这个规则数 999 · 999: 9 + 6 + 10 = 25 步; 9999 · 9999: 16 + 12 + 18 <span class="nb">= 46 步.</span></p>
+<p>和竖式加法的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span> 比, 位数翻倍, 加法的时间翻倍, <span class="nb">乘法变成四倍.</span></p>
+</details>
+<div class="add">
+<p>具体步数取决于约定, 例如「写下 7」「抄下个位」算不算一步. 考试时先写清楚自己数的是什么; 换一种约定只改变常数, <span class="nb">不改变 O(n · m).</span></p>
+</div>
+</article>
+
+<article id="b10-2">
+<h3>10-2 竖式减法 (家庭作业)<br><span class="de-title"><span class="seg">Aufgabe 10-2 ·</span> <span class="seg">Subtraktion</span></span></h3>
+<div class="card de">
+<span class="folie">Übungsblatt 10 · Aufgabe 10-2 · Hausaufgabe</span>
+<p>In dieser Aufgabe wollen wir uns wieder der Berechnung der Zeitkomplexität von Algorithmen, über die Anzahl notwendiger Rechenschritte, nähern. Dazu betrachten wir die schriftliche Subtraktion, wie diese funktioniert können Sie in dieser Erklärung <span class="nb">nachlesen.</span></p>
+<p><b>a)</b> Wie viele Rechenschritte, in Bezug auf die einzelnen Ziffern, sind für diese Rechnung <span class="nb">notwendig:</span></p>
+<pre data-lang="text">      10
+  2 2  7 5
+  1 1  8 3
+-   1
+----------
+  1 0  9 2</pre>
+<p><b>b)</b> Überlegen und erklären Sie kurz was den Worst Case der schriftlichen Subtraktion, d.h. der Fall bei dem die meisten Rechenschritte notwendig sind, auszeichnet. Dabei müssen Sie nur positive ganze Zahlen betrachten und können annehmen, dass die kleinere Zahl von der größeren abgezogen wird. Ermitteln Sie danach wie viele Rechenschritte, in Abhängigkeit von der Anzahl Ziffern beider Zahlen, zur schriftlichen Subtraktion in diesem Fall benötigt werden und versuchen hiervon auf die Zeitkomplexität zu <span class="nb">schließen.</span></p>
+</div>
+<div class="zh">
+<p><b>翻译:</b> 竖式减法的同样问题. a) 2275 − 1183 要多少步? b) 最坏情况是什么 (只考虑正整数, 大数减小数), 要多少步, <span class="nb">复杂度是多少?</span></p>
+<p><b>思路:</b> 题中的写法是「上下同时加 10」: 上面不够减时, 上面这一位加 10, 下面左边一位加 1. 每次借位带来两个<span class="nb">额外步骤.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<p><b>a) 6 步.</b> 四次数字相减: 5 − 3 = 2; 17 − 8 = 9; 2 − 2 = 0; 2 − 1 = 1. 另外十位不够减, 7 + 10 = 17 是一步; 百位下面的 1 + 1 = 2 又是一步. <span class="nb">4 + 1 + 1 = 6.</span></p>
+<p><b>b)</b> 最坏情况: 除了最高位, 每一位都不够减, 都要借位. 最高位不可能借位, 因为减的是较小的数. 例: 2000 − 1001. <span class="nb">设较大的数有 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 位:</span></p>
+<ul>
+<li>相减 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 次;</li>
+<li>上面加 10: <span class="nb"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 次;</span></li>
+<li>下面加 1: <span class="nb"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 次.</span></li>
+</ul>
+<p>一共 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2</span></span></span></span> 步. 三位数的所有组合用程序枚举过, 最多正好 7 步. 所以时间复杂度是 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span>,</span><!--/mt--> <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 是较大数的位数. 较小数位数更少时, 缺的位当作 0, <span class="nb">步数不会更多.</span></p>
+</details>
+</article>
+
+<article id="b10-3">
+<h3>10-3 反转与比较的复杂度 (课堂题)<br><span class="de-title"><span class="seg">Aufgabe 10-3 ·</span> <span class="seg">Komplexität von Algorithmen</span></span></h3>
+<div class="card de">
+<span class="folie">Übungsblatt 10 · Aufgabe 10-3 · Präsenz</span>
+<p>Untersuchen Sie die Zeitkomplexität und Speicherplatzkomplexität der folgenden Funktionen von Übungsblatt 8. Implementierungen der Funktionen finden Sie auch in dem Programm <code>listen_algorithmen_1.py</code>, welches Sie als Teil der Angabe dieses Blatts herunterladen <span class="nb">können.</span></p>
+<p><b>a)</b> Untersuchen Sie diese Funktion zum Revertieren einer Liste. Geben Sie die Speicher- und Zeitkomplexität im Best- und <span class="nb">Worst-Case an.</span></p>
+<pre data-lang="python"><span class="tk-k">def </span><span class="tk-f">revertieren</span>(rev_lst):
+    <span class="tk-k">for </span>i <span class="tk-k">in </span><span class="tk-b">range</span>(<span class="tk-b">len</span>(rev_lst) // <span class="tk-n">2</span>):
+        tmp = rev_lst[i]
+        rev_lst[i] = rev_lst[<span class="tk-b">len</span>(rev_lst) - <span class="tk-n">1 </span>- i]
+        rev_lst[<span class="tk-b">len</span>(rev_lst) - <span class="tk-n">1 </span>- i] = tmp</pre>
+<p><b>b)</b> Untersuchen Sie diese Funktion, welche ermittelt ob die erste Liste kleiner als die zweite ist, entsprechend ihrer lexikographischen Ordnung. Geben Sie die Speicher- und Zeitkomplexität im Best- und Worst-Case an, nehmen Sie für <code>min()</code> eine Zeitkomplexität von <span class="nb"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span> an.</span></p>
+<pre data-lang="python"><span class="tk-k">def </span><span class="tk-f">vergleichen</span>(lst_1, lst_2):
+    min_length = <span class="tk-b">min</span>(<span class="tk-b">len</span>(lst_1), <span class="tk-b">len</span>(lst_2))
+
+    <span class="tk-k">for </span>i <span class="tk-k">in </span><span class="tk-b">range</span>(min_length):
+        <span class="tk-k">if </span>lst_1[i] &lt; lst_2[i]:
+            <span class="tk-k">return </span><span class="tk-n">True
+        </span><span class="tk-k">elif </span>lst_1[i] &gt; lst_2[i]:
+            <span class="tk-k">return </span><span class="tk-n">False
+
+    </span><span class="tk-k">return </span><span class="tk-b">len</span>(lst_1) &lt; <span class="tk-b">len</span>(lst_2)</pre>
+</div>
+<div class="zh">
+<p><b>翻译:</b> 分析练习单 8 里两个函数的时间和空间复杂度, 各给出最好和最坏情况. a) 反转列表; b) 按字典序判断第一个列表是否小于第二个, <code>min()</code> 按 <span class="nb"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span> 算.</span></p>
+<p><b>思路:</b> 先问循环有没有可能提前结束. 不能提前结束, 最好和最坏就一样; 有 <code>return</code> 在循环里, 就找让它最早和最晚触<span class="nb">发的输入.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<p><b>a)</b> 设 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 为列表长度. 循环固定走 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">⌊</span><span class="mord mathnormal">n</span><span class="mord">/2</span><span class="mclose">⌋</span></span></span></span> 次, 每次三条赋值, <span class="nb">和列表内容无关.</span></p>
+<p><b>b)</b> 设 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>、</span><!--/mt--><span class="nb"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span></span></span></span> 为两个列表的长度.</span></p>
+<div class="tablewrap"><table>
+<tr><th>函数</th><th>时间, 最好</th><th>时间, 最坏</th><th>空间 (两种情况)</th></tr>
+<tr><td><code>revertieren</code></td><td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span></td><td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span></td><td class="wide"><span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span>:</span><!--/mt--> 只有 <code>tmp</code> 和 <code>i</code>, 原地交换</td></tr>
+<tr><td><code>vergleichen</code></td><td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span></td><td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mop">min</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">m</span><span class="mclose">))</span></span></span></span></td><td class="wide"><span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span>:</span><!--/mt--> 只有 <code>min_length</code> 和 <code>i</code></td></tr>
+</table></div>
+<p><code>vergleichen</code> 最好的情况: 第一个元素就不同, 或者有一个列表为空. 最坏的情况: 较短的列表整个是较长列表的开头 (如 1,2 和 1,2,3), <span class="nb">循环走完才比较长度.</span></p>
+<p><b>易错:</b> 「最好情况」不是<span class="mt">「<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span></span><!--/mt--> 很小」. <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 始终任意大, 说的是同样长度的输入里内容最有利的那个. 按 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 的大小谈最好情况, <span class="nb">所有算法都会变成 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span>.</span><!--/mt--></span></p>
+</details>
+<div class="warn">
+<p><b>题目程序的漏洞:</b> listen_algorithmen_1.py 的主程序在 <code>vergleichen</code> 返回 False 时一律打印「Die zweite Liste ist lexikografisch kleiner als die Erste」. 两个列表相等时也返回 False, 实测输入 1,2 和 1,2 就得到这句错误的输出. 函数本身没错, 错在主程序没有区<span class="nb">分「相等」.</span></p>
+</div>
+</article>
+
+<article id="b10-4">
+<h3>10-4 混合与子集的复杂度 (家庭作业)<br><span class="de-title"><span class="seg">Aufgabe 10-4 ·</span> <span class="seg">Komplexität von Algorithmen</span></span></h3>
+<div class="card de">
+<span class="folie">Übungsblatt 10 · Aufgabe 10-4 · Hausaufgabe</span>
+<p>Untersuchen Sie die Zeitkomplexität und Speicherplatzkomplexität der folgenden Funktionen von Übungsblatt 8. Implementierungen der Funktionen finden Sie auch in dem Programm <code>listen_algorithmen_2.py</code>, welches Sie als Teil der Angabe dieses Blatts herunterladen <span class="nb">können.</span></p>
+<p><b>a)</b> Untersuchen Sie diese Funktion zum Mischen zweier Listen. Geben Sie die Speicher- und Zeitkomplexität im Best- und Worst-Case an, nehmen Sie für <code>min()</code> eine Zeitkomplexität von <span class="nb"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span> an.</span></p>
+<pre data-lang="python"><span class="tk-k">def </span><span class="tk-f">mischen</span>(lst_1, lst_2):
+    reissverschluss = []
+    min_length = <span class="tk-b">min</span>(<span class="tk-b">len</span>(lst_1), <span class="tk-b">len</span>(lst_2))
+
+    <span class="tk-k">for </span>i <span class="tk-k">in </span><span class="tk-b">range</span>(min_length):
+        reissverschluss.append(lst_1[i])
+        reissverschluss.append(lst_2[i])
+    <span class="tk-k">for </span>i <span class="tk-k">in </span><span class="tk-b">range</span>(min_length, <span class="tk-b">len</span>(lst_1)):
+        reissverschluss.append(lst_1[i])
+    <span class="tk-k">for </span>i <span class="tk-k">in </span><span class="tk-b">range</span>(min_length, <span class="tk-b">len</span>(lst_2)):
+        reissverschluss.append(lst_2[i])
+
+    <span class="tk-k">return </span>reissverschluss</pre>
+<p><b>b)</b> Untersuchen Sie diese Funktion, welche einen Teilmengentest zwischen zwei Listen durchführt. Geben Sie die Speicher- und Zeitkomplexität im Best- und <span class="nb">Worst-Case an.</span></p>
+<pre data-lang="python"><span class="tk-k">def </span><span class="tk-f">ist_teilmenge</span>(lst_1, lst_2):
+    <span class="tk-k">for </span>elem_1 <span class="tk-k">in </span>lst_1:
+        gefunden = <span class="tk-n">False
+
+        </span><span class="tk-k">for </span>elem_2 <span class="tk-k">in </span>lst_2:
+            <span class="tk-k">if </span>elem_1 == elem_2:
+                gefunden = <span class="tk-n">True
+
+        </span><span class="tk-k">if not </span>gefunden:
+            <span class="tk-k">return </span><span class="tk-n">False
+
+    </span><span class="tk-k">return </span><span class="tk-n">True</span></pre>
+</div>
+<div class="zh">
+<p><b>翻译:</b> 同样分析两个函数: a) 像拉链一样交替混合两个列表; b) 判断第一个列表的元素是否都在<span class="nb">第二个里.</span></p>
+<p><b>思路:</b> a) 三个循环是前后相接的, 次数相加. b) 两个循环是嵌套的, 次数相乘; 注意内层循环没有 <span class="nb"><code>break</code>.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<p>设 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 为 <code>lst_1</code> 的长度, <span class="nb"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span></span></span></span> 为 <code>lst_2</code> 的长度.</span></p>
+<div class="tablewrap"><table>
+<tr><th>函数</th><th>时间, 最好</th><th>时间, 最坏</th><th>空间 (两种情况)</th></tr>
+<tr><td><code>mischen</code></td><td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">m</span><span class="mclose">)</span></span></span></span></td><td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">m</span><span class="mclose">)</span></span></span></span></td><td class="wide"><span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">m</span><span class="mclose">)</span></span></span></span>:</span><!--/mt--> 新列表装下所有元素</td></tr>
+<tr><td><code>ist_teilmenge</code></td><td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">m</span><span class="mclose">)</span></span></span></span></td><td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">m</span><span class="mclose">)</span></span></span></span></td><td class="wide"><span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span>:</span><!--/mt--> 只有 <code>gefunden</code> 和两个循环变量</td></tr>
+</table></div>
+<p><b>a)</b> 第一个循环 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">min</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">m</span><span class="mclose">)</span></span></span></span> 次, 每次加两个元素; 后两个循环里至多一个真正执行, 补上较长列表剩下的部分. 每个元素恰好 append 一次, 共 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span></span></span></span> 次, <span class="nb">和内容无关.</span></p>
+<p><b>b)</b> 最坏情况: <code>lst_1</code> 的每个元素都找得到 (或只有最后一个找不到), 外层走满 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 次, 每次内层走满 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span></span></span></span> 次. 最好情况: <code>lst_1</code> 的第一个元素就不在 <code>lst_2</code> 里. 但要确认「不在」, 仍得把 <code>lst_2</code> 整个看完, 所以是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">m</span><span class="mclose">)</span></span></span></span> 而不是 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span>.</span><!--/mt--> 只有 <code>lst_1</code> <span class="nb">为空这个特例才是 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span>.</span><!--/mt--></span></p>
+<p><b>易错:</b> 找到以后内层不会停, 因为没有 <code>break</code>. 加上 <code>break</code> 在实际中更快, <span class="nb">但最坏情况仍是 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">m</span><span class="mclose">)</span></span></span></span>.</span><!--/mt--></span></p>
+</details>
+</article>
+
+<article id="b10-5">
+<h3>10-5 列表有没有重复 (课堂题)<br><span class="de-title"><span class="seg">Aufgabe 10-5 ·</span> <span class="seg">Eigenschaften von Listen</span></span></h3>
+<div class="card de">
+<span class="folie">Übungsblatt 10 · Aufgabe 10-5 · Präsenz</span>
+<p>In dieser Aufgabe implementieren Sie ein Programm, welches eine Liste auf eine Eigenschaft <span class="nb">untersucht.</span></p>
+<p><b>a)</b> Schreiben Sie eine Funktion <code>ist_liste_duplikatfrei()</code>. Diese soll als Parameter eine Liste erhalten und anschließend überprüfen, ob diese duplikatfrei ist, d.h. ob jedes Element nur einmal in der Liste vorkommt. Wenn ein Element mehrmals vorkommt soll <code>False</code> zurückgegeben werden, andernfalls <code>True</code>. Speichern Sie ihre Funktion in einem Programm <span class="nb"><code>duplikatfrei.py</code> ab.</span></p>
+<p><b>b)</b> Untersuchen Sie die Zeitkomplexität und die Speicherplatzkomplexität Ihrer Funktion <code>ist_liste_duplikatfrei()</code> im schlechtesten Fall und bestimmen Sie die Größenordnung der beiden <span class="nb">Komplexitäten.</span></p>
+</div>
+<div class="zh">
+<p><b>翻译:</b> a) 写函数判断列表是否没有重复元素: 有元素出现多次返回 <code>False</code>, 否则返回 <code>True</code>, 存为 <code>duplikatfrei.py</code>. b) 分析它在最坏情况下的时间和空<span class="nb">间复杂度.</span></p>
+<p><b>思路:</b> 每个元素和它<b>后面</b>的所有元素比一次就够, 前面的已经比过. 一找到相同的就<span class="nb">可以返回.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<p><b>a)</b></p>
+<pre data-lang="python"><span class="tk-k">from </span>konverter <span class="tk-k">import </span>str_to_list
+
+
+<span class="tk-k">def </span><span class="tk-f">ist_liste_duplikatfrei</span>(lst):
+    <span class="tk-k">for </span>i <span class="tk-k">in </span><span class="tk-b">range</span>(<span class="tk-b">len</span>(lst)):
+        <span class="tk-k">for </span>j <span class="tk-k">in </span><span class="tk-b">range</span>(i + <span class="tk-n">1</span>, <span class="tk-b">len</span>(lst)):
+            <span class="tk-k">if </span>lst[i] == lst[j]:
+                <span class="tk-k">return </span><span class="tk-n">False
+    </span><span class="tk-k">return </span><span class="tk-n">True
+
+
+</span><span class="tk-k">if </span>__name__ == <span class="tk-s">"__main__"</span>:
+    lst = str_to_list(<span class="tk-b">input</span>(<span class="tk-s">"Welche Liste moechten Sie untersuchen?\n"</span>))
+    <span class="tk-b">print</span>(<span class="tk-s">"Duplikatfrei: " </span>+ <span class="tk-b">str</span>(ist_liste_duplikatfrei(lst)))</pre>
+<pre data-lang="output">Welche Liste moechten Sie untersuchen?
+1,2,3
+Duplikatfrei: True
+
+Welche Liste moechten Sie untersuchen?
+1,2,1
+Duplikatfrei: False</pre>
+<p><code>str_to_list</code> 来自练习单 8 的 <code>konverter.py</code>, 把输入的「1,2,<span class="nb">3」变成列表.</span></p>
+<p><b>b)</b> 设 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 为列表长度. 最坏情况是没有重复 (或只有最后一对相同), <span class="nb">每一对都要比:</span></p>
+<div class="math-block"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="minner">⋯</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:2.113em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.427em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">1</span><span class="mclose">)</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span></div>
+<p>时间 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>.</span><!--/mt--> 空间 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span>,</span><!--/mt--> <span class="nb">只用了 <code>i</code> 和 <code>j</code>.</span></p>
+<p><b>易错:</b> 内层从 <code>i + 1</code> 开始. 从 0 开始会拿元素和自己比, <span class="nb">永远返回 <code>False</code>.</span></p>
+</details>
+<div class="add">
+<p>用集合可以更快: 走一遍列表, 见过的元素放进 set, 再遇到就返回 False. 时间平均 O(n), 但要 O(n) 的额外空间, 而且元素必须可哈希. 这是典型的「用空间换时间」. 最短的写法是 <span class="nb"><code class="lc">len(set(lst)) == len(lst)</code>.</span></p>
+</div>
+</article>
+
+<article id="b10-6">
+<h3>10-6 回文列表 (家庭作业)<br><span class="de-title"><span class="seg">Aufgabe 10-6 ·</span> <span class="seg">Eigenschaften von Listen</span></span></h3>
+<div class="card de">
+<span class="folie">Übungsblatt 10 · Aufgabe 10-6 · Hausaufgabe</span>
+<p>In dieser Aufgabe implementieren Sie ein Programm, welches eine Liste auf eine Eigenschaft <span class="nb">untersucht.</span></p>
+<p><b>a)</b> Schreiben Sie eine Funktion <code>ist_liste_palindrom()</code>. Diese soll als Parameter eine Liste erhalten und anschließend überprüfen, ob diese palindromisch ist, d.h. von hinten wie von vorne gelesen die gleiche Zeichenfolge enthält. Wenn die Liste ein Palindrom darstellt, soll <code>True</code> zurückgegeben werden, andernfalls <code>False</code>. Speichern Sie ihre Funktion in einem Programm <span class="nb"><code>palindrom.py</code> ab.</span></p>
+<p><b>b)</b> Untersuchen Sie die Zeitkomplexität und die Speicherplatzkomplexität Ihrer Methode <code>ist_liste_palindrom()</code> und bestimmen Sie die Größenordnung der beiden <span class="nb">Komplexitäten.</span></p>
+</div>
+<div class="zh">
+<p><b>翻译:</b> a) 写函数判断列表是否回文 (正着读和倒着读一样), 存为 <code>palindrom.py</code>. b) 分析它的时间和空<span class="nb">间复杂度.</span></p>
+<p><b>思路:</b> 第一个和最后一个比, 第二个和倒数第二个比, 走到中间为止. 下标和 10-3 的 <code>revertieren</code> 完全相同, <span class="nb">只是把交换换成比较.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<p><b>a)</b></p>
+<pre data-lang="python"><span class="tk-k">from </span>konverter <span class="tk-k">import </span>str_to_list
+
+
+<span class="tk-k">def </span><span class="tk-f">ist_liste_palindrom</span>(lst):
+    <span class="tk-k">for </span>i <span class="tk-k">in </span><span class="tk-b">range</span>(<span class="tk-b">len</span>(lst) // <span class="tk-n">2</span>):
+        <span class="tk-k">if </span>lst[i] != lst[<span class="tk-b">len</span>(lst) - <span class="tk-n">1 </span>- i]:
+            <span class="tk-k">return </span><span class="tk-n">False
+    </span><span class="tk-k">return </span><span class="tk-n">True
+
+
+</span><span class="tk-k">if </span>__name__ == <span class="tk-s">"__main__"</span>:
+    lst = str_to_list(<span class="tk-b">input</span>(<span class="tk-s">"Welche Liste moechten Sie untersuchen?\n"</span>))
+    <span class="tk-b">print</span>(<span class="tk-s">"Palindrom: " </span>+ <span class="tk-b">str</span>(ist_liste_palindrom(lst)))</pre>
+<pre data-lang="output">Welche Liste moechten Sie untersuchen?
+1,2,3,2,1
+Palindrom: True
+
+Welche Liste moechten Sie untersuchen?
+1,2,2,1
+Palindrom: True
+
+Welche Liste moechten Sie untersuchen?
+1,2,3
+Palindrom: False</pre>
+<p>长度为奇数时, 中间那个元素不用比, <span class="nb"><code>// 2</code> 正好把它跳过.</span></p>
+<p><b>b)</b> 设 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 为列表长度. 时间: 最坏情况 (是回文) 比较 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">⌊</span><span class="mord mathnormal">n</span><span class="mord">/2</span><span class="mclose">⌋</span></span></span></span> 次, <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span>;</span><!--/mt--> 最好情况 (首尾就不同) <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span>.</span><!--/mt--> <span class="nb">空间 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span>.</span><!--/mt--></span></p>
+<p>写成 <code class="lc">return lst == lst[::-1]</code> 也对, 但切片会复制整个列表, 空间变成 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span>,</span><!--/mt--> 而且首尾不同时也要<span class="nb">先复制完.</span></p>
+</details>
+</article>
+
+<article id="b10-7">
+<h3>10-7 圣诞难题 (附加题)<br><span class="de-title"><span class="seg">Aufgabe 10-7 ·</span> <span class="seg">Bonus-Aufgabe: Weihnachtsknobelei</span></span></h3>
+<div class="card de">
+<span class="folie">Übungsblatt 10 · Aufgabe 10-7 · Hausaufgabe</span>
+<p>Das Christkind macht an Weihnachten eine Rundreise um Geschenke zu verteilen. Auf der Rundreise liegen 5 Lagerorte, die von 0 bis 4 durchnummeriert sind. An jedem Lagerort <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6986em;vertical-align:-0.0391em;"></span><span class="mord mathnormal">i</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">{</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">4</span><span class="mclose">}</span></span></span></span> liegen <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> Geschenke bereit, die das Christkind alle abholt, wenn es den Ort besucht. Auf dem Weg von einem Lagerort <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span> zum nächsten Lagerort <span class="mt">(<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7429em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">i</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span></span><!--/mt--> falls <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6986em;vertical-align:-0.0391em;"></span><span class="mord mathnormal">i</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span> bzw. <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> falls <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span>)</span><!--/mt--> besucht das Christkind <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> Kinder, von denen jedes genau ein Geschenk erhalten soll. Prinzipiell kann das Christkind an jedem Lagerort seine Rundreise beginnen. Das Christkind muss jedoch darauf achten, dass es den Beginn so wählt, dass es auf seiner Rundreise immer genügend Geschenke zum Verteilen <span class="nb">dabei hat.</span></p>
+<p>Ihre Aufgabe ist es, dem Christkind bei der Planung zu helfen und ihm alle Lagerorte zu berechnen, von denen aus es seine Rundreise erfolgreich durchführen kann. Dazu soll ein Python-Programm erstellt werden, das zunächst für jeden Lagerort <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span> die Anzahl <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> der dort vorhandenen Geschenke angibt (z.B. mit Abfrage einer Liste von Zahlen). Danach soll eine Liste eingelesen werden, die für jeden Lagerort <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span> die Anzahl <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> der auf dem Weg zum nächsten Lagerort zu beschenkenden Kinder angibt. Das Programm soll die Nummern aller Lagerorte ausgeben, von denen aus das Christkind mit einem anfangs leeren (aber genügend großem) Schlitten die Rundreise antreten kann, so dass jedes Kind genau ein Geschenk erhält. Testen Sie Ihr Programm mit einer Liste <code class="lc">[3, 6, 8, 7, 4]</code> von bereit liegenden Geschenken an den Lagerorten <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">4</span></span></span></span> und einer Liste <code class="lc">[2, 3, 4, 10, 8]</code>, die die Anzahl der Kinder zwischen zwei aufeinanderfolgenden Lagerorten <span class="nb">angibt.</span></p>
+<p>Nennen Sie ihr Programm <code>christkind.py</code> und verwenden Sie wieder das Programm <code>konverter.py</code> mit den beiden Funktionen zum Konvertieren. Damit Ihr Programm von den automatischen Tests geprüft werden kann, müssen Nutzerabfragen in der Reihenfolge vorkommen wie oben aufgeführt. Anschließend muss das Programm jeden möglichen Lagerort auf einer separaten Zeile ausgeben, von dem das Christkind starten <span class="nb">kann.</span></p>
+</div>
+<div class="zh">
+<p><b>翻译:</b> 圣婴 (Christkind) 沿一圈 5 个仓库 (编号 0 到 4) 送礼物. 到仓库 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span> 取走全部 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 件礼物, 去下一个仓库的路上拜访 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 个孩子, 每人一件. 可以从任何仓库出发, 雪橇一开始是空的. 写程序 <code>christkind.py</code>: 先读礼物列表, 再读孩子列表, 每行输出一个可行的起点. 用 <code class="lc">[3, 6, 8, 7, 4]</code> 和 <span class="nb"><code class="lc">[2, 3, 4, 10, 8]</code> 测试.</span></p>
+<p><b>思路:</b> 对每个起点模拟一圈, 记住雪橇里的礼物数: 到仓库加 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>,</span><!--/mt--> 路上减 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>.</span><!--/mt--> 中途变成负数就不可行. 绕圈用取余: <span class="nb"><code class="lc">(start + schritt) % anzahl</code>.</span></p>
+</div>
+<details class="answer"><summary>答案 (先自己做再看)</summary>
+<pre data-lang="python"><span class="tk-k">from </span>konverter <span class="tk-k">import </span>str_to_list
+
+
+<span class="tk-k">def </span><span class="tk-f">rundreise_moeglich</span>(start, geschenke, kinder):
+    anzahl = <span class="tk-b">len</span>(geschenke)
+    schlitten = <span class="tk-n">0
+    </span><span class="tk-k">for </span>schritt <span class="tk-k">in </span><span class="tk-b">range</span>(anzahl):
+        ort = (start + schritt) % anzahl
+        schlitten += geschenke[ort]
+        schlitten -= kinder[ort]
+        <span class="tk-k">if </span>schlitten &lt; <span class="tk-n">0</span>:
+            <span class="tk-k">return </span><span class="tk-n">False
+    </span><span class="tk-k">return </span><span class="tk-n">True
+
+
+</span>geschenke = str_to_list(<span class="tk-b">input</span>(<span class="tk-s">"Geschenke an den Lagerorten?\n"</span>))
+kinder = str_to_list(<span class="tk-b">input</span>(<span class="tk-s">"Kinder auf dem Weg zum naechsten Lagerort?\n"</span>))
+
+<span class="tk-k">for </span>start <span class="tk-k">in </span><span class="tk-b">range</span>(<span class="tk-b">len</span>(geschenke)):
+    <span class="tk-k">if </span>rundreise_moeglich(start, geschenke, kinder):
+        <span class="tk-b">print</span>(start)</pre>
+<pre data-lang="output">Geschenke an den Lagerorten?
+3,6,8,7,4
+Kinder auf dem Weg zum naechsten Lagerort?
+2,3,4,10,8
+0
+1</pre>
+<p>可以从仓库 0 或 1 出发. 每到下一个仓库前雪橇里剩<span class="nb">的礼物数:</span></p>
+<div class="tablewrap"><table>
+<tr><th>起点</th><th>第 1 段</th><th>第 2 段</th><th>第 3 段</th><th>第 4 段</th><th>第 5 段</th><th>可行</th></tr>
+<tr><td>0</td><td>1</td><td>4</td><td>8</td><td>5</td><td>1</td><td>是</td></tr>
+<tr><td>1</td><td>3</td><td>7</td><td>4</td><td>0</td><td>1</td><td>是</td></tr>
+<tr><td>2</td><td>4</td><td>1</td><td>−3</td><td></td><td></td><td>否</td></tr>
+<tr><td>3</td><td>−3</td><td></td><td></td><td></td><td></td><td>否</td></tr>
+<tr><td>4</td><td>−4</td><td></td><td></td><td></td><td></td><td>否</td></tr>
+</table></div>
+<p>从 1 出发时中途正好剩 0 件, 仍然可行: 条件是不小于 0, 写成 <code class="lc">schlitten &lt;= 0</code> 就会漏掉这个起点. 礼物共 28 件, 孩子 27 个, 所以可行的走法最后都剩 1 件; 如果孩子总数比礼物多, <span class="nb">任何起点都不可行.</span></p>
+<p>复杂度: <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 个仓库, 每个起点最多模拟 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 段, 时间 <span class="mt"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>,</span><!--/mt--> 空间 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span> <span class="nb">(不算两个输入列表).</span></p>
+</details>
+</article>
+</section>
 </main>
 <script id="glass-js">
 /* 视觉层 v7 (= 样例 v21): 点阵背景 + 渐变底色; 讲解 = 打孔卡 + 字符边, 补充 = 信号包, 纠错 = LED 校对, 答案 = 钥匙 + 翻牌, 表格 = 准星, 公式 = 字符边.

@@ -323,3 +323,19 @@ D cfgamb | A grammar is ambiguous if some string has more than one parse tree.
 X cfgamb | a boy sees a girl with a telescope 里 with a telescope 可以挂在 VP 上 (用望远镜看), 也可以挂在 girl 上 (拿望远镜的女孩), 两棵树产出同一个串. 例题文法里 aaaabbbbb 也有不止一棵树: 两个 B 各产生几个 b 可以不同.
 D cfl | A language L is context-free if L = L(G) for some CFG G: every string in L can be derived from G, and every string derived from G is in L.
 X cfl | L(G) 只含从开始符号推出的终结符串; 中途带非终结符的串是句型, 不属于语言. 证明 L = L(G) 两个方向都要成立. 配对括号 S → ε ∣ (S) ∣ SS 是上下文无关的, 但不是正则的: 有限自动机记不住任意深的嵌套.
+
+D ambres | An ambiguous grammar can sometimes be rewritten into an equivalent unambiguous one, but there is no general algorithm.
+X ambres | 证明有歧义: 找一个串, 给出两个不同的最左推导 (或两棵树); 一左一右什么也证明不了. 例题 S → aaSB ∣ ε, B → bB ∣ b 里 aaaabbbbb 有 4 个最左推导, 因为 5 个 b 在两个 B 之间有 4 种分法. 改写的思路: 每组 aa 当场配一个 b, 多余的 b 全由中间唯一的 B 产生, 每个串就只剩一种推导.
+S ambres | twolm | 两个最左推导 |  | 证明歧义必须两个都是最左推导.
+D cflchar | A context-free language can be described by a CFG that generates it or by a pushdown automaton that recognizes it.
+X cflchar | 这和正则语言的「正则表达式或有限自动机」对应. 正则语言是 CFL 的真子集: aⁿbⁿ 是 CFL 不是正则的, aⁿbⁿcⁿ 连 CFL 都不是. 歧义说的是文法: 同一个语言可以有歧义文法和无歧义文法. 一般地判断一部 CFG 有没有歧义是不可判定的, 但具体一部文法仍可以证明.
+D cflclos | CFLs are closed under union, concatenation and Kleene star, but not necessarily under intersection and complement.
+X cflclos | 并、连接、星号靠拼文法证明: S → S₁ ∣ S₂, S → S₁S₂, S → S₁S ∣ ε. 交的反例: aⁿbⁿcᵐ 和 aᵐbⁿcⁿ 都是 CFL, 交集 aⁿbⁿcⁿ 不是. 补若封闭, 由德摩根律交也会封闭, 矛盾. 「not necessarily」是不保证, 不是一定不行; CFL 和正则语言的交总是 CFL.
+D pda | A pushdown automaton is an ε-NFA with a stack of unbounded height that it can only access at the top.
+X pda | 有限自动机只记得当前状态, 数不了任意多个 0. PDA 的状态仍然有限, 但多了一个后进先出的栈 (Keller). 每一步看当前状态、输入符号 (或 ε)、栈顶, 换状态并把栈顶一个符号换成一串. 非确定的 PDA 和 CFG 能力相等; 确定的 PDA 更弱, 识别不了 wwᴿ, 这和 DFA 等于 NFA 不同.
+S pda | detpda | 确定的 PDA | deterministic PDA | 比非确定的弱, 编程语言的语法专为它设计.
+D pdadef | A PDA is a 7-tuple (Q, Σ, Γ, δ, q₀, Z₀, F) with stack alphabet Γ and initial stack symbol Z₀.
+X pdadef | δ 的输入是 (状态, 输入符号或 ε, 栈顶一个符号), 输出是 (下一状态, 替换栈顶的一串符号) 的集合: 左边是 Γ, 右边是 Γ*. 结果是集合, 所以非确定, 空集表示走不下去. Z₀ 一开始就在栈里, 栈顶是 Z₀ 说明压进去的都已弹完.
+D pdarun | An edge labelled a, B → Z means: read a with B on top of the stack, pop B and push Z.
+X pdarun | 识别 0ⁿ1ⁿ 的 PDA 读 0 时多压一个 0 (0, 0 → 00 是先弹一个再压两个), 读 1 时弹一个 0, 栈顶回到 Z₀ 时转到终态. 栈的高度就是还没配上 1 的 0 的个数. 转移表的列标题是 (输入符号, 栈顶) 对, 单元格是 (下一状态, 替换串) 的集合, 没有箭头的格子写 ∅.
+S pdarun | pdatable | PDA 的转移表 |  | 列是 (输入, 栈顶) 对.

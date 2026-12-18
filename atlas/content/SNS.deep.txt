@@ -656,3 +656,27 @@ D slash | Slash-Kategorie: VP/NP ist eine VP, der eine NP fehlt; NP/NP leitet di
 X slash | 五步: 引入 S/NP; 用 S → NP S/NP 让句首的填充语 (Filler) 后面跟一个缺 NP 的句子; 斜线范畴写成特征 SLASH; 用变量 ?x 把空位一层层往下传; NP/NP 推出空串. Penn Treebank 的做法不同: 句首 WHNP-1, 原位置 -NONE- *T*-1, 只在两端用编号对应.
 S slash | filler | 填充语 | Filler | 句首的疑问代词.
 S slash | npnp | 空位 | NP/NP | 推出空串.
+
+D gewgram | Gewichtete Grammatik: Produktionsregeln erhalten eine Bewertung, die ein Ranking der Ableitungen eines ambigen Satzes erlaubt.
+X gewgram | 覆盖率 (Abdeckung) 越高, 规则越多、词典越大, 歧义也越多: Time flies like an arrow 只因词性不同就有三种合格分析, 合一文法一个也排除不掉. 给规则配上从语料学来的分数, 就能给这些分析排名. 这是经验式消歧: 不理解句意, 直接取最常见的分析, 少见而正确的读法会输. 最后挑出一棵树叫 parse selection.
+S gewgram | abdeck | 覆盖率 | Abdeckung | 覆盖越广歧义越多.
+S gewgram | psel | 分析选择 | parse selection | 挑出最可能的树.
+D pcfgsns | PCFG = kontextfreie Grammatik, deren Regeln mit Wahrscheinlichkeiten gewichtet sind; die Wahrscheinlichkeiten für die Expansion eines Nonterminals addieren sich zu 1.
+X pcfgsns | 规则概率是「已知要展开这个非终结符, 选这条规则」的条件概率, 所以只在左边相同的规则之间加起来为 1, 不是全部规则加起来为 1. 树拆成深度为 1 的小树, 每个小树是一条规则的一次使用, 树的概率是这些概率的乘积. 能直接相乘靠独立性假设: 选哪条规则只看当前非终结符, 不看位置和词.
+S pcfgsns | ptree | 树的概率 |  | 所用规则概率之积.
+S pcfgsns | unabh | 独立性假设 |  | 规则选择互不影响.
+D bestderiv | T* = argmax P(T ∣ S) = argmax P(T); die Satzwahrscheinlichkeit ist die Summe der Wahrscheinlichkeiten aller Ableitungen.
+X bestderiv | 三步: 按定义写成 P(T, S)/P(S); 一棵树只产出一个句子, P(S ∣ T) = 1, 所以 P(T, S) = P(T); P(S) 对同一句子的各棵树相同, 可以去掉. PP 附着例子里两棵树只差一条规则: VP → VP PP 0.6 对 NP → NP PP 0.2, 状语读法是定语读法的 3 倍. 句子概率是把所有树的概率加起来.
+S bestderiv | satzw | 句子概率 | Satzwahrscheinlichkeit | 所有树的概率之和.
+S bestderiv | ppatt | PP 附着的例子 | PP-Attachment-Ambiguität | 划掉相同的规则只比不同的.
+D regmle | MLE: P(α → β ∣ α) = count(α → β) / count(α); ohne Treebank schätzt der Inside-Outside-Algorithmus die Regelwahrscheinlichkeiten unüberwacht.
+X regmle | 有树库就监督学习: 数规则用了多少次, 除以左边非终结符出现的次数. 例: VP 展开 100 次, VP → V NP PP 占 10 次, 概率 1/10. 相对频率恰好让训练树库的概率最大, 所以叫最大似然估计. 没有树库就用 EM: E 步按当前概率算规则的期望次数, M 步当真实次数重算频率. Inside-Outside 是 EM 在 PCFG 上的高效版本, 对应 HMM 的前向后向算法, 只到局部最优.
+S regmle | mlesns | 最大似然估计 | Maximum-Likelihood-Schätzung | 监督: 数相对频率.
+S regmle | inout | 内向外向算法 | Inside-Outside-Algorithmus | 无监督: EM 迭代.
+D viterbip | Der Viterbi-Parser bestimmt den wahrscheinlichsten Baum; nur die Teilbäume mit höchster Wahrscheinlichkeit werden behalten.
+X viterbip | 和 HMM 的 Viterbi 对应: 观察到的是句子, 隐藏的是树. 从长度 1 的跨度起填最可能成分表, 每个「跨度 + 类别」只留最好的子树. 丢掉次优子树不会出错, 因为上下文无关: 大树的概率 = 子树概率 × 其余部分, 其余部分不看子树内部. big cats and dogs 里同一跨度作 NP 有 0.0009 和 0.0036 两种来路, 留后者.
+S viterbip | mlct | 最可能成分表 | Most Likely Constituents Table | 每个跨度和类别一格.
+D pchart | Probabilistische Chart-Parser verwenden eine edge queue, deren Sortierung die Reihenfolge der Abarbeitung festlegt, und finden die n besten Ableitungen.
+X pchart | edge 就是 Earley 里的一个状态. 队列按什么排序决定先处理哪条边; Lowest Cost First 就是 InsideChartParser, 按概率排, 代价是负对数概率. Viterbi 分析器每格只留一棵, 最后只给一棵; chart 分析器能按概率从高到低给出几棵. 加束宽 (beam) 能剪掉差的边, 太窄时需要的边也被剪掉, 一棵树都得不到.
+S pchart | equeue | 边队列 | edge queue | 排序决定处理顺序.
+S pchart | beam | 束搜索 | beam_size | 只留最好的若干条边.

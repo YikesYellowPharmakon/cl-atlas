@@ -576,3 +576,61 @@ D negpool | Negative mining uses random in-batch negatives, BM25 hard negatives 
 X negpool | 三种负例难度递增; 用模型自己挖的负例最难, 但要小心混进其实是正例的句子. 双向编码器每个词都看得到全句, 平均池化通常最好; 解码器只有最后一个词看过全句, 所以取 EOS 的向量.
 S negpool | selfmined | 自挖负例 | Self-mined negatives | 用嵌入模型找近似错误.
 S negpool | meanpool | 平均池化 | Mean pooling | 对所有词取平均.
+
+D ptbase | Posttraining turns a base model, which only continues text, into a helpful, honest and harmless assistant.
+X ptbase | 基座模型看到「给 6 岁孩子解释登月」会接着写更多类似题目, 因为网上这种句子常出现在题目清单里. 怪物戴笑脸面具的图是玩笑: 后训练只给庞大的预训练模型戴上面具. 后训练作用很大: 标注者更喜欢 13 亿参数的 InstructGPT, 而不是 1750 亿参数的 GPT-3.
+D ptrecipe | The InstructGPT recipe: supervised fine-tuning on demonstrations, training a reward model on rankings, and optimizing the policy with PPO.
+X ptrecipe | 各年配方的主线: SFT 总在最前, 之后 2022 年是 PPO, 后来 DPO 因简单流行, 2024 年底起有 RLVR. 三步用不同的数据: 示范是人写的, 偏好是人排序的, 第三步由奖励模型代替人打分. Llama 3 每轮用奖励模型从 K 个回答里挑最好的 (拒绝采样) 做 SFT, 再做 DPO.
+S ptrecipe | rejsamp | 拒绝采样 | rejection sampling | K 个回答挑最好的.
+D ptsftdata | SFT uses the pretraining cross-entropy loss, but only on the response tokens.
+X ptsftdata | 提示和模板位置被遮住, 把 <eos> 也算进损失, 模型才学会在哪里停. 安全数据要两头都有: 入室问题该拒绝, 「kill 一个 Python 进程」不该拒绝; 只给前一种会过度拒绝. LIMA 用 1000 条得到不错的助手 (表层对齐假说), 但公开配方仍用约一百万条.
+S ptsftdata | overref | 过度拒绝 | over-refusal | 见到敏感词就拒绝.
+D rmpref | Since good responses have no ready-made metric, a reward model r_φ(x, y) is learned from human comparisons (prompt, chosen, rejected).
+X rmpref | 让人直接打分不一致, 比较两个回答容易得多. 排好 K 个回答就得到所有两两组合: K = 4 时 6 对, K = 9 时 36 对. AI feedback 用 LLM 代替人, 便宜但会带上裁判模型自己的偏好.
+D btmodel | Bradley-Terry: P(y_c ≻ y_r) = σ(r(x, y_c) − r(x, y_r)); the loss is −log σ of the score difference.
+X btmodel | 每个对象有一个看不见的分数, 谁被选中只取决于分数差, 差 0 时 50%. Elo 等级分是同一个公式. 训练就是最大似然, 分数差 0 时损失 log 2 ≈ 0.69; 它是以分数差为输入、标签恒为 1 的逻辑回归. 给所有回答加 100 分, 损失不变, 所以只有差有意义.
+D rmarch | The reward model starts from the SFT model, replaces the LM head by a linear layer and reads the score at the last token.
+X rmarch | 分数在 EOS 处读出, 因为自回归模型里只有最后的位置看过整个回答. 图中 1.8 − (−0.4) = 2.2, 损失 −log σ(2.2) ≈ 0.105. 上下两条路是同一套参数用了两次.
+D rlbasic | An agent observes states, chooses actions with a policy and receives rewards; text generation is RL with the LM as policy and tokens as actions.
+X rlbasic | 一整条经历叫轨迹 (trajectory), 沿途奖励之和叫回报 (return), 目标是期望回报最大. 状态是提示加已生成的前缀, 动作是下一个 token. 文本生成更简单: 转移是确定的, 不需要折扣; 更难的是奖励通常只在最后给一次, 功劳不知该怎么分.
+S rlbasic | agentpol | 智能体与策略 | agent / policy | 按策略选动作.
+S rlbasic | trajret | 轨迹与回报 | trajectory / return | 一整条经历和奖励之和.
+D rlhfobj | max E[r_φ(x, y)] − β · KL(π_θ ∥ π_ref): high reward while staying close to the frozen SFT reference model.
+X rlhfobj | KL 惩罚防两件事: 钻奖励的空子 (reward hacking) 和语言变得不通顺. KL 是对数概率比的期望, 整个回答的对数概率是各 token 之和, 所以能拆到每个 token 上, 得到塑形奖励; 最后一个 token 再加奖励模型的分. 例: 「!」一格 −0.1 · 2.0 = −0.20.
+S rlhfobj | klpen | KL 惩罚 | KL penalty | 不离参考模型太远.
+S rlhfobj | rhack | 钻奖励的空子 | reward hacking | 奖励高而人不喜欢.
+S rlhfobj | shaped | 塑形奖励 | shaped reward | 每个 token 的奖励.
+D sftvsrl | SFT imitates demonstrations; RL learns only from the model's own samples, raising high-scoring and lowering low-scoring ones.
+X sftvsrl | RL 不需要示范答案, 只要提示和打分的办法; 但模型采样不到的好答案, RL 没法抬高. 实验里 SFT 在分布内接近 100%, 换了规则的新题掉到接近 0; RL 两条都上升. 实验只有纸牌和导航两类任务, 而且 RL 之前仍要先做 SFT.
+D pgderiv | Log-derivative trick: ∇_θ E[R] = E[R · ∇_θ log π_θ(y ∣ x)], estimated by sampling.
+X pgderiv | 障碍有两个: 采样的 token 是离散的, 奖励可能是黑箱. R 不依赖 θ, 依赖 θ 的只有概率; 乘除一个 π 就把梯度变回期望, 采几个样本取平均即可. 把回答的对数概率拆成各 token 之和, 形式同 SFT 的梯度, 只是样本来自模型自己且乘了回报. 算法分带评论家 (TRPO、PPO)、不带评论家 (REINFORCE、GRPO) 和直接方法 (DPO).
+D reinforce | REINFORCE samples responses, scores them and minimizes the reward-weighted negative log-likelihood; it is unbiased but has high variance.
+X reinforce | 损失前的负号是因为程序做梯度下降而我们要回报上升. 损失的数值没有意义, 只为让自动求导算出策略梯度, 效果要看平均奖励. 从这里到 PPO 骨架不变, 只换每个 token 的权重 Ψₜ: 前六步让权重噪声小、功劳分得准, 后三步让一批样本能多用几次.
+S reinforce | roadmap | 九步路线 | From REINFORCE to PPO | 每步解决上一步的问题.
+D rtgstep | Reward-to-go: weight each token only by the rewards from its position onwards.
+X rtgstep | 一个 token 影响不了它之前的奖励, 去掉的那些项期望为零, 留着只添噪声. 例: 从右往左累加, <eos> 0.80, 「!」0.80 − 0.20 = 0.60, 最后 <eos> 不再替「!」的 −0.20 背锅.
+D basecritic | Subtracting a prefix-dependent baseline leaves the expected gradient unchanged; the value V^π(sₜ) is estimated by a critic V_ψ.
+X basecritic | 证明三行: 概率之和恒为 1, 1 的梯度为 0. 奖励都在 0.7 到 0.9 时, 不减基线每个样本都被抬高, 减去 0.8 后比平均好的抬高、差的压低. 基线不能依赖 yₜ. 价值对所有续写求平均算不出来, 所以另训练评论家, 它和策略差不多大, 在每个位置输出一个数.
+S basecritic | critic | 评论家 | critic | 估计价值.
+D advtd | Advantage: A(sₜ, yₜ) = rₜ + V(sₜ₊₁) − V(sₜ), how much better this token is than the policy's average.
+X advtd | 前缀价值 0.60, 选 Canberra 后 0.95, 优势 +0.35; 选 Sydney 后 0.05, 优势 −0.55, 功劳准确落在关键 token 上. 只有近似的 V_ψ 时: 蒙特卡洛用真实拿到的奖励, 没有系统误差但噪声大; TD 只看一步, 噪声小, 但评论家错在哪里优势就偏在哪里.
+D gaestep | GAE sums future TD errors weighted by λᵏ; λ = 0 gives TD, λ = 1 gives Monte Carlo.
+X gaestep | λ = 1 时中间的价值一正一负抵消 (裂项相消), 剩下的正好是蒙特卡洛. 常用 0.95, 更靠近蒙特卡洛. 例: 奖励 0、0、0.8, 评论家 0.5、0.6、0.7, TD 误差都是 0.1; 从后往前 Â₃ = 0.1, Â₂ = 0.195, Â₁ ≈ 0.285.
+S gaestep | telesc | 裂项相消 | telescoping | λ = 1 时得到蒙特卡洛.
+D critictrain | The critic is trained by mean squared error towards the target old estimate + advantage, computed once per batch.
+X critictrain | 优势是实际比预期好多少, 加回旧估计就是修正后的回报. 目标当常数用, 不对它求导. 「It is Sydney.」得分低, 从 Sydney 起目标掉到约 0.1, 下一批再出现 Sydney 时优势会扣在这个 token 上.
+D impsamp | Importance sampling reweights samples from the old policy by π_θ / π_old so that the same batch can be used for several steps.
+X impsamp | 生成回答最慢, 走一步就扔太浪费; 但走完一步策略已变, 样本不再是它写的. 新策略更爱说的权重调大. 精确修正要乘整个回答的概率比, 几百个比值连乘会爆炸或趋零, 所以每个 token 只用自己的比值, 只有新旧策略接近时可靠.
+D surrobj | The surrogate objective is a function whose gradient equals the importance-sampled policy gradient.
+X surrobj | 有了它就能交给自动求导和普通优化器连走几步. 问题是没有刹车: 优势为正的 token 比值越大目标越大, 而替代目标只在旧策略附近近似真实目标. 所以每次更新都要限制步幅, 第 8、9 步是两种办法.
+D trpostep | TRPO maximizes the surrogate subject to KL(π_old ∥ π_θ) ≤ δ.
+X trpostep | 在信任域里替代目标可信, 走一小步, 重新采样, 再画一个圈. 缺点是带约束的优化要二阶信息, 对几十亿参数太贵. 这里的 δ 和 TD 误差 δₜ 无关; 这个 KL 比的是上一轮策略, 不是目标函数里的参考模型.
+S trpostep | trustreg | 信任域 | trust region | 替代目标可信的范围.
+D ppoclip | PPO (Proximal Policy Optimization) clips the ratio ρₜ to [1 − ε, 1 + ε] and takes the minimum of the clipped and unclipped objective.
+X ppoclip | 比值朝好的方向越界后目标变平, 梯度为 0, 再走没好处. 例: 比值 1.5 > 1.2, 优势 +1 时取 1.2, 梯度为 0; 优势 −1 时取 −1.5, 仍有梯度把概率拉下来. 取 min 保证走错方向永远有梯度. 截断不是硬约束, 比值仍可能超出 1.2.
+D ppoloop | The PPO loop: sample responses, compute shaped rewards, estimate advantages with GAE, update critic and policy over several minibatch epochs.
+X ppoloop | 两个「不要走太远」要分清: 截断管一轮之内, 对照上一轮策略; KL 惩罚管整个训练, 对照固定的 SFT 模型. 显存里同时有四个差不多大的模型 (策略、评论家训练, 参考模型、奖励模型冻结), 这是 PPO 难用的主要原因. GRPO 去掉评论家, DPO 连采样和奖励模型都去掉.
+S ppoloop | fourmod | 四个模型 | Four Models in Memory | 两个训练、两个冻结.
+D ppoprac | Alignment tax: performance on standard NLP benchmarks drops after alignment.
+X ppoprac | PPO 的效果很依赖实现细节: 奖励和优势的归一化、价值函数的截断、动态调整 KL 系数, 少一样都可能不稳. InstructGPT 训练时混进预训练数据的梯度, 减轻对齐税.
+S ppoprac | aligntax | 对齐税 | alignment tax | 对齐后普通测试变差.
